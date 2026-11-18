@@ -467,6 +467,11 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   - **(2026-11-04)** En la planilla, "Comisiones" pasa a ser una lista fija (todos con 20%): al armar la hoja de un chofer
     nuevo hay que agregarlo ahí. "Facturacion por dia" ahora suma a todos los choferes del día. Detalle en
     `etapa-3-gestion.md`.
+- **(2026-11-18) La app abre desde Cloudflare Pages:** desde ese día, con datos de Claro no se llega a Netlify (la app
+  quedaba en blanco; la base sí andaba). Las pantallas se publican en **https://senda-segura.pages.dev** (gratis, sin
+  límite de publicaciones; cada push a `main` publica solo) y la app Android **1.4** abre desde ahí. Cada uno tiene que
+  entrar una vez con su usuario (dirección nueva). Netlify queda de reserva para los celulares que todavía no
+  actualizaron; cuando todos tengan la 1.4, se frenan sus publicaciones.
 - **(2026-11-06) La planilla de la app:** no se pasa nada a la planilla oficial de la remisería. La copia ("PRUEBA app -
   Senda Segura", la que usa la app hoy) **pasa a ser la planilla nuestra**: la app sigue escribiendo cada viaje ahí y se la
   va a personalizar. La oficial queda como está, con el formulario de Google.

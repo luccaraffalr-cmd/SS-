@@ -16,7 +16,11 @@
 - Funciones de Supabase: `supabase/functions/usuarios` (crear usuarios / cambiar contraseña), `notificar` (push) y
   `planilla` (escribe los viajes en la planilla de Google Sheets; usa la misma cuenta de servicio `FIREBASE_CUENTA`).
 - Notificaciones push web: `public/sw.js`, `src/notificaciones.js`; se disparan al insertar en `ofertas`.
-- Netlify: https://fastidious-cocada-43719b.netlify.app (publica solo al hacer push a `main`).
+- **Cloudflare Pages: https://senda-segura.pages.dev** (desde el 18/11/2026; publica solo y gratis al hacer push a `main`,
+  conectado al repo de GitHub; cuenta de Cloudflare del usuario). La app Android 1.4 abre desde ahí.
+- Netlify: https://fastidious-cocada-43719b.netlify.app (también publica con cada push a `main`; queda de reserva para
+  los celulares con la app vieja). **18/11: con datos de Claro no se llega a Netlify** (la app quedaba en blanco; la base,
+  que va por Cloudflare, sí andaba): por eso el cambio.
 
 ## Cómo trabajamos
 1. **SQL**: escribí el archivo en `supabase/sql/`, copialo al portapapeles
@@ -27,8 +31,9 @@
    chofer en incógnito) y en el celular http://192.168.0.101:5173 (mismo WiFi; ahí no andan las notificaciones).
    Levantá el servidor con la configuración `remiseria` de `.claude/launch.json`. Si ve una versión vieja,
    reiniciá el servidor y que recargue con Ctrl+Shift+R.
-3. **Netlify cuesta créditos**: plan gratis = 300 créditos/mes y cada publicación gasta 15. **No hagas push
-   a `main` sin que el usuario lo pida**; se publica por tandas. `netlify.toml` no publica si no cambió la app.
+3. **No hagas push a `main` sin que el usuario lo pida** (publica en Cloudflare y en Netlify). Netlify cuesta créditos:
+   plan gratis = 300 créditos/mes y cada publicación gasta 15; `netlify.toml` no publica si no cambió la app. Cuando
+   todos los celulares tengan la 1.4, se frenan las publicaciones de Netlify y ya no hace falta publicar por tandas.
 4. Funciones de Supabase: `npx.cmd supabase functions deploy <nombre> --project-ref yomjqdbaatydpvazkvvg --use-api`
    (la CLI ya está logueada).
 5. En PowerShell, Git/Node pueden no estar en el PATH del proceso: anteponé
@@ -41,8 +46,8 @@
    en el celular antes de publicar). Avisos de viajes en la app: Firebase (proyecto `senda-segura`,
    `android/app/google-services.json`, no es secreto); la clave de la cuenta de servicio está en el secret
    `FIREBASE_CUENTA` de Supabase y la usa `notificar` (tabla `tokens_app`).
-   La app **carga las pantallas desde Netlify** (`server.url` en `capacitor.config.json`; sin internet muestra
-   `public/sin-internet.html`): los cambios de pantallas llegan solos al publicar en Netlify. Solo hace falta
+   La app **carga las pantallas desde Cloudflare Pages** desde la 1.4 (antes, Netlify; `server.url` en `capacitor.config.json`; sin internet muestra
+   `public/sin-internet.html`): los cambios de pantallas llegan solos al publicar (push a `main`). Solo hace falta
    un APK nuevo si cambia la parte nativa (`android/`) o `capacitor.config.json`. La usan choferes **y el dueño**
    (gestión desde el celular). Dentro de la app no andan las web push: por eso los avisos van por Firebase.
    Se firma con la clave de depuración de esta compu (`%USERPROFILE%\.android\debug.keystore`): no borrarla,
@@ -112,7 +117,14 @@
   corriente ya elegida al cobrar con `viajes.cuenta_sugerida_id`; WhatsApp directo al teléfono del cliente). Es el paso 1
   para mandarle el link solo al cliente por WhatsApp (pasos 2 y 3, después). El 050 rompió un rato la lista de viajes
   (dos FK a `cuentas_corrientes`; arreglado con el 051) y desde entonces `src/supabase.js` no usa la caché del navegador.
-- **3/11, después de publicar (falta publicar):** ofertas de la cola con **1:15** (SQL 052) y **arreglo de la planilla**
+- **18/11/2026: con datos de Claro la app no abría (Netlify inalcanzable desde Claro). Publicado todo en Cloudflare Pages
+  y en Netlify** (SQL hasta el 054; función `planilla` con CORS para la página) y **app 1.4 (código 5)** que abre desde
+  https://senda-segura.pages.dev (`Descargas\Remiseria.apk`; la anterior, `Remiseria-1.3.apk`). Cada uno entra una vez
+  con su usuario. Los de la 1.3 ven "Hay una versión nueva" (con WiFi si son de Claro); los que tienen la v1 (7 celulares
+  el 18/11, ver `tokens_app.version`) y los de Claro la reciben por WhatsApp. Auditoría de UX del 17/11 en
+  `auditoria-ux/informe-2026-11-17.md` (fuera de git; capturas con datos reales): quedan sus críticos 1 (calendario y
+  "Todas las fechas" cortados por el límite de 1000/500 filas) y 2 (sin señal, el chofer pierde la pantalla del viaje).
+- **3/11 (publicado el 18/11):** ofertas de la cola con **1:15** (SQL 052) y **arreglo de la planilla**
   (SQL 053, función `planilla` subida): "Su hoja en la planilla" se elige de una lista en `DatosChofer` (las A2 de las hojas
   de los choferes, con `{ accion: 'hojas' }`); la primera vez reescribe sus viajes ya anotados. Filas nuevas al final y todo
   junto. Los nombres de las hojas de cada chofer se cargaron con un SQL aparte (no va al repo). Detalle en `etapa-3-gestion.md`.
