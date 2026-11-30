@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase } from './supabase.js'
+import { alCambiarConexion, supabase } from './supabase.js'
 import { urlFotoAuto } from './fotos.js'
 import { NOMBRE_ESTADO, textoError } from './estados.js'
 import { cuando } from './viajes.js'
 import MisViajes from './MisViajes.jsx'
 import ViajesSinCargar from './ViajesSinCargar.jsx'
 import MisAvisos from './MisAvisos.jsx'
+import AvisosNuevos from './AvisosNuevos.jsx'
 import OfertasEnCurso from './OfertasEnCurso.jsx'
 import ActivarNotificaciones from './ActivarNotificaciones.jsx'
 import ProximosViajes, { AlertaSinChoferChofer } from './ViajesEsperando.jsx'
@@ -39,10 +40,10 @@ export default function Chofer({ perfil }) {
   const [sinPago, setSinPago] = useState([]) // viajes hechos sin cargar el pago (los trae MisViajes)
 
   const cargarTablero = useCallback(async () => {
-    const { data } = await supabase.from('choferes')
+    const { data, error } = await supabase.from('choferes')
       .select('id, estado, anunciado_en, perfiles(nombre)')
       .in('estado', ['en_cola', 'libre', 'en_viaje'])
-    setCompaneros(data ?? [])
+    if (!error) setCompaneros(data) // sin señal, se queda la cola que estaba
   }, [])
 
   // Carga sus datos al abrir la app y al volver a ella. ("Último reporte" se anota
@@ -50,7 +51,7 @@ export default function Chofer({ perfil }) {
   useEffect(() => {
     async function cargarMisDatos() {
       const { data, error } = await supabase.from('choferes').select('*').eq('id', perfil.id).maybeSingle()
-      if (error || !data) setError('No se pudo conectar con el servidor. Revisá tu internet.')
+      if (error || !data) setError(error ? textoError(error) : 'No se pudo conectar con el servidor. Revisá tu internet.')
       else { setError(''); setChofer(data) }
     }
     cargarMisDatos()
@@ -59,6 +60,8 @@ export default function Chofer({ perfil }) {
       if (document.visibilityState === 'visible') { cargarMisDatos(); cargarTablero() }
     }
     document.addEventListener('visibilitychange', alVolver)
+    // Al volver la señal, se actualiza todo.
+    const dejarDeEscuchar = alCambiarConexion((hay) => { if (hay) { cargarMisDatos(); cargarTablero() } })
 
     // Cualquier cambio en los choferes (el propio o los compañeros) llega al instante.
     const canal = supabase.channel('tablero-chofer')
@@ -70,6 +73,7 @@ export default function Chofer({ perfil }) {
 
     return () => {
       document.removeEventListener('visibilitychange', alVolver)
+      dejarDeEscuchar()
       supabase.removeChannel(canal)
     }
   }, [perfil.id, cargarTablero])
@@ -87,11 +91,15 @@ export default function Chofer({ perfil }) {
   // "Terminar el día": si tiene viajes asignados para más tarde, se lo recuerda (y lo deja terminar igual).
   async function terminarElDia() {
     setError('')
-    const { data } = await supabase.from('viajes')
+    setOcupado(true)
+    const { data, error } = await supabase.from('viajes')
       .select('id, estado, tipo, origen, hora_presentacion, hora_asignacion')
       .eq('chofer_id', perfil.id).in('estado', ['ofrecido', 'asignado']).is('iniciado_en', null)
       .order('hora_asignacion')
-    if (data?.length) setPendientes(data)
+    setOcupado(false)
+    // (Antes, sin señal no pasaba nada al tocarlo.)
+    if (error) setError('No se pudo terminar el día: ' + textoError(error))
+    else if (data.length) setPendientes(data)
     else cambiarEstado('fuera_de_servicio')
   }
   async function terminarIgual() {
@@ -116,9 +124,15 @@ export default function Chofer({ perfil }) {
   const miPuesto = cola.findIndex((c) => c.id === perfil.id) + 1
   const puedeAnunciarse = !chofer.oculto && (estado === 'libre' || estado === 'fuera_de_servicio')
 
+  // MisViajes arma sus viajes (ofertas, en curso y asignados), que van arriba de todo (auditoría del 17/11/2026 y pedido
+  // del 23/11/2026).
   return (
+    <MisViajes perfil={perfil} dosViajes={!!chofer.dos_viajes} onSinPago={setSinPago}>
+      {({ arriba }) => (
     <main className="pantalla">
       <AlertaSinChoferChofer chofer={chofer} />
+      <AvisosNuevos perfil={perfil} />
+      {arriba}
       <h1>Hola, {perfil.nombre}</h1>
       <ActivarNotificaciones />
 
@@ -166,7 +180,6 @@ export default function Chofer({ perfil }) {
       {error && <p className="aviso error">{error}</p>}
 
       {esAppAndroid && <UbicacionApp perfil={perfil} estadoChofer={estado} />}
-      <MisViajes perfil={perfil} dosViajes={!!chofer.dos_viajes} onSinPago={setSinPago} />
       <ProximosViajes />
       <OfertasEnCurso yo={perfil.id} />
 
@@ -201,5 +214,7 @@ export default function Chofer({ perfil }) {
 
       <button className="boton secundario" onClick={salir}>Cerrar sesión</button>
     </main>
+      )}
+    </MisViajes>
   )
 }

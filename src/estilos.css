@@ -126,6 +126,12 @@ h2 { font-size: 1.2rem; margin: 0; }
   white-space: nowrap;
 }
 .pestanas button.activa { background: #fff; color: #111827; font-weight: 600; }
+/* En el celular las pestañas bajan a un segundo renglón (auditoría del 17/11/2026: deslizaban de costado y no se veía
+   que había más). */
+@media (max-width: 600px) {
+  .pestanas { flex-wrap: wrap; overflow-x: visible; padding: 6px 10px; }
+  .pestanas button { padding: 8px 10px; }
+}
 
 /* Listas */
 .lista { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; gap: 8px; }
@@ -189,7 +195,7 @@ h2 { font-size: 1.2rem; margin: 0; }
 .acciones .ayuda { margin: 4px 0 0; }
 a.boton { display: block; text-align: center; text-decoration: none; }
 
-.boton.verde { background: #16a34a; }
+.boton.verde { background: #15803d; } /* más oscuro: se lee mejor el texto blanco (auditoría 17/11) */
 .boton.azul-oscuro { background: #1e3a8a; }
 .boton.peligro { width: 100%; background: #dc2626; }
 
@@ -441,7 +447,7 @@ a.boton { display: block; text-align: center; text-decoration: none; }
 
 /* Viajes sin cargar el pago (chofer): cartel naranja que se despliega, abajo de todo */
 .desplegable-sin-cargar { margin-top: 16px; border-radius: 12px; overflow: hidden; }
-.desplegable-sin-cargar .alerta-sin-chofer { background: #d97706; animation: none; }
+.desplegable-sin-cargar .alerta-sin-chofer { background: #b45309; animation: none; }
 .lista-sin-cargar { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #fffbeb; }
 .lista-sin-cargar .proximo { background: #fff; }
 
@@ -450,7 +456,8 @@ a.boton { display: block; text-align: center; text-decoration: none; }
 .lista-alerta { list-style: none; margin: 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; background: #fef2f2; }
 .lista-alerta li { display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .lista-alerta .ayuda { margin: 0; }
-.lista-alerta .tomar-viaje { margin-top: 8px; }
+.lista-alerta .tomar-viaje { margin-top: 12px; }
+.lista-alerta { padding-top: 14px; }
 .lista-alerta .botonera.tomar-viaje { padding: 10px; border-radius: 10px; background: #fff; }
 
 .aviso-notificaciones { border: 3px solid #facc15; background: #fefce8; }
@@ -495,7 +502,7 @@ a.boton { display: block; text-align: center; text-decoration: none; }
 .titulo-con-boton { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .titulo-con-boton h1 { margin: 0; }
 .boton-chico.editar { background: #e0e7ff; color: #3730a3; padding: 8px 14px; font-size: 1rem; }
-.boton-chico.listo { background: #16a34a; color: #fff; padding: 8px 14px; font-size: 1rem; }
+.boton-chico.listo { background: #15803d; color: #fff; padding: 8px 14px; font-size: 1rem; }
 
 /* Cola ordenable (gestión) */
 .cola-ordenable { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -636,8 +643,8 @@ textarea {
   line-height: 1;
   cursor: pointer;
 }
-.tick-aprobar.elegido { border-color: #16a34a; background: #16a34a; color: #fff; }
-.etiqueta.viaje.finalizado.aprobado { background: #16a34a; color: #fff; }
+.tick-aprobar.elegido { border-color: #15803d; background: #15803d; color: #fff; }
+.etiqueta.viaje.finalizado.aprobado { background: #15803d; color: #fff; }
 /* Burbuja verde de abajo para confirmar los pagos tickeados. */
 .burbuja-aprobar {
   position: fixed;
@@ -652,12 +659,13 @@ textarea {
   max-width: 448px;
   padding: 8px;
   border-radius: 999px;
-  background: #16a34a;
+  background: #15803d;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
 }
-.burbuja-aprobar .boton { flex: 1; padding: 12px; border-radius: 999px; background: #fff; color: #166534; }
+.burbuja-aprobar .boton { flex: 1; padding: 10px 12px; border-radius: 999px; background: #fff; color: #166534; }
+.burbuja-aprobar .detalle-aprobar { display: block; font-size: 0.85rem; font-weight: 400; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .burbuja-aprobar .cancelar-burbuja { border: none; background: none; color: #fff; font: inherit; font-weight: 600; padding: 8px 12px; cursor: pointer; }
-.aviso-aprobar { background: #16a34a; }
+.aviso-aprobar { background: #15803d; }
 .pantalla.con-burbuja { padding-bottom: 96px; } /* que la burbuja no tape el último viaje */
 .importe { color: #166534; font-weight: 700; }
 .aviso-pagos {
@@ -667,7 +675,7 @@ textarea {
   padding: 14px 16px;
   border: none;
   border-radius: 12px;
-  background: #f59e0b;
+  background: #b45309; /* naranja más oscuro: el blanco se lee (antes #f59e0b; auditoría 17/11) */
   color: #fff;
   font: inherit;
   font-weight: 700;
@@ -681,6 +689,10 @@ textarea {
 .viaje-titulo { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
 .viaje-hora-chica { color: #111827; font-size: 1rem; }
 .viaje-cuando { font-size: 0.95rem; color: #374151; }
+.viaje-cuando.grande { font-size: 1.15rem; font-weight: 700; color: #111827; }
+.viaje-cuando.grande small { font-weight: 400; color: #6b7280; font-size: 0.85rem; }
+/* Hasta qué hora puede salir el chofer a hacer el viaje (auditoría del 17/11/2026: era letra chica gris). */
+.regla-salida { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: #fef3c7; color: #78350f; font-size: 0.95rem; }
 .viaje-ruta { font-size: 1.05rem; overflow-wrap: anywhere; }
 .viaje-abajo, .viaje-cliente { font-size: 0.9rem; color: #6b7280; }
 .tarjeta-viaje.urgente .viaje-abajo span:last-child { color: #dc2626; font-weight: 700; }
@@ -877,3 +889,59 @@ textarea {
   font: inherit;
 }
 .foto-pantalla-completa img { max-width: 100%; max-height: calc(100% - 40px); object-fit: contain; border-radius: 8px; }
+
+/* Sin señal (auditoría del 17/11/2026): cartel rojo fijo arriba hasta que vuelve la conexión. */
+.sin-conexion {
+  position: sticky; top: 0; z-index: 50; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  background: #b91c1c; color: #fff; font-weight: 700; font-size: 1rem; white-space: nowrap;
+}
+/* Las pestañas de gestión quedan abajo del cartel (no tapadas). */
+body.sin-senal .pestanas { top: 40px; }
+
+/* "¿Salir sin guardar?" del formulario del viaje: abajo, fija, encima de todo. */
+.pregunta-salir {
+  position: fixed; left: 50%; bottom: 16px; z-index: 950; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 8px;
+  width: calc(100% - 32px); max-width: 448px; padding: 16px; border-radius: 16px;
+  background: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+.pregunta-salir .boton { margin-top: 0; }
+
+/* "¿Seguro que el viaje fue de $ X?" al cargar el pago (23/11/2026). */
+.pregunta-importe { display: flex; flex-direction: column; gap: 8px; }
+.pregunta-importe .boton { margin-top: 0; width: 100%; }
+
+/* Mensaje corto después de guardar algo ("✓ Pago guardado…"), con una cruz para cerrarlo (auditoría del 17/11/2026). */
+.aviso-hecho { position: relative; padding-right: 44px; margin: 0 0 12px; font-size: 1rem; }
+.cerrar-aviso {
+  position: absolute; top: 8px; right: 8px; width: 32px; height: 32px;
+  border: none; border-radius: 8px; background: transparent; color: inherit; font-size: 1rem; cursor: pointer;
+}
+
+/* Avisos nuevos del chofer ("Cambió tu viaje", "Se anuló"…), arriba, hasta "Entendido" (auditoría del 17/11/2026). */
+.avisos-nuevos { border: 3px solid #b91c1c; background: #fef2f2; }
+.aviso-nuevo { display: flex; flex-direction: column; gap: 2px; white-space: pre-line; overflow-wrap: anywhere; }
+.aviso-nuevo strong { font-size: 1.1rem; }
+.aviso-nuevo small { color: #6b7280; }
+.aviso-nuevo + .aviso-nuevo { border-top: 1px solid #fecaca; padding-top: 8px; }
+
+
+/* Viaje rechazado: rojo fuerte, distinto del rosa de "Se asigna 16:05" (auditoría del 17/11/2026). */
+.tarjeta-viaje .etiqueta.viaje.rechazado { background: #b91c1c; color: #fff; }
+
+/* Estado del viaje arriba del detalle, grande y con color (auditoría del 17/11/2026). */
+.estado-del-viaje { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -6px 0 14px; }
+.estado-del-viaje .etiqueta.viaje { font-size: 1rem; padding: 6px 12px; }
+.estado-del-viaje .etiqueta.viaje.rechazado { background: #b91c1c; color: #fff; }
+.selector-tipo.bloqueado button { opacity: 0.6; cursor: not-allowed; }
+
+/* Que "🏁 Finalicé" no quede pegado a "Llamar al cliente" (auditoría del 17/11/2026). */
+.mi-viaje .boton.grande { margin-top: 16px; }
+
+/* Títulos de los grupos de la lista de viajes de gestión. */
+.lista .titulo-grupo { margin: 10px 0 -2px; font-size: 0.95rem; font-weight: 700; color: #374151; }
+.lista .titulo-grupo:first-child { margin-top: 0; }
+
+/* Botón que parece un link (acciones chicas). */
+.boton-texto { align-self: flex-start; border: none; background: none; padding: 4px 0; color: #1d4ed8; font: inherit; text-decoration: underline; cursor: pointer; }

@@ -2,7 +2,18 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { FORMAS_PAGO, FORMAS_PAGO_VIEJAS, dinero, leerImporte } from './viajes.js'
 
+// Importe que hace preguntar "¿Seguro?" antes de guardar (decidido el 23/11/2026): 0 o más de $ 100.000.
+const IMPORTE_RARO = 100000
+const esImporteRaro = (n) => n === 0 || n > IMPORTE_RARO
+
 const textoInicial = (n) => (n === null || n === undefined ? '' : String(n))
+
+// Borrador del pago (auditoría del 17/11/2026): lo escrito se guarda en el celular, así no se pierde si se corta la señal,
+// se cierra la app o se apaga la pantalla. Se borra al guardar el pago.
+function leerBorrador(clave) {
+  if (!clave) return null
+  try { return JSON.parse(localStorage.getItem(clave)) } catch { return null }
+}
 
 // Importe + forma de pago (+ cuenta corriente si corresponde: una de la lista u "Otro" con el nombre).
 // Además, como el formulario de la planilla: demora y peaje (se cobran aparte) y nafta (lo que cargó el chofer).
@@ -11,33 +22,45 @@ const textoInicial = (n) => (n === null || n === undefined ? '' : String(n))
 export default function FormPago({
   importeInicial = '', formaInicial = '', cuentaInicial = null, otroInicial = '',
   demoraInicial = null, peajeInicial = null, naftaInicial = null, pedirDestino = false,
-  textoBoton = 'Guardar pago', onGuardar, onCancelar,
+  textoBoton = 'Guardar pago', onGuardar, onCancelar, borrador = null,
 }) {
-  const [destino, setDestino] = useState('')
-  const [importe, setImporte] = useState(textoInicial(importeInicial))
-  const [forma, setForma] = useState(formaInicial ?? '')
+  const [guardado] = useState(() => leerBorrador(borrador))
+  const [destino, setDestino] = useState(guardado?.destino ?? '')
+  const [importe, setImporte] = useState(guardado?.importe ?? textoInicial(importeInicial))
+  const [forma, setForma] = useState(guardado?.forma ?? formaInicial ?? '')
   // id de la cuenta, 'otro' o '' (sin elegir)
-  const [cuenta, setCuenta] = useState(cuentaInicial ? String(cuentaInicial) : otroInicial ? 'otro' : '')
-  const [otro, setOtro] = useState(otroInicial ?? '')
-  const [extras, setExtras] = useState({
+  const [cuenta, setCuenta] = useState(guardado?.cuenta ?? (cuentaInicial ? String(cuentaInicial) : otroInicial ? 'otro' : ''))
+  const [otro, setOtro] = useState(guardado?.otro ?? otroInicial ?? '')
+  const [extras, setExtras] = useState(guardado?.extras ?? {
     demora: textoInicial(demoraInicial), peaje: textoInicial(peajeInicial), nafta: textoInicial(naftaInicial),
   })
-  const [verExtras, setVerExtras] = useState(!!(demoraInicial || peajeInicial || naftaInicial))
+  const [verExtras, setVerExtras] = useState(!!(demoraInicial || peajeInicial || naftaInicial
+    || guardado?.extras?.demora || guardado?.extras?.peaje || guardado?.extras?.nafta))
   const [cuentas, setCuentas] = useState([])
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [preguntaImporte, setPreguntaImporte] = useState(false) // "¿Seguro que fueron $ X?"
 
   useEffect(() => {
     supabase.from('cuentas_corrientes').select('id, nombre').eq('activo', true).order('nombre')
       .then(({ data }) => setCuentas(data ?? []))
   }, [])
 
+  // Guarda el borrador y, al cambiar algo, saca el error anterior (antes quedaba hasta volver a tocar el botón).
+  useEffect(() => {
+    setError('')
+    setPreguntaImporte(false)
+    if (!borrador) return
+    try { localStorage.setItem(borrador, JSON.stringify({ destino, importe, forma, cuenta, otro, extras })) } catch { /* sin lugar */ }
+  }, [borrador, destino, importe, forma, cuenta, otro, extras])
+
   const cambiarExtra = (campo) => (e) => setExtras({ ...extras, [campo]: e.target.value })
   // Vacío = no hubo (null); si escribió algo que no es un número, undefined.
   const leerExtra = (texto) => (texto.trim() === '' ? null : leerImporte(texto) ?? undefined)
 
-  async function guardar() {
+  async function guardar(seguro = false) {
     setError('')
+    setPreguntaImporte(false)
     if (pedirDestino && !destino.trim()) return setError('Escribí a dónde lo llevaste (el destino).')
     const n = leerImporte(importe)
     if (n === null) return setError('Escribí el importe (solo números).')
@@ -49,13 +72,15 @@ export default function FormPago({
     const esCuenta = forma === 'cuenta_corriente'
     if (esCuenta && !cuenta) return setError('Elegí a qué cuenta corriente va.')
     if (esCuenta && cuenta === 'otro' && !otro.trim()) return setError('Escribí el nombre del cliente.')
+    if (esImporteRaro(n) && !seguro) return setPreguntaImporte(true)
     setEnviando(true)
     const err = await onGuardar(n, forma,
       esCuenta && cuenta !== 'otro' ? Number(cuenta) : null,
       esCuenta && cuenta === 'otro' ? otro.trim() : null,
       { demora, peaje, nafta, ...(pedirDestino ? { destino: destino.trim() } : {}) })
     setEnviando(false)
-    if (err) setError(err)
+    if (err) return setError(err)
+    if (borrador) try { localStorage.removeItem(borrador) } catch { /* nada */ }
   }
 
   // Lo que paga el pasajero en total (la nafta es un gasto del chofer, no se le cobra).
@@ -77,6 +102,12 @@ export default function FormPago({
         Importe del viaje
         <input inputMode="decimal" placeholder="$" value={importe} onChange={(e) => setImporte(e.target.value)} />
       </label>
+      {/* Cómo se va a guardar lo que escribió (que se note si puso un punto o un cero de más). */}
+      {importe.trim() !== '' && (
+        <small className="ayuda sin-margen">
+          {leerImporte(importe) === null ? 'Escribí solo números (ej: 12500).' : <>Se va a guardar: <strong>{dinero(importeNum)}</strong></>}
+        </small>
+      )}
       {verExtras ? (
         <>
           <div className="extras-pago">
@@ -88,6 +119,10 @@ export default function FormPago({
             Demora y peaje: lo que se cobró aparte. Nafta/gas: lo que cargaste, solo si corresponde.
             {(demoraNum > 0 || peajeNum > 0) && importeNum > 0 && <> Total que pagó el pasajero: <strong>{dinero(total)}</strong>.</>}
           </small>
+          {/* Se puede volver a cerrar si no escribió nada (auditoría del 17/11/2026). */}
+          {!extras.demora.trim() && !extras.peaje.trim() && !extras.nafta.trim() && (
+            <button type="button" className="boton-texto" onClick={() => setVerExtras(false)}>Cerrar demora, peaje y nafta</button>
+          )}
         </>
       ) : (
         <button type="button" className="boton secundario" onClick={() => setVerExtras(true)}>
@@ -116,9 +151,22 @@ export default function FormPago({
         </label>
       )}
       {error && <p className="aviso error">{error}</p>}
-      <button type="button" className="boton verde" disabled={enviando} onClick={guardar}>
-        {enviando ? 'Guardando…' : textoBoton}
-      </button>
+      {preguntaImporte ? (
+        <div className="aviso error pregunta-importe">
+          <p className="sin-margen">
+            {importeNum === 0 ? <>El importe es <strong>$ 0</strong>. ¿Seguro que el viaje no se cobró?</>
+              : <>¿Seguro que el viaje fue de <strong>{dinero(importeNum)}</strong>? Fijate que no sobre un cero.</>}
+          </p>
+          <button type="button" className="boton verde" disabled={enviando} onClick={() => guardar(true)}>
+            {enviando ? 'Guardando…' : `Sí, es ${dinero(importeNum)}`}
+          </button>
+          <button type="button" className="boton secundario" onClick={() => setPreguntaImporte(false)}>No, corregir</button>
+        </div>
+      ) : (
+        <button type="button" className="boton verde" disabled={enviando} onClick={() => guardar()}>
+          {enviando ? 'Guardando…' : textoBoton}
+        </button>
+      )}
       {onCancelar && <button type="button" className="boton secundario" onClick={onCancelar}>Volver</button>}
     </div>
   )

@@ -23,7 +23,7 @@ export default function CuentasCorrientes() {
   return (
     <main className="pantalla">
       <h1>Cuentas corrientes</h1>
-      <p className="ayuda">Clientes y empresas a los que se les puede cargar un viaje "a cuenta". Los saldos llegan en la Etapa 3.</p>
+      <p className="ayuda">Clientes y empresas a los que se les puede cargar un viaje "a cuenta". Por ahora la app no lleva el saldo de cada cuenta: eso se ve en la planilla.</p>
       <button className="boton" onClick={() => setEditando(VACIA)}>+ Nueva cuenta</button>
       {lista === null && <p>Cargando…</p>}
       {lista?.length === 0 && <p className="ayuda">Todavía no hay cuentas.</p>}

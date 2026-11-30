@@ -46,7 +46,7 @@ export function AlertaSinChoferChofer({ chofer }) {
       <button className="alerta-sin-chofer" onClick={() => setAbierto(!abierto)}>
         <strong>⚠️ {urgentes.length} {urgentes.length === 1 ? 'viaje' : 'viajes'} sin chofer</strong>
         <span className="detalle">
-          {abierto ? 'Tocá para cerrar' : hayParaTomar ? '✋ Lo podés tomar: tocá para verlo' : 'Tocá para ver cuáles son'}
+          {abierto ? '▲' : hayParaTomar ? '✋ Lo podés tomar: tocá para verlo' : 'Tocá para ver cuáles son'}
         </span>
       </button>
       {abierto && (
@@ -66,6 +66,10 @@ export function AlertaSinChoferChofer({ chofer }) {
           <li className="ayuda">
             Si podés hacerlo, anunciate: se le ofrece al primero que se anuncia. Si en un minuto nadie lo toma, lo podés
             tomar acá.
+          </li>
+          {/* "Cerrar" aparte (auditoría del 17/11/2026: "Tocá para cerrar" quedaba pegado a "Tomar este viaje"). */}
+          <li>
+            <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cerrar</button>
           </li>
         </ul>
       )}
@@ -140,8 +144,14 @@ export default function ProximosViajes() {
 
   return (
     <section className="tarjeta separada">
-      <h2>Próximos viajes ({proximos.length})</h2>
-      {proximos.length === 0 && <p className="ayuda sin-margen">No hay próximos viajes sin chofer.</p>}
+      {/* Solo la hora: los choferes no ven datos de viajes ajenos (10 bis). Título que se entienda (auditoría 17/11). */}
+      <h2>Viajes que todavía no tienen chofer ({proximos.length})</h2>
+      {proximos.length === 0 && <p className="ayuda sin-margen">Por ahora no hay viajes para más tarde sin chofer.</p>}
+      {proximos.length > 0 && (
+        <p className="ayuda sin-margen">
+          Hora en que cada uno se va a ofrecer. A esa hora se le ofrece al primero de la cola.
+        </p>
+      )}
       <ul className="esperando">
         {proximos.map((v) => (
           <li key={v.id}>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase } from './supabase.js'
+import { alCambiarConexion, supabase } from './supabase.js'
 import { cuantoTiempo, textoError } from './estados.js'
-import { cuando, hora, limiteParaSalir, MINUTOS_PARA_SALIR, pagoSugerido } from './viajes.js'
+import { FORMAS_PAGO, cuando, dinero, hora, limiteParaSalir, MINUTOS_PARA_SALIR, pagoSugerido, totalCobrado } from './viajes.js'
 import FormPago from './FormPago.jsx'
 import { useAtras } from './atras.js'
 import { pitido } from './notificaciones.js'
@@ -46,10 +46,16 @@ function TiempoParaContestar({ vence, ahora }) {
 // App del chofer: ofertas para aceptar o rechazar, sus viajes en curso y los próximos.
 // Los viajes sin cargar el pago los muestra ViajesSinCargar abajo de todo: se los pasa con onSinPago.
 // dosViajes: puede hacer otro viaje sin terminar el que está haciendo, hasta 2 a la vez (27/10/2026).
-export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
+export default function MisViajes({ perfil, dosViajes = false, onSinPago, children }) {
   const [viajes, setViajes] = useState([]) // ofrecidos y asignados, sin finalizar
   const [ahora, setAhora] = useState(Date.now())
   const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('') // "✓ Viaje terminado…" después de cada acción (auditoría del 17/11/2026)
+  useEffect(() => {
+    if (!aviso) return
+    const t = setTimeout(() => setAviso(''), 12 * 1000)
+    return () => clearTimeout(t)
+  }, [aviso])
   const [ocupado, setOcupado] = useState(false)
   const [confirmandoRechazo, setConfirmandoRechazo] = useState(null)
   // Al finalizar: null | 'elegir' | 'pago' | 'fallido', y de qué viaje (puede tener 2 en curso).
@@ -65,10 +71,12 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
   useAtras(confirmandoRechazo !== null, () => setConfirmandoRechazo(null))
 
   const cargar = useCallback(async () => {
-    const { data } = await supabase.from('viajes').select('*')
+    const { data, error } = await supabase.from('viajes').select('*')
       .eq('chofer_id', perfil.id).in('estado', ['ofrecido', 'asignado', 'pago_pendiente'])
       .order('asignado_en')
-    setViajes(data ?? [])
+    // Sin señal se queda lo que ya estaba a la vista (auditoría del 17/11/2026: antes se borraba el viaje en curso, y con
+    // él el pago que estaba escribiendo).
+    if (!error) setViajes(data)
   }, [perfil.id])
 
   useEffect(() => {
@@ -80,12 +88,14 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
       .subscribe()
     const alVolver = () => { if (document.visibilityState === 'visible') cargar() }
     document.addEventListener('visibilitychange', alVolver)
+    const dejarDeEscuchar = alCambiarConexion((hay) => { if (hay) { setError(''); cargar() } })
     // Respaldo: cada 20 segundos revisa (y hace pasar al siguiente las ofertas vencidas).
     const revisar = setInterval(async () => { await supabase.rpc('revisar_asignaciones'); cargar() }, 20 * 1000)
     const reloj = setInterval(() => setAhora(Date.now()), 1000)
     return () => {
       supabase.removeChannel(canal)
       document.removeEventListener('visibilitychange', alVolver)
+      dejarDeEscuchar()
       clearInterval(revisar)
       clearInterval(reloj)
     }
@@ -110,6 +120,10 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
     if (error) return textoError(error)
     setFinalizando(null)
     setMotivo('')
+    setAviso(opcion === 'despues'
+      ? '✓ Viaje terminado. Te falta cargar el pago: está abajo de todo, en "⏳ viajes sin cargar".'
+      : opcion === 'fallido' ? '✓ Viaje marcado como fallido.'
+        : `✓ Pago guardado: ${dinero(totalCobrado(extra))}, ${(FORMAS_PAGO[extra.forma_pago] ?? '').toLowerCase()}.`)
     cargar()
   }
 
@@ -132,8 +146,17 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
   const clavesSinPago = sinPago.map((v) => v.id).join(',')
   useEffect(() => { onSinPago?.(sinPago) }, [clavesSinPago]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return (
+  // Ofertas, viajes en curso y viajes asignados van arriba de todo en la pantalla del chofer, antes de su estado
+  // (auditoría del 17/11/2026: quedaban abajo del borde; los asignados, también arriba: pedido del 23/11/2026).
+  // Chofer los ubica con children.
+  const urgente = (
     <>
+      {aviso && (
+        <p className="aviso ok aviso-hecho" role="status">
+          {aviso}
+          <button type="button" className="cerrar-aviso" onClick={() => setAviso('')} aria-label="Cerrar">✕</button>
+        </p>
+      )}
       {error && <p className="aviso error">{error}</p>}
 
       {ofertas.map((v) => {
@@ -162,9 +185,10 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
               </>
             )}
             <div className="dato"><small>Cuándo</small><strong>{cuando(v)}</strong></div>
-            {!automatica && limiteParaSalir(v) && (
+            {!automatica && limiteParaSalir(v, { ahora, conOtroEnCurso: actuales.length > 0 }) && (
               <p className="aviso error sin-margen">
-                ⏰ Ya es hora de salir: aceptalo y tocá "Salir a hacer el viaje" antes de las {hora(limiteParaSalir(v))}.
+                ⏰ Ya es hora de salir: aceptalo y tocá "Salir a hacer el viaje" antes de las
+                {' '}{hora(limiteParaSalir(v, { ahora, conOtroEnCurso: actuales.length > 0 }))}.
                 Si no, pasa a otro chofer.
               </p>
             )}
@@ -215,7 +239,7 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
             </div>
           )}
           {actual.cliente_telefono && (
-            <a className="boton" href={'tel:' + actual.cliente_telefono}>📞 Llamar al cliente ({actual.cliente_telefono})</a>
+            <a className="boton secundario" href={'tel:' + actual.cliente_telefono}>📞 Llamar al cliente ({actual.cliente_telefono})</a>
           )}
 
           {paso === null && devolviendo !== actual.id && (
@@ -243,6 +267,7 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
           )}
           {paso === 'pago' && (
             <FormPago textoBoton="Finalizar viaje" pedirDestino={!actual.destino} {...pagoSugerido(actual)}
+              borrador={'pago-' + actual.id}
               onGuardar={(importe, forma_pago, cuenta, otro, extras) =>
                 finalizar(actual.id, 'pago', { importe, forma_pago, cuenta, otro, ...extras })}
               onCancelar={() => setFinalizando('elegir')} />
@@ -266,8 +291,10 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
         </section>
         )
       })}
+    </>
+  )
 
-      {aceptados.length > 0 && (
+  const asignados = aceptados.length > 0 && (
         <section className="tarjeta separada">
           <h2>Tus viajes asignados</h2>
           {aceptados.map((v) => {
@@ -277,16 +304,19 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
                 <BloqueOrigen viaje={v} />
                 <LineaDestino viaje={v} />
                 {v.cliente_nombre && <small>{v.cliente_nombre}</small>}
+                {/* Antes se veían solo los adjuntos de las observaciones, no el texto (auditoría del 17/11/2026). */}
+                {v.observaciones && <span className="texto-dato">📝 {v.observaciones}</span>}
                 <VerAdjuntos campo="observaciones" adjuntos={v.adjuntos} />
-                <span className="viaje-cuando">{cuando(v)} · #{v.id}</span>
+                <span className="viaje-cuando grande">{cuando(v)} <small>· #{v.id}</small></span>
                 {llegoLaHora && puedeSalir && (
                   <button className="boton verde" disabled={ocupado} onClick={() => llamar('salir_a_hacer_viaje', v.id)}>
                     🚗 Salir a hacer el viaje
                   </button>
                 )}
-                {llegoLaHora && puedeSalir && limiteParaSalir(v) && (
+                {llegoLaHora && puedeSalir && limiteParaSalir(v, { ahora, conOtroEnCurso: actuales.length > 0 }) && (
                   <small className="limite-salida">
-                    ⏰ Tocalo antes de las {hora(limiteParaSalir(v))}: si no, el viaje pasa a otro chofer.
+                    ⏰ Tocalo antes de las {hora(limiteParaSalir(v, { ahora, conOtroEnCurso: actuales.length > 0 }))}: si no,
+                    el viaje pasa a otro chofer.
                   </small>
                 )}
                 {llegoLaHora && !puedeSalir && (
@@ -296,10 +326,11 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
                   </small>
                 )}
                 {!llegoLaHora && (
-                  <small>
-                    Se habilita a las {hora(v.hora_asignacion)} (te va a sonar un aviso). Si no salís en
-                    {' '}{MINUTOS_PARA_SALIR} minutos, pasa a otro chofer.
-                  </small>
+                  <p className="regla-salida">
+                    Salí entre las <strong>{hora(v.hora_asignacion)}</strong> y las
+                    {' '}<strong>{hora(new Date(new Date(v.hora_asignacion).getTime() + MINUTOS_PARA_SALIR * 60000))}</strong>
+                    {' '}(te va a sonar un aviso). Si no, pasa a otro chofer.
+                  </p>
                 )}
                 {devolviendo === v.id ? (
                   <DevolverViaje viaje={v} perfilId={perfil.id} otroEnCurso={actuales.length > 0}
@@ -311,7 +342,9 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago }) {
             )
           })}
         </section>
-      )}
-    </>
-  )
+      )
+
+  const arriba = <>{urgente}{asignados}</>
+  if (children) return children({ arriba })
+  return arriba
 }

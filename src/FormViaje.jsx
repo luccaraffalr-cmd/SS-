@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
-import { NOMBRE_ESTADO_VIAJE, deFechaLocal, fechaLocal, hora, limiteParaSalir, problemaDelViaje, unirFechaHora } from './viajes.js'
+import { deFechaLocal, esRechazado, nombreEstado, fechaLocal, hora, limiteParaSalir, problemaDelViaje, unirFechaHora } from './viajes.js'
 import ElegirFechas from './ElegirFechas.jsx'
 import ElegirHora from './ElegirHora.jsx'
 import { useAtras } from './atras.js'
@@ -22,7 +22,7 @@ function textoSituacion(v) {
   const nombre = v.chofer?.nombre
   const problema = problemaDelViaje(v)
   // Si no sale en 5 minutos, la app se lo saca (SQL 049, 2/11/2026).
-  const limite = limiteParaSalir(v)
+  const limite = v.salida_vigilada_desde ? limiteParaSalir(v) : null // la del servidor (gestión no sabe si está en otro viaje)
   const seLoSaca = limite ? ` Si no sale antes de las ${hora(limite)}, la app se lo saca y lo manda a la cola.` : ''
   if (problema === 'no_salio') {
     return `⚠️ ${nombre} lo aceptó pero todavía no salió a hacerlo (se habilitó a las ${hora(v.hora_asignacion)}). `
@@ -37,7 +37,7 @@ function textoSituacion(v) {
       + 'Si querés, elegí otro chofer o dejalo en automático.'
   }
   if (v.estado === 'sin_chofer' && v.espera_gestion) {
-    return `❌ ${v.rechazo?.nombre ?? 'El chofer'} rechazó este viaje. No se asigna solo: elegí otro chofer o dejalo en automático.`
+    return `❌ ${v.rechazo?.nombre ?? 'El chofer'} lo rechazó y no se asigna solo. Elegí otro chofer, o tocá "Que lo tome la cola".`
   }
   if (v.estado === 'sin_chofer') {
     return 'Esperando chofer: se le ofrece al primero de la cola. Si en un minuto nadie lo toma, cualquier chofer que esté '
@@ -131,6 +131,14 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
   // Con chofer, el selector es para pasárselo a otro: arranca vacío (2/11/2026).
   const [choferElegido, setChoferElegido] = useState(viaje?.chofer_id ? '' : viaje?.chofer_fijo ?? '')
   const [confirmandoCola, setConfirmandoCola] = useState(false)
+  const [confirmandoSinChofer, setConfirmandoSinChofer] = useState(false)
+  // "¿Salir sin guardar?" (auditoría del 17/11/2026: con Volver o el botón atrás se perdía lo escrito sin avisar).
+  const fotoDelForm = JSON.stringify([datos, adjuntos, excluidos, choferElegido])
+  const [fotoInicial] = useState(fotoDelForm)
+  const [preguntandoSalir, setPreguntandoSalir] = useState(false)
+  const huboCambios = fotoDelForm !== fotoInicial
+  const volver = onVolver ?? onListo
+  const pedirVolver = () => (huboCambios ? setPreguntandoSalir(true) : volver())
   const choferes = useChoferesParaAsignar()
   const cambiar = (campo) => (e) => setDatos({ ...datos, [campo]: e.target.value })
   const sePuedeAnular = !esNuevo && ['sin_chofer', 'ofrecido', 'asignado'].includes(viaje.estado)
@@ -160,6 +168,9 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
   useAtras(!!preguntaSerie, () => setPreguntaSerie(null))
   useAtras(confirmandoAnular, () => setConfirmandoAnular(false))
   useAtras(confirmandoCola, () => setConfirmandoCola(false))
+  useAtras(confirmandoSinChofer, () => setConfirmandoSinChofer(false))
+  // Con cambios sin guardar, el botón atrás primero pregunta.
+  useAtras(huboCambios && !preguntandoSalir, () => setPreguntandoSalir(true))
 
   // Sin botón "No" (27/10/2026): tocar el modo elegido lo desmarca y vuelve a un solo viaje.
   function elegirRepetir(modo) {
@@ -229,6 +240,12 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
     if (esNuevo && esProgramado && repetir !== 'no') return guardarSerieNueva()
     if (esProgramado) {
       if (!presentacion) return setError('Falta la fecha u hora de presentación.')
+      // Una hora que ya pasó (auditoría del 17/11/2026: se podía cargar un programado para ayer). Si se edita un viaje
+      // viejo sin tocarle la hora, se deja guardar.
+      const cambioLaHora = esNuevo || new Date(viaje.hora_presentacion ?? 0).getTime() !== presentacion.getTime()
+      if (cambioLaHora && presentacion <= new Date()) {
+        return setError('Esa fecha y hora ya pasaron. Si el viaje es para ahora, elegí "Inmediato".')
+      }
       if (!Number.isInteger(minutos) || minutos < 0 || minutos > 24 * 60) {
         return setError('La anticipación tiene que ser un número de minutos (0 o más).')
       }
@@ -344,10 +361,12 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
     <main className="pantalla">
       <h1>{esNuevo ? 'Nuevo viaje' : `Viaje #${viaje.id}`}</h1>
       {!esNuevo && (
-        <p className="ayuda">
-          Estado: <strong>{NOMBRE_ESTADO_VIAJE[viaje.estado]}</strong>
-          {viaje.chofer?.nombre && <> · Chofer: <strong>{viaje.chofer.nombre}</strong></>}
-        </p>
+        // El estado grande y con color, con el mismo nombre que en la lista (auditoría del 17/11/2026).
+        <div className="estado-del-viaje">
+          <span className={'etiqueta viaje ' + viaje.estado + (viaje.aprobado_en ? ' aprobado' : '')
+            + (esRechazado(viaje) ? ' rechazado' : '')}>{nombreEstado(viaje)}</span>
+          {viaje.chofer?.nombre && <span>Chofer: <strong>{viaje.chofer.nombre}</strong></span>}
+        </div>
       )}
       {!esNuevo && viaje.viaje_fijo_id && (
         <p className="aviso">
@@ -356,12 +375,19 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
         </p>
       )}
       <form className="tarjeta formulario-apretado" onSubmit={guardar}>
-        <div className="selector-tipo">
-          <button type="button" className={datos.tipo === 'inmediato' ? 'activo' : ''}
+        {/* En un viaje ya hecho o eliminado no se cambia el tipo (auditoría del 17/11/2026: pasarlo a inmediato le ponía la
+            hora de ahora). */}
+        <div className={'selector-tipo' + (!esNuevo && !sePuedeAnular ? ' bloqueado' : '')}>
+          <button type="button" className={datos.tipo === 'inmediato' ? 'activo' : ''} disabled={!esNuevo && !sePuedeAnular}
             onClick={() => setDatos({ ...datos, tipo: 'inmediato' })}>⚡ Inmediato</button>
-          <button type="button" className={datos.tipo === 'programado' ? 'activo' : ''}
+          <button type="button" className={datos.tipo === 'programado' ? 'activo' : ''} disabled={!esNuevo && !sePuedeAnular}
             onClick={() => setDatos({ ...datos, tipo: 'programado' })}>📅 Programado</button>
         </div>
+        {!esNuevo && viaje.tipo === 'programado' && datos.tipo === 'inmediato' && (
+          <p className="aviso error sin-margen">
+            ⚠️ Lo pasaste a inmediato: al guardar, el viaje sale ahora mismo para los choferes.
+          </p>
+        )}
 
         {esProgramado && (
           <div className="bloque-programado">
@@ -475,16 +501,27 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
               {conChofer ? 'Pasárselo a otro chofer' : 'Chofer'}
               <ElegirChofer valor={choferElegido} onCambiar={setChoferElegido} excluidos={excluidos}
                 choferes={conChofer ? choferes.filter((c) => c.id !== viaje.chofer_id) : choferes}
-                textoVacio={conChofer ? 'Elegí el chofer…' : 'Sin chofer (vuelve a la asignación automática)'} />
+                textoVacio={conChofer ? 'Elegí el chofer…' : 'Sin chofer (que lo tome la cola)'} />
             </label>
             <button type="button" className="boton"
               disabled={enviando
                 || (conChofer ? !choferElegido : choferElegido === (viaje.chofer_id ?? '') && !viaje.espera_gestion)
                 || (!!viaje.chofer_fijo && choferElegido === viaje.chofer_fijo)}
-              onClick={guardarChofer}>
-              {choferElegido || conChofer ? 'Asignar a este chofer'
-                : viaje.espera_gestion ? 'Pasar a asignación automática' : 'Dejar sin chofer'}
+              onClick={choferElegido || conChofer ? guardarChofer : () => setConfirmandoSinChofer(true)}>
+              {choferElegido || conChofer ? 'Asignar a este chofer' : '↩️ Que lo tome la cola'}
             </button>
+            {/* Mandarlo a la cola sin chofer pide confirmación (auditoría del 17/11/2026: era de un toque). */}
+            {confirmandoSinChofer && !choferElegido && !conChofer && (
+              <div className="botonera">
+                <p className="sin-margen">
+                  ¿Que lo tome la cola? Se le ofrece al primero de la cola
+                  {viaje.tipo === 'programado' ? ' cuando llegue la hora de asignarlo' : ' ahora'}
+                  {viaje.chofer_fijo && `, en vez de a ${viaje.fijo?.nombre ?? 'su chofer fijo'}`}.
+                </p>
+                <button type="button" className="boton" disabled={enviando} onClick={guardarChofer}>Sí, que lo tome la cola</button>
+                <button type="button" className="boton secundario" onClick={() => setConfirmandoSinChofer(false)}>No</button>
+              </div>
+            )}
             {conChofer && choferElegido && (
               <small className="ayuda">
                 A {viaje.chofer.nombre} le llega el aviso "Se anuló tu viaje"
@@ -539,10 +576,17 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
               {enviando ? 'Guardando…' : !esNuevo ? 'Guardar cambios'
                 : esProgramado && repetir !== 'no' ? 'Cargar viajes' : 'Cargar viaje'}
             </button>
-            <button type="button" className="boton secundario" onClick={onVolver ?? onListo}>Volver</button>
+            <button type="button" className="boton secundario" onClick={pedirVolver}>Volver</button>
           </>
         )}
       </form>
+      {preguntandoSalir && (
+        <div className="pregunta-salir" role="dialog">
+          <p className="sin-margen"><strong>Hiciste cambios y no los guardaste.</strong> ¿Salir igual?</p>
+          <button type="button" className="boton peligro" onClick={volver}>Salir sin guardar</button>
+          <button type="button" className="boton secundario" onClick={() => setPreguntandoSalir(false)}>Seguir con el viaje</button>
+        </div>
+      )}
 
       {/* Debajo del viaje (26/10/2026): el link del pasajero, el recorrido, el pago, eliminar y el historial. */}
       {/* Link del pasajero: con chofer, o en los programados desde que se cargan (para mandarlo antes; 26/10/2026). */}
@@ -631,7 +675,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
         </div>
       )}
 
-      {!esNuevo && <HistorialViaje viajeId={viaje.id} />}
+      {!esNuevo && <HistorialViaje viajeId={viaje.id} version={JSON.stringify([viaje.estado, viaje.chofer_id, viaje.iniciado_en, viaje.aprobado_en, viaje.importe])} />}
     </main>
   )
 }

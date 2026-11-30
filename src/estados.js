@@ -26,7 +26,16 @@ export function haceCuanto(fecha, ahora = Date.now()) {
   return ms < 60000 ? 'recién' : `hace ${cuantoTiempo(ms)}`
 }
 
-// Mensaje de error legible a partir de un error de Supabase.
+// ¿El error es por falta de señal / internet? (fetch falla con textos en inglés que cambian según el navegador.)
+export function esErrorDeRed(error) {
+  const m = String(error?.message ?? error ?? '')
+  return (typeof navigator !== 'undefined' && navigator.onLine === false)
+    || /failed to fetch|networkerror|load failed|network request failed|fetch failed|timeout|timed out/i.test(m)
+}
+
+// Mensaje de error legible a partir de un error de Supabase. Sin señal, en castellano (auditoría del 17/11/2026: el
+// chofer veía "TypeError: Failed to fetch").
 export function textoError(error) {
+  if (esErrorDeRed(error)) return 'No hay señal (o internet anda mal). Probá de nuevo cuando vuelva.'
   return error?.message ?? 'Algo salió mal.'
 }

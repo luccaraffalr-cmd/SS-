@@ -6,11 +6,16 @@ import { cuantoTiempo } from './estados.js'
 import { crearMapa, crearMarcador, iconoAuto } from './mapa.js'
 
 const CADA_CUANTO = 5 * 1000
+// Ubicación más vieja que esto: no se dibuja el auto (auditoría del 17/11/2026: se veía donde estuvo hace 42 días).
+const UBICACION_VIEJA = 10 * 60 // segundos
+const sinUbicacion = (d) => d.lat == null || d.segundos == null || d.segundos > UBICACION_VIEJA
 
 // Qué dice la barra de abajo según lo que devuelve el servidor.
 function textos(d) {
   if (!d) return ['Cargando…', '']
   if (d.estado === 'inexistente') return ['Link no válido', 'Pedile uno nuevo a la remisería.']
+  // Eliminado o fallido (SQL 055).
+  if (d.cancelado) return ['Este viaje se canceló', 'Si tenés dudas, comunicate con la remisería.']
   if (d.estado === 'terminado' && d.chofer) return ['Viaje terminado', 'Ya no se ve el auto en el mapa. Los datos del chofer siguen acá.']
   if (d.estado === 'terminado') return ['Viaje terminado', 'Este link ya no muestra el auto.']
   // El chofer todavía no salió a buscarlo (link mandado antes, 26/10/2026): la fecha y la hora, sin mapa.
@@ -21,7 +26,7 @@ function textos(d) {
   if (d.estado === 'esperando' || d.estado === 'sin_chofer') {
     return ['Buscando chofer', 'Cuando un chofer salga a buscarte, acá vas a ver el auto en el mapa.']
   }
-  if (d.lat == null) return ['Buscando el auto', 'Esperando la señal del GPS.']
+  if (sinUbicacion(d)) return ['Tu chofer ya salió', 'Todavía no tenemos su ubicación: el auto aparece acá apenas llegue.']
   if (d.segundos > 120) return ['Última ubicación conocida', `Sin señal hace ${cuantoTiempo(d.segundos * 1000)}.`]
   if (d.velocidad > 4) return ['Tu remis está en camino', `${d.velocidad} km/h`]
   return ['Tu remis está detenido', 'Actualizado recién.']
@@ -50,7 +55,7 @@ export default function Seguimiento({ codigo }) {
       const { data, error } = await supabase.rpc('ver_seguimiento', { codigo })
       if (!activo || error) return
       setDatos(data)
-      if (data.estado !== 'activo' || data.lat == null) {
+      if (data.estado !== 'activo' || sinUbicacion(data)) {
         marcador.current?.remove()
         marcador.current = null
         return
@@ -115,7 +120,7 @@ export default function Seguimiento({ codigo }) {
             <strong>{titulo}</strong>
             <small>{detalle}</small>
           </div>
-          {datos?.estado === 'activo' && datos.lat != null && <button className="boton" onClick={centrar}>Centrar</button>}
+          {datos?.estado === 'activo' && !sinUbicacion(datos) && <button className="boton" onClick={centrar}>Centrar</button>}
         </div>
       </div>
       {fotoGrande && datos?.foto && (

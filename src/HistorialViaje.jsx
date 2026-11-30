@@ -3,14 +3,15 @@ import { supabase } from './supabase.js'
 import { fechaCorta, hora } from './viajes.js'
 
 // Registro de todo lo que pasó con un viaje: quién hizo qué y cuándo.
-export default function HistorialViaje({ viajeId }) {
+// version: cambia cuando el viaje cambia (así se vuelve a leer con el viaje abierto; auditoría del 17/11/2026).
+export default function HistorialViaje({ viajeId, version }) {
   const [filas, setFilas] = useState(null)
 
   useEffect(() => {
     supabase.from('registro').select('id, accion, hecho_en, quien:perfiles(nombre)')
       .eq('viaje_id', viajeId).order('hecho_en').order('id')
       .then(({ data }) => setFilas(data ?? []))
-  }, [viajeId])
+  }, [viajeId, version])
 
   if (!filas?.length) return null
 

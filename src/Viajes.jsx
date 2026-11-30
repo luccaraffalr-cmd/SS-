@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
-import { supabase } from './supabase.js'
+import { Fragment, useCallback, useEffect, useState } from 'react'
+import { alCambiarConexion, supabase, traerTodo } from './supabase.js'
+import { textoError } from './estados.js'
 import { useAtras } from './atras.js'
 import FormViaje from './FormViaje.jsx'
 import TarjetaViaje, { CONSULTA_VIAJES, paraAprobar } from './TarjetaViaje.jsx'
 import Calendario from './Calendario.jsx'
 import ViajesFijos from './ViajesFijos.jsx'
-import { NOMBRE_ESTADO_VIAJE, fechaLocal, unirFechaHora } from './viajes.js'
+import { FILTROS_ESTADO, dinero, fechaLocal, totalCobrado, unirFechaHora } from './viajes.js'
 
 // Orden de la lista (pedido del dueño, 26/10/2026): arriba los que se están haciendo, después los próximos (sin tomar o
 // aceptados que todavía no salieron), los terminados (los que faltan aprobar) y los aprobados. (Los eliminados solo se
@@ -18,16 +19,16 @@ function grupoDelViaje(v) {
   return 2 // hechos: pago pendiente, finalizado sin aprobar, fallido
 }
 
-// Filtro que no es un estado del viaje: los finalizados con el pago aprobado (24/10/2026). Los que faltan aprobar están en
-// "Finalizado", con el tick.
-const FILTROS_APROBACION = { aprobado: 'Aprobado' }
+// Título de cada grupo en la lista (auditoría del 17/11/2026: los grupos estaban, pero no se veían).
+const TITULO_GRUPO = ['🚗 En viaje', '🕒 Próximos', '⏳ Hechos, falta aprobar', '✅ Aprobados', '🗑️ Eliminados']
 
-// Opciones del filtro de estado: "Aprobado" después de "Finalizado" y "Eliminado" al final de todo.
-const OPCIONES_ESTADO = [
-  ...Object.entries(NOMBRE_ESTADO_VIAJE).filter(([id]) => id !== 'anulado')
-    .flatMap((opcion) => (opcion[0] === 'finalizado' ? [opcion, ...Object.entries(FILTROS_APROBACION)] : [opcion])),
-  ['anulado', NOMBRE_ESTADO_VIAJE.anulado],
-]
+// "Todas las fechas": los viajes que todavía piden algo van todos; los cerrados, de a tandas (auditoría del 17/11/2026).
+const ESTADOS_VIVOS = 'sin_chofer,ofrecido,asignado,pago_pendiente'
+const VIVOS = `estado.in.(${ESTADOS_VIVOS}),and(estado.eq.finalizado,aprobado_en.is.null)`
+const POR_TANDA = 200
+
+// Opciones del filtro de estado: los mismos nombres que la lista y el detalle (FILTROS_ESTADO, en viajes.js). "Aprobado"
+// (24/10/2026) y "Aceptado", "En viaje" y "Rechazado" (23/11/2026) no son estados de la base: separan uno.
 
 // Gestión: todos los viajes con su estado, con filtros por fecha, estado y chofer. Los admins aprueban los pagos: tickean
 // los viajes finalizados y confirman con la burbuja verde de abajo.
@@ -49,6 +50,8 @@ export default function Viajes({ esAdmin }) {
   const [paraAprobarTotal, setParaAprobarTotal] = useState(0) // de todas las fechas
   const [aprobando, setAprobando] = useState(false)
   const [errorAprobar, setErrorAprobar] = useState('')
+  const [cuantosCerrados, setCuantosCerrados] = useState(POR_TANDA) // "Todas las fechas": cuántos cerrados se piden
+  const [cerrados, setCerrados] = useState(null) // { mostrados, de }: para "Ver más"
 
   const cargar = useCallback(async () => {
     supabase.from('viajes').select('id', { count: 'exact', head: true }).eq('estado', 'pago_pendiente')
@@ -58,36 +61,63 @@ export default function Viajes({ esAdmin }) {
     supabase.from('planilla_envios').select('viaje_id').eq('pendiente', true).not('error', 'is', null).order('viaje_id')
       .then(({ data }) => setSinPlanilla((data ?? []).map((e) => e.viaje_id)))
 
-    let consulta = supabase.from('viajes').select(CONSULTA_VIAJES)
-    if (filtroFecha) {
-      const desde = unirFechaHora(filtroFecha, '00:00')
-      const hasta = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate() + 1)
-      consulta = consulta.gte('hora_asignacion', desde.toISOString()).lt('hora_asignacion', hasta.toISOString())
+    const filtrar = (consulta) => {
+      if (filtroFecha) {
+        const desde = unirFechaHora(filtroFecha, '00:00')
+        const hasta = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate() + 1)
+        consulta = consulta.gte('hora_asignacion', desde.toISOString()).lt('hora_asignacion', hasta.toISOString())
+      }
+      // Los eliminados (anulados) no se ven en ningún lado, salvo con el filtro "Eliminado" (24/10/2026).
+      if (filtroEstado !== 'anulado') consulta = consulta.neq('estado', 'anulado')
+      const filtro = FILTROS_ESTADO.find(([id]) => id === filtroEstado)
+      if (filtro) consulta = filtro[2](consulta)
+      if (filtroChofer === 'ninguno') consulta = consulta.is('chofer_id', null)
+      else if (filtroChofer) consulta = consulta.eq('chofer_id', filtroChofer)
+      return consulta
     }
-    // Los eliminados (anulados) no se ven en ningún lado, salvo con el filtro "Eliminado" (24/10/2026).
-    if (filtroEstado !== 'anulado') consulta = consulta.neq('estado', 'anulado')
-    if (filtroEstado === 'aprobado') consulta = consulta.eq('estado', 'finalizado').not('aprobado_en', 'is', null)
-    else if (filtroEstado) consulta = consulta.eq('estado', filtroEstado)
-    if (filtroChofer === 'ninguno') consulta = consulta.is('chofer_id', null)
-    else if (filtroChofer) consulta = consulta.eq('chofer_id', filtroChofer)
 
-    const { data, error } = await consulta.limit(500)
-    setErrorCarga(error ? error.message : '')
+    let data, error, total = null
+    if (filtroFecha) {
+      // Un día: todos.
+      ;({ data, error } = await traerTodo((de, a) => filtrar(supabase.from('viajes').select(CONSULTA_VIAJES))
+        .order('hora_asignacion').order('id').range(de, a)))
+    } else {
+      // Todas las fechas (auditoría del 17/11/2026: antes traía 500 cualquiera y faltaban viajes): los que todavía piden
+      // algo (por salir, en viaje, pago pendiente, sin aprobar) van todos; los ya cerrados (aprobados, fallidos,
+      // eliminados), del más nuevo al más viejo, de a POR_TANDA con "Ver más".
+      const [vivos, cerrados] = await Promise.all([
+        traerTodo((de, a) => filtrar(supabase.from('viajes').select(CONSULTA_VIAJES)).or(VIVOS)
+          .order('hora_asignacion').order('id').range(de, a)),
+        filtrar(supabase.from('viajes').select(CONSULTA_VIAJES, { count: 'exact' }))
+          .not('estado', 'in', `(${ESTADOS_VIVOS})`).or('estado.neq.finalizado,aprobado_en.not.is.null')
+          .order('hora_asignacion', { ascending: false }).order('id', { ascending: false }).range(0, cuantosCerrados - 1),
+      ])
+      error = vivos.error || cerrados.error
+      data = error ? null : [...vivos.data, ...cerrados.data]
+      total = error ? null : { mostrados: cerrados.data.length, de: cerrados.count ?? cerrados.data.length }
+    }
+    setErrorCarga(error ? textoError(error) : '')
+    if (error) return setViajes((antes) => antes ?? []) // sin señal: se queda la lista que ya estaba a la vista
+    setCerrados(total)
     // Por grupo; dentro de cada grupo, los que faltan del más próximo al más lejano y los terminados, el más reciente arriba.
-    setViajes((data ?? []).sort((a, b) => {
+    setViajes(data.sort((a, b) => {
       const grupoA = grupoDelViaje(a), grupoB = grupoDelViaje(b)
       if (grupoA !== grupoB) return grupoA - grupoB
       const dif = new Date(a.hora_asignacion) - new Date(b.hora_asignacion)
       return grupoA <= 1 ? dif : -dif
     }))
-  }, [filtroFecha, filtroEstado, filtroChofer])
+  }, [filtroFecha, filtroEstado, filtroChofer, cuantosCerrados])
+
+  // Al cambiar un filtro, los cerrados vuelven a la primera tanda.
+  useEffect(() => { setCuantosCerrados(POR_TANDA) }, [filtroFecha, filtroEstado, filtroChofer])
 
   useEffect(() => {
     cargar()
     const canal = supabase.channel('gestion-viajes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'viajes' }, cargar)
       .subscribe()
-    return () => { supabase.removeChannel(canal) }
+    const dejarDeEscuchar = alCambiarConexion((hay) => { if (hay) cargar() }) // al volver la señal
+    return () => { supabase.removeChannel(canal); dejarDeEscuchar() }
   }, [cargar])
 
   useEffect(() => {
@@ -100,6 +130,20 @@ export default function Viajes({ esAdmin }) {
     const revisar = setInterval(() => supabase.rpc('revisar_asignaciones').then(() => {}), 20 * 1000)
     return () => { clearInterval(reloj); clearInterval(revisar) }
   }, [])
+
+  // El viaje abierto se actualiza solo (auditoría del 17/11/2026: seguía diciendo "Esperando que acepte" después de que
+  // el chofer aceptó). Lo que se está escribiendo en el formulario no se pisa: FormViaje lo guarda aparte.
+  const idEditando = editando && editando !== 'nuevo' ? editando.id : null
+  useEffect(() => {
+    if (!idEditando) return
+    const canal = supabase.channel(`viaje-abierto-${idEditando}-${Date.now()}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'viajes', filter: `id=eq.${idEditando}` }, async () => {
+        const { data } = await supabase.from('viajes').select(CONSULTA_VIAJES).eq('id', idEditando).maybeSingle()
+        if (data) setEditando((actual) => (actual && actual.id === data.id ? data : actual))
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(canal) }
+  }, [idEditando])
 
   async function abrirViaje(id) {
     const { data } = await supabase.from('viajes').select(CONSULTA_VIAJES).eq('id', id).single()
@@ -125,6 +169,14 @@ export default function Viajes({ esAdmin }) {
     setElegidos([])
     cargar()
   }
+
+  // Títulos de grupo solo si hay más de un grupo en la lista.
+  const conGrupos = new Set((viajes ?? []).map(grupoDelViaje)).size > 1
+
+  // "#12, #15 · $ 25.000": los viajes tickeados y lo que pagaron los pasajeros en total.
+  const tickeados = (viajes ?? []).filter((v) => elegidos.includes(v.id))
+  const detalleAprobar = `#${elegidos.slice(0, 6).join(', #')}${elegidos.length > 6 ? '…' : ''}`
+    + ` · ${dinero(tickeados.reduce((suma, v) => suma + totalCobrado(v), 0))}`
 
   if (editando) {
     return <FormViaje viaje={editando === 'nuevo' ? null : editando} fechaInicial={editando === 'nuevo' ? fechaNueva : null}
@@ -195,7 +247,7 @@ export default function Viajes({ esAdmin }) {
           Estado
           <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
             <option value="">Todos</option>
-            {OPCIONES_ESTADO.map(([id, texto]) => <option key={id} value={id}>{texto}</option>)}
+            {FILTROS_ESTADO.map(([id, texto]) => <option key={id} value={id}>{texto}</option>)}
           </select>
         </label>
         <label>
@@ -210,21 +262,50 @@ export default function Viajes({ esAdmin }) {
 
       {viajes === null && <p>Cargando…</p>}
       {errorCarga && <p className="aviso error">No se pudieron cargar los viajes: {errorCarga}</p>}
-      {!errorCarga && viajes?.length === 0 && <p className="ayuda">No hay viajes con estos filtros.</p>}
+      {!errorCarga && viajes?.length === 0 && (
+        <>
+          <p className="ayuda">No hay viajes con estos filtros.</p>
+          {(filtroFecha !== fechaLocal() || filtroEstado || filtroChofer) && (
+            <button className="boton secundario"
+              onClick={() => { setFiltroFecha(fechaLocal()); setFiltroEstado(''); setFiltroChofer('') }}>
+              Limpiar filtros (ver los de hoy)
+            </button>
+          )}
+        </>
+      )}
       <ul className="lista">
-        {viajes?.map((v) => (
-          <li key={v.id}>
+        {viajes?.map((v, i) => (
+          <Fragment key={v.id}>
+          {conGrupos && (i === 0 || grupoDelViaje(viajes[i - 1]) !== grupoDelViaje(v)) && (
+            <li className="titulo-grupo">{TITULO_GRUPO[grupoDelViaje(v)]}</li>
+          )}
+          <li>
             <TarjetaViaje v={v} ahora={ahora} mostrarFecha={!filtroFecha} onAbrir={() => setEditando(v)}
               onTickear={esAdmin && paraAprobar(v) ? () => alternarElegido(v.id) : undefined}
               elegido={elegidos.includes(v.id)} />
           </li>
+          </Fragment>
         ))}
       </ul>
+      {!filtroFecha && cerrados && cerrados.de > 0 && (
+        <p className="ayuda" style={{ textAlign: 'center' }}>
+          {cerrados.mostrados < cerrados.de
+            ? `Viajes ya cerrados: se ven los ${cerrados.mostrados} más nuevos de ${cerrados.de}.`
+            : `Se ven todos los viajes ya cerrados (${cerrados.de}).`}
+        </p>
+      )}
+      {!filtroFecha && cerrados && cerrados.mostrados < cerrados.de && (
+        <button className="boton secundario" onClick={() => setCuantosCerrados((n) => n + POR_TANDA)}>
+          Ver {Math.min(POR_TANDA, cerrados.de - cerrados.mostrados)} más
+        </button>
+      )}
 
       {elegidos.length > 0 && (
         <div className="burbuja-aprobar">
           <button className="boton" disabled={aprobando} onClick={aprobarElegidos}>
             {aprobando ? 'Aprobando…' : `✅ Aprobar ${elegidos.length === 1 ? 'el pago' : `${elegidos.length} pagos`}`}
+            {/* Qué se aprueba (auditoría del 17/11/2026): los números y la plata. */}
+            {!aprobando && <small className="detalle-aprobar">{detalleAprobar}</small>}
           </button>
           <button className="cancelar-burbuja" onClick={() => setElegidos([])}>Cancelar</button>
         </div>

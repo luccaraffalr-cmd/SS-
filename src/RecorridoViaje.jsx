@@ -75,8 +75,8 @@ export default function RecorridoViaje({ viajeId, enCurso }) {
       {datos === undefined && !error && <p className="sin-margen">Cargando…</p>}
       {datos !== undefined && !hayMapa && !error && (
         <p className="ayuda sin-margen">
-          No hay ubicaciones de este viaje: el celular del chofer no mandó la ubicación, o el viaje es de antes del 24/10/2026
-          (las ubicaciones se guardan 7 días).
+          No hay ubicaciones de este viaje: el celular del chofer no mandó la ubicación mientras lo hacía (las ubicaciones se
+          guardan 7 días).
         </p>
       )}
       {hayMapa && (

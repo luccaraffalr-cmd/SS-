@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { supabase } from './supabase.js'
+import { alCambiarConexion, supabase } from './supabase.js'
+import { textoError } from './estados.js'
 import Ingreso from './Ingreso.jsx'
 import Gestion from './Gestion.jsx'
 import Chofer from './Chofer.jsx'
@@ -7,11 +8,19 @@ import BotonSalir from './BotonSalir.jsx'
 import ElegirClave from './ElegirClave.jsx'
 import AgregarCompartido from './AgregarCompartido.jsx'
 import { alCompartir, leerCompartido } from './compartidoApp.js'
+import SinConexion from './SinConexion.jsx'
 
+// Toda la app, con el cartel de "Sin señal" arriba (auditoría del 17/11/2026).
 export default function App() {
+  return <><SinConexion /><Pantallas /></>
+}
+
+function Pantallas() {
   // undefined = todavía cargando; null = sin sesión / sin perfil
   const [sesion, setSesion] = useState(undefined)
   const [perfil, setPerfil] = useState(undefined)
+  const [errorPerfil, setErrorPerfil] = useState('') // sin señal al abrir: antes decía "no tiene permiso"
+  const [intento, setIntento] = useState(0)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSesion(data.session))
@@ -23,9 +32,18 @@ export default function App() {
   useEffect(() => {
     if (!usuarioId) { setPerfil(null); return }
     setPerfil(undefined)
+    setErrorPerfil('')
     supabase.from('perfiles').select('*').eq('id', usuarioId).maybeSingle()
-      .then(({ data }) => setPerfil(data && data.activo ? data : null))
-  }, [usuarioId])
+      .then(({ data, error }) => {
+        if (error) setErrorPerfil(textoError(error))
+        else setPerfil(data && data.activo ? data : null)
+      })
+  }, [usuarioId, intento])
+  // Si no se pudo por falta de señal, se reintenta solo cuando vuelve.
+  useEffect(() => {
+    if (!errorPerfil) return
+    return alCambiarConexion((hay) => { if (hay) setIntento((n) => n + 1) })
+  }, [errorPerfil])
 
   // Lo que compartieron desde WhatsApp hacia la app (versión 3): se lee recién con la sesión abierta.
   const [compartido, setCompartido] = useState(null)
@@ -40,7 +58,18 @@ export default function App() {
 
   if (sesion === undefined) return <main className="pantalla"><p>Cargando…</p></main>
   if (!sesion) return <Ingreso />
-  if (perfil === undefined) return <main className="pantalla"><p>Cargando…</p></main>
+  if (perfil === undefined) {
+    return (
+      <main className="pantalla">
+        {errorPerfil ? (
+          <>
+            <p className="aviso error">No se pudo abrir: {errorPerfil}</p>
+            <button className="boton" onClick={() => setIntento((n) => n + 1)}>Probar de nuevo</button>
+          </>
+        ) : <p>Cargando…</p>}
+      </main>
+    )
+  }
 
   if (!perfil) {
     return (

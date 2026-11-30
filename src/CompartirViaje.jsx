@@ -58,7 +58,7 @@ export default function CompartirViaje({ viaje }) {
     try {
       await navigator.clipboard.writeText(nuevo)
       setCopiado(true)
-      setTimeout(() => setCopiado(false), 1500)
+      setTimeout(() => setCopiado(false), 3000) // 3 segundos, que se llegue a ver (auditoría del 17/11/2026)
     } catch {
       setError('No se pudo copiar. Mantené apretado el link de abajo para copiarlo a mano.')
     }
@@ -68,7 +68,7 @@ export default function CompartirViaje({ viaje }) {
     <div className="tarjeta separada">
       <h2>📍 Seguimiento para el pasajero</h2>
       <p className="ayuda sin-margen">
-        Un link con el mapa del auto en vivo, la foto, el modelo y la patente. Se apaga solo cuando el viaje se finaliza o se anula.
+        Un link con el mapa del auto en vivo, la foto, el modelo y la patente. Al terminar el viaje deja de mostrar el mapa (siguen el chofer y sus datos para transferir); si se elimina, dice que se canceló.
         {viaje.tipo === 'programado' && !viaje.iniciado_en
           && ' Lo podés mandar desde ya: hasta que el chofer salga a buscarlo, muestra la fecha y la hora (sin el mapa).'}
         {telefonoParaWhatsApp(viaje.cliente_telefono) && ` "WhatsApp" abre directo el chat con ${viaje.cliente_telefono}.`}

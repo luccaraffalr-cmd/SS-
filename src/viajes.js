@@ -8,6 +8,34 @@ export const NOMBRE_ESTADO_VIAJE = {
   anulado: 'Eliminado', // (24/10/2026) en la base sigue "anulado"; solo se ven en el filtro "Eliminado"
 }
 
+// El nombre del estado que se ve en la lista, en el detalle y en el filtro: el mismo en todos lados (auditoría del
+// 17/11/2026: la lista decía "Aceptado" y el detalle "Asignado"). Separa lo que en la base es un solo estado.
+// Rechazado por un chofer y esperando que gestión decida. (espera_gestion solo no alcanza: también lo tienen los viajes
+// de una serie con chofer fijo que esperan para ofrecérselos a él.)
+export const esRechazado = (v) => v.estado === 'sin_chofer' && !!v.espera_gestion && !!v.rechazado_por
+
+export function nombreEstado(v) {
+  if (esRechazado(v)) return 'Rechazado'
+  if (v.estado === 'sin_chofer' && v.chofer_fijo) return 'Chofer fijo'
+  if (v.estado === 'asignado') return v.iniciado_en ? 'En viaje' : 'Aceptado'
+  if (v.estado === 'finalizado' && v.aprobado_en) return 'Aprobado'
+  return NOMBRE_ESTADO_VIAJE[v.estado] ?? v.estado
+}
+
+// Opciones del filtro de estado de gestión, en el orden del viaje: [id, texto, cómo filtrar la consulta].
+export const FILTROS_ESTADO = [
+  ['sin_chofer', 'Sin chofer', (q) => q.eq('estado', 'sin_chofer')],
+  ['rechazado', 'Rechazado', (q) => q.eq('estado', 'sin_chofer').eq('espera_gestion', true).not('rechazado_por', 'is', null)],
+  ['ofrecido', 'Esperando que acepte', (q) => q.eq('estado', 'ofrecido')],
+  ['aceptado', 'Aceptado', (q) => q.eq('estado', 'asignado').is('iniciado_en', null)],
+  ['en_viaje', 'En viaje', (q) => q.eq('estado', 'asignado').not('iniciado_en', 'is', null)],
+  ['pago_pendiente', 'Pago pendiente', (q) => q.eq('estado', 'pago_pendiente')],
+  ['finalizado', 'Finalizado', (q) => q.eq('estado', 'finalizado')],
+  ['aprobado', 'Aprobado', (q) => q.eq('estado', 'finalizado').not('aprobado_en', 'is', null)],
+  ['fallido', 'Fallido', (q) => q.eq('estado', 'fallido')],
+  ['anulado', 'Eliminado', (q) => q.eq('estado', 'anulado')],
+]
+
 export const FORMAS_PAGO = {
   efectivo: 'Efectivo',
   transferencia_chofer: 'Transferencia al chofer',
@@ -49,6 +77,8 @@ export function leerImporte(texto) {
   if (!limpio) return null
   // "12.500,50" → 12500.50 ; "12500.5" → 12500.5
   const normal = limpio.includes(',') ? limpio.replace(/\./g, '').replace(',', '.') : limpio.replace(/\.(?=\d{3}(\D|$))/g, '')
+  // Solo números con decimales (auditoría del 17/11/2026: "1e5" pasaba como 100000 y "0x10" como 16).
+  if (!/^\d+(\.\d+)?$/.test(normal)) return null
   const n = Number(normal)
   return Number.isFinite(n) && n >= 0 ? n : null
 }
@@ -129,10 +159,17 @@ export function problemaDelViaje(viaje, ahora = Date.now()) {
 // Hasta qué hora tiene el chofer para salir a hacer el viaje (SQL 049, 2/11/2026): 5 minutos desde que le llegó la hora
 // (si estaba haciendo otro viaje, desde que lo terminó). Pasado eso, la app se lo saca y lo manda a la cola.
 // null: todavía no corre la cuenta.
+// El servidor arranca la cuenta en la tarea de cada minuto: hasta entonces, si ya llegó la hora y el chofer no está
+// haciendo otro viaje (conOtroEnCurso), se calcula desde la hora de asignación (auditoría del 17/11/2026: en el inmediato
+// recién asignado no se veía la hora límite). Da hasta un minuto antes que la del servidor: nunca más tarde.
 export const MINUTOS_PARA_SALIR = 5
-export function limiteParaSalir(viaje) {
-  if (!viaje.salida_vigilada_desde || viaje.iniciado_en) return null
-  return new Date(new Date(viaje.salida_vigilada_desde).getTime() + MINUTOS_PARA_SALIR * 60000)
+export function limiteParaSalir(viaje, { ahora = Date.now(), conOtroEnCurso = false } = {}) {
+  if (viaje.iniciado_en) return null
+  const vigilado = viaje.estado === 'asignado' || (viaje.estado === 'ofrecido' && viaje.asignado_por)
+  const desde = viaje.salida_vigilada_desde
+    ?? (vigilado && !conOtroEnCurso && new Date(viaje.hora_asignacion).getTime() <= ahora ? viaje.hora_asignacion : null)
+  if (!desde) return null
+  return new Date(new Date(desde).getTime() + MINUTOS_PARA_SALIR * 60000)
 }
 
 // Tipo de viaje + hora para mostrar: "Presentarse 15:00" o "Inmediato".

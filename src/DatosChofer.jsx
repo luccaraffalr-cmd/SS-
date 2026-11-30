@@ -151,7 +151,8 @@ export default function DatosChofer({ choferId }) {
           <small className="aviso error">⚠️ En la planilla no hay una hoja con ese nombre: sus viajes no le suman.</small>
         )}
         <small className="ayuda">
-          {errorHojas && `No se pudo leer la planilla (${errorHojas}): escribilo tal cual dice en su hoja, arriba de todo. `}
+          {/* Sin el detalle técnico en inglés (auditoría del 17/11/2026). */}
+          {errorHojas && 'No se pudo conectar con la planilla: escribí el nombre de la hoja a mano, tal cual dice en su hoja, arriba de todo. '}
           Sus viajes se anotan con este nombre en la columna "Chofer", y así le suman en su hoja. La primera vez que se
           elige, también se corrigen sus viajes ya anotados; si después se cambia a otra hoja, los anteriores quedan donde
           estaban.

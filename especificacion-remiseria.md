@@ -472,6 +472,22 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   límite de publicaciones; cada push a `main` publica solo) y la app Android **1.4** abre desde ahí. Cada uno tiene que
   entrar una vez con su usuario (dirección nueva). Netlify queda de reserva para los celulares que todavía no
   actualizaron; cuando todos tengan la 1.4, se frenan sus publicaciones.
+- **(2026-11-23) Arreglos de la auditoría de UX del 17/11:**
+  - **Importe que parece raro:** al cargar un pago de **$ 0 o de más de $ 100.000**, la app pregunta "¿Seguro que el viaje
+    fue de $ X?" antes de guardar (se puede guardar igual). Abajo del importe se ve siempre "Se va a guardar: $ X", y ya no
+    se aceptan cosas como "1e5".
+  - **Sin cambios (decidido ese día):** los viajes sin cargar el pago siguen como cartel naranja **abajo de todo** en la
+    pantalla del chofer (como el 19/10), y "Anunciarme" / "Empezar a trabajar" quedan como están.
+  - Sin señal, la pantalla del chofer ya no se vacía (queda lo último que se vio), aparece un cartel rojo "Sin señal" arriba
+    y lo escrito en el pago queda guardado en el celular hasta que se guarde.
+  - Pantalla del chofer: las ofertas y el viaje en curso van **arriba de todo** (antes del estado). Los avisos "🔄 Cambió
+    tu viaje", "❌ Se anuló tu viaje" y "⌛ Se te pasó el viaje" se muestran también como cartel arriba hasta "Entendido"
+    (SQL 055: cada uno lee solo sus avisos).
+  - Gestión: los estados se llaman igual en la lista, el detalle y el filtro ("Aceptado", "En viaje", "Rechazado"…).
+    **Rechazado** = sin chofer, esperando a gestión y con un chofer que lo rechazó (los de una serie con chofer fijo que
+    esperan su semana no lo son). En un viaje hecho o eliminado ya no se cambia entre Inmediato y Programado.
+  - Link del pasajero: un viaje eliminado o fallido dice "Este viaje se canceló" (SQL 055), y si el auto no manda
+    ubicación hace más de 10 minutos no se dibuja (dice "Tu chofer ya salió").
 - **(2026-11-06) La planilla de la app:** no se pasa nada a la planilla oficial de la remisería. La copia ("PRUEBA app -
   Senda Segura", la que usa la app hoy) **pasa a ser la planilla nuestra**: la app sigue escribiendo cada viaje ahí y se la
   va a personalizar. La oficial queda como está, con el formulario de Google.

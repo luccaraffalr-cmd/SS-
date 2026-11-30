@@ -1,5 +1,5 @@
 import {
-  FORMAS_PAGO, NOMBRE_ESTADO_VIAJE, dinero, fechaCorta, hora, problemaDelViaje, recorridoDebajo, tituloViaje, totalCobrado,
+  FORMAS_PAGO, dinero, esRechazado, nombreEstado, fechaCorta, hora, problemaDelViaje, recorridoDebajo, tituloViaje, totalCobrado,
 } from './viajes.js'
 import { haceCuanto } from './estados.js'
 
@@ -28,18 +28,17 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
   const fijo = (['ofrecido', 'asignado'].includes(v.estado) && v.asignado_por) || esperaFijo
   const etiqueta = problema === 'no_salio' ? '⚠️ No salió'
     : problema === 'sin_aceptar' ? '⚠️ Sin aceptar'
+    : esRechazado(v) ? '❌ Rechazado'
     : esperaFijo ? 'Chofer fijo'
-    : v.estado === 'sin_chofer' && v.espera_gestion ? 'Rechazado: decidir'
     : esperando ? `Se asigna ${hora(v.hora_asignacion)}`
     : v.estado === 'ofrecido' && !v.asignado_por ? `Ofrecido ${haceCuanto(v.asignado_en, ahora)}`
-    : v.estado === 'asignado' && !v.iniciado_en ? 'Aceptado'
-    : v.estado === 'asignado' ? 'En viaje'
     : v.estado === 'finalizado' && v.aprobado_en ? '✅ Aprobado'
-    : NOMBRE_ESTADO_VIAJE[v.estado]
+    : nombreEstado(v) // el mismo nombre que en el detalle y en el filtro (auditoría del 17/11/2026)
+  const rechazado = esRechazado(v)
   const conTick = !!onTickear && paraAprobar(v)
 
   const tarjeta = (
-    <button className={'tarjeta-viaje' + (urgente ? ' urgente' : fijo ? ' fijo' : '')
+    <button className={'tarjeta-viaje' + (urgente || rechazado ? ' urgente' : fijo ? ' fijo' : '')
       + (v.estado === 'pago_pendiente' ? ' pago-pendiente' : '') + (elegido ? ' elegido' : '')}
       onClick={onAbrir}>
       <div className="viaje-arriba">
@@ -49,7 +48,7 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
         </span>
         {conTick
           ? <span className="lugar-tick" />
-          : <span className={'etiqueta viaje ' + v.estado + (v.aprobado_en ? ' aprobado' : '')}>{etiqueta}</span>}
+          : <span className={'etiqueta viaje ' + v.estado + (v.aprobado_en ? ' aprobado' : '') + (rechazado ? ' rechazado' : '')}>{etiqueta}</span>}
       </div>
       {recorridoDebajo(v) && <div className="viaje-ruta">{recorridoDebajo(v)}</div>}
       <div className="viaje-abajo">

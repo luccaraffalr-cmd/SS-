@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { supabase } from './supabase.js'
+import { alCambiarConexion, supabase, traerTodo } from './supabase.js'
+import { textoError } from './estados.js'
 import TarjetaViaje, { CONSULTA_VIAJES } from './TarjetaViaje.jsx'
 import {
   DIAS_GRILLA, MESES, deFechaLocal, diasDeLaGrilla, fechaCorta, fechaLocal, hora, problemaDelViaje, tituloViaje,
@@ -29,11 +30,15 @@ export default function Calendario({ ahora, onAbrir, onNuevo, elegido, onElegir:
     // Un día de margen a cada lado (un programado de las 0:15 se asigna el día anterior).
     const desde = new Date(dias[0].getFullYear(), dias[0].getMonth(), dias[0].getDate() - 1)
     const hasta = new Date(dias[41].getFullYear(), dias[41].getMonth(), dias[41].getDate() + 2)
-    const { data, error } = await supabase.from('viajes').select(CONSULTA_VIAJES)
+    // Todos los del mes, de a 1000 (antes se cortaba en 1000 y faltaban los últimos días); los eliminados no se piden.
+    const { data, error } = await traerTodo((de, a) => supabase.from('viajes').select(CONSULTA_VIAJES)
+      .neq('estado', 'anulado')
       .gte('hora_asignacion', desde.toISOString()).lt('hora_asignacion', hasta.toISOString())
-      .order('hora_asignacion').limit(2000)
-    setError(error ? error.message : '')
-    setViajes(data ?? [])
+      .order('hora_asignacion').order('id').range(de, a))
+    setError(error ? textoError(error) : '')
+    // Si falla (por ejemplo, sin señal), se quedan los que ya estaban a la vista.
+    if (!error) setViajes(data)
+    else setViajes((antes) => antes ?? data ?? [])
   }, [dias])
 
   // Al cambiar de mes solo se vuelve a cargar; el canal en vivo se abre una sola vez (si se cierra y se vuelve a abrir con
@@ -47,7 +52,8 @@ export default function Calendario({ ahora, onAbrir, onNuevo, elegido, onElegir:
     const canal = supabase.channel('gestion-calendario')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'viajes' }, () => cargarActual.current())
       .subscribe()
-    return () => { supabase.removeChannel(canal) }
+    const dejarDeEscuchar = alCambiarConexion((hay) => { if (hay) cargarActual.current() }) // al volver la señal
+    return () => { supabase.removeChannel(canal); dejarDeEscuchar() }
   }, [])
 
   // Viajes de cada día, ordenados por hora.
@@ -100,7 +106,7 @@ export default function Calendario({ ahora, onAbrir, onNuevo, elegido, onElegir:
           onTouchStart={empezarToque} onTouchEnd={terminarToque}>
           {dias.map((d) => {
             const clave = fechaLocal(d)
-            const lista = (porDia[clave] ?? []).filter((v) => v.estado !== 'anulado')
+            const lista = porDia[clave] ?? []
             return (
               <button key={clave} type="button"
                 className={'calendario-dia' + (d.getMonth() !== mes.getMonth() ? ' otro-mes' : '')
