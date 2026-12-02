@@ -51,6 +51,18 @@ export function dinero(n) {
   return '$ ' + Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 })
 }
 
+// Precio del viaje (SQL 056, 30/11/2026): el recomendado, para que todos los choferes cobren lo mismo. Con la fecha en
+// que se cargó o cambió: "$ 9.000 (precio del 12/11/2026)".
+export function textoPrecio(precio, fecha) {
+  if (precio === null || precio === undefined) return ''
+  if (!fecha) return dinero(precio)
+  const d = new Date(fecha)
+  return `${dinero(precio)} (precio del ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()})`
+}
+
+// "9000.00" → "9000" (para ponerlo en un campo).
+export const precioParaCampo = (precio) => (precio === null || precio === undefined ? '' : String(Number(precio)))
+
 // Lo que se ve más grande en cada viaje (pedido del 19/10/2026): el cliente o, si no tiene, el origen. El horario va abajo.
 export const tituloViaje = (v) => v.cliente_nombre || v.origen
 

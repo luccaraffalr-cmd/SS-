@@ -121,7 +121,7 @@ export default function Viajes({ esAdmin }) {
   }, [cargar])
 
   useEffect(() => {
-    supabase.from('perfiles').select('id, nombre').eq('rol', 'chofer').eq('activo', true).order('nombre')
+    supabase.from('perfiles').select('id, nombre').eq('maneja', true).eq('activo', true).order('nombre')
       .then(({ data }) => setChoferes(data ?? []))
     // Cada pocos segundos: actualiza las cuentas regresivas y le pide al servidor que pase
     // al siguiente chofer las ofertas vencidas (sin esperar al minuto del servidor).

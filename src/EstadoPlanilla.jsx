@@ -7,7 +7,7 @@ export default function EstadoPlanilla({ viajeId }) {
   const [error, setError] = useState('')
 
   const cargar = useCallback(() => {
-    supabase.from('planilla_envios').select('pendiente, error, fila, intentos').eq('viaje_id', viajeId).maybeSingle()
+    supabase.from('planilla_envios').select('pendiente, error, intentos').eq('viaje_id', viajeId).maybeSingle()
       .then(({ data }) => setEnvio(data))
   }, [viajeId])
 
@@ -41,5 +41,5 @@ export default function EstadoPlanilla({ viajeId }) {
     )
   }
   if (envio.pendiente) return <p className="ayuda sin-margen">📄 Pasando a la planilla…</p>
-  return <p className="ayuda sin-margen">📄 Anotado en la planilla{envio.fila ? ` (fila ${envio.fila})` : ''}.</p>
+  return <p className="ayuda sin-margen">📄 Anotado en la planilla (en la columna "N.º viaje app", buscá {viajeId}).</p>
 }

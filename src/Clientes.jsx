@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { useAtras } from './atras.js'
-import { CONSULTA_CLIENTES, buscarClientes, cantidadDeViajes, normalizar, viajesDeSiempre } from './clientes.js'
+import { CONSULTA_CLIENTES, buscarClientes, cantidadDeViajes, normalizar } from './clientes.js'
 import { AvisoTelefono, textoViajes } from './ElegirCliente.jsx'
 import { NOMBRE_ESTADO_VIAJE, fechaCorta, hora } from './viajes.js'
 import FormViaje from './FormViaje.jsx'
+import ViajesGuardados from './ViajesGuardados.jsx'
 
 const VACIO = { nombre: '', telefono: '', nota: '', cuenta_id: '' }
 const fechaDelViaje = (v) => `${fechaCorta(v.hora_presentacion ?? v.creado_en)} ${hora(v.hora_presentacion ?? v.creado_en)}`
 
 // Gestión: clientes guardados (2/11/2026, SQL 050). Se crean solo acá, a mano; en los viajes se eligen con el buscador.
-// Cada uno tiene teléfono (para mandarle el link por WhatsApp), nota fija y cuenta corriente; sus viajes de siempre
-// salen solos de sus viajes.
+// Cada uno tiene teléfono (para mandarle el link por WhatsApp), nota fija, cuenta corriente y sus viajes guardados (SQL 056,
+// 30/11/2026; antes, "viajes de siempre" calculados de sus viajes).
 export default function Clientes({ esAdmin }) {
   const [lista, setLista] = useState(null)
   const [texto, setTexto] = useState('')
@@ -98,7 +99,6 @@ function FichaCliente({ cliente, clientes, onListo, onNuevoViaje }) {
 
   const repetido = clientes.find((c) => c.id !== cliente.id && normalizar(c.nombre) === normalizar(datos.nombre))
   const candidatos = buscarClientes(clientes.filter((c) => c.id !== cliente.id), buscarOtro)
-  const deSiempre = viajesDeSiempre(viajes ?? [])
 
   async function guardar(e) {
     e.preventDefault()
@@ -179,23 +179,12 @@ function FichaCliente({ cliente, clientes, onListo, onNuevoViaje }) {
             ➕ Nuevo viaje para {cliente.nombre}
           </button>
 
+          <ViajesGuardados cliente={cliente} />
+
           <div className="tarjeta separada">
             <h2>Sus viajes</h2>
             {viajes === null && <p className="sin-margen">Cargando…</p>}
             {viajes?.length === 0 && <p className="ayuda sin-margen">Todavía no tiene viajes.</p>}
-            {deSiempre.length > 0 && (
-              <div>
-                <p className="etiqueta-campo">De siempre</p>
-                <ul className="lista-elegir">
-                  {deSiempre.map((r) => (
-                    <li key={r.origen + '→' + r.destino} className="proximo">
-                      <span>{r.origen}{r.destino && <> → {r.destino}</>}</span>
-                      <small className="ayuda sin-margen">{r.veces === 1 ? '1 vez' : `${r.veces} veces`}</small>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
             {viajes?.length > 0 && (
               <div>
                 <p className="etiqueta-campo">Últimos</p>

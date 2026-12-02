@@ -4,6 +4,7 @@ import { achicarFoto, urlFotoAuto } from './fotos.js'
 import { soloNumerosDni } from './viajes.js'
 
 // Ficha del chofer dentro de la edición de usuario (solo admin): auto, foto, DNI, alias, oculto y comisión.
+// En la planilla va con su nombre de la app (2/12/2026): no hay nada que elegir (función "planilla").
 export default function DatosChofer({ choferId }) {
   const [datos, setDatos] = useState(null)
   const [comision, setComision] = useState('')
@@ -11,17 +12,6 @@ export default function DatosChofer({ choferId }) {
   const [mensaje, setMensaje] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [subiendo, setSubiendo] = useState(false)
-  // Las hojas de los choferes en la planilla (lo que dice su celda A2). null = cargando; si falla, se escribe a mano.
-  const [hojas, setHojas] = useState(null)
-  const [errorHojas, setErrorHojas] = useState('')
-
-  useEffect(() => {
-    supabase.functions.invoke('planilla', { body: { accion: 'hojas' } }).then(async ({ data, error: err }) => {
-      const motivo = err && (await err.context?.json?.().catch(() => null))?.error
-      if (err || !Array.isArray(data?.nombres)) setErrorHojas(motivo || err?.message || 'sin respuesta')
-      else setHojas(data.nombres)
-    })
-  }, [])
 
   useEffect(() => {
     Promise.all([
@@ -32,7 +22,7 @@ export default function DatosChofer({ choferId }) {
       const c = ch.data ?? {}
       setDatos({
         auto_modelo: c.auto_modelo ?? '', auto_color: c.auto_color ?? '', patente: c.patente ?? '',
-        foto_auto: c.foto_auto ?? null, oculto: c.oculto ?? false, nombre_planilla: c.nombre_planilla ?? '',
+        foto_auto: c.foto_auto ?? null, oculto: c.oculto ?? false,
         dni: pr.data?.dni ?? '', alias: pr.data?.alias ?? '',
       })
       setComision(String(co.data?.porcentaje ?? 20))
@@ -42,9 +32,6 @@ export default function DatosChofer({ choferId }) {
   if (!datos) return <div className="tarjeta separada"><p>Cargando datos del chofer…</p></div>
 
   const cambiar = (campo) => (e) => setDatos({ ...datos, [campo]: e.target.value })
-  // La planilla no distingue mayúsculas (sí las tildes).
-  const hoja = datos.nombre_planilla.trim()
-  const hojaElegida = hojas?.find((h) => h.toLowerCase() === hoja.toLowerCase())
 
   async function guardar() {
     setError('')
@@ -62,7 +49,6 @@ export default function DatosChofer({ choferId }) {
         auto_color: datos.auto_color.trim() || null,
         patente: datos.patente.trim().toUpperCase() || null,
         oculto: datos.oculto,
-        nombre_planilla: datos.nombre_planilla.trim() || null,
       }),
       supabase.from('comisiones').upsert({ chofer_id: choferId, porcentaje }),
       // DNI y alias: tabla aparte, que los otros choferes no pueden ver (sí el pasajero, en su link).
@@ -131,32 +117,6 @@ export default function DatosChofer({ choferId }) {
         <input value={datos.alias} onChange={cambiar('alias')} autoCapitalize="none" autoCorrect="off"
           placeholder="ej: juan.perez.mp" />
         <small className="ayuda">El DNI y el alias los ve el pasajero en el link de seguimiento. Los otros choferes no.</small>
-      </label>
-      <label>
-        Su hoja en la planilla
-        {hojas ? (
-          <select value={hojaElegida ?? hoja} onChange={cambiar('nombre_planilla')}>
-            <option value="">— Elegí su hoja —</option>
-            {hoja && !hojaElegida && <option value={hoja}>{hoja} (no hay una hoja así)</option>}
-            {hojas.map((h) => <option key={h} value={h}>{h}</option>)}
-          </select>
-        ) : (
-          <input value={datos.nombre_planilla} onChange={cambiar('nombre_planilla')} placeholder="ej: Pérez Juan"
-            disabled={!errorHojas} />
-        )}
-        {!hoja && (hojas || errorHojas) && (
-          <small className="aviso error">⚠️ Sin hoja: sus viajes no le suman en ninguna hoja de la planilla.</small>
-        )}
-        {hojas && hoja && !hojaElegida && (
-          <small className="aviso error">⚠️ En la planilla no hay una hoja con ese nombre: sus viajes no le suman.</small>
-        )}
-        <small className="ayuda">
-          {/* Sin el detalle técnico en inglés (auditoría del 17/11/2026). */}
-          {errorHojas && 'No se pudo conectar con la planilla: escribí el nombre de la hoja a mano, tal cual dice en su hoja, arriba de todo. '}
-          Sus viajes se anotan con este nombre en la columna "Chofer", y así le suman en su hoja. La primera vez que se
-          elige, también se corrigen sus viajes ya anotados; si después se cambia a otra hoja, los anteriores quedan donde
-          estaban.
-        </small>
       </label>
       <label>
         Comisión (%)

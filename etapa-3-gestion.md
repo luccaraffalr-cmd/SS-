@@ -104,6 +104,24 @@ dueño tiene que estirarla.
 Google (el dueño pidió pasar solo a Alejandro y enseguida se descartó). Los pasos de abajo ya no van, salvo que se decida
 otra cosa.
 
+**2/12: nuestra planilla, de cero y pulida** (el usuario confirmó que NO se pasa a la oficial). Hecho en la planilla:
+- Copia completa de antes en el Drive del usuario: "RESPALDO 2-12-2026 - Planilla Senda Segura (antes de empezar de cero)".
+- **Arranca el 19/10/2026** (primer viaje de la app): se sacaron las filas del formulario y los días anteriores de las hojas de
+  los choferes, "Cuenta Corriente" y "Facturacion por dia". **Los saldos arrancan en 0** (choferes y cuentas corrientes). En
+  "Facturacion Mensual" los meses hasta septiembre quedaron escritos como número; octubre cuenta desde el 19.
+- **Los choferes van con su nombre de la app** (pestaña, A2, "Comisiones" y columna B). Si se le cambia el nombre a uno en la app, la
+  función lo cambia sola en la planilla (`igualarNombres`). Se sacó "Su hoja en la planilla" de la ficha. Un chofer sin hoja
+  queda solo en la hoja de respuestas; si después se le arma (duplicar una, poner su nombre en A2), le suma todo lo anterior.
+- Los 14 choferes tienen su hoja, a la vista, con días hasta fines de 2028. Las de choferes que no están en la app, ocultas.
+- Arreglado: un 2% que una hoja tomaba de otra apuntaba 1000 filas más abajo (daba 0 desde junio); "TD Comision" tomaba hasta
+  una fila fija (los viajes nuevos iban a dejar de sumar en la facturación en unas semanas).
+- Función `planilla` (subida) + SQL 057 (aplicado): corre de a una vez y cliente, origen y
+  destino van siempre como texto.
+- Revisado contra la base, viaje por viaje y día por día: 1793 viajes, sin diferencias.
+
+Confirmado por el usuario: **esta planilla lleva todo de ahora en más** (también los pagos a mano: "Efectivo" de cada hoja y "Pagos"
+de "Cuenta Corriente"). Los viajes 1840 y 1871, hechos con p2, eran del usuario: pasan a su nombre con el SQL 058.
+
 ~~Para pasar a la planilla de verdad~~ (ya no va, 6/11):
 1. ~~Borrarle "Alejandro" del "Nombre en la planilla" a `p2`~~ (hecho el 19/10). No usar choferes de prueba después del cambio.
 2. Que el usuario comparta la planilla de verdad con `firebase-adminsdk-fbsvc@senda-segura.iam.gserviceaccount.com` (editor).

@@ -945,3 +945,10 @@ body.sin-senal .pestanas { top: 40px; }
 
 /* Botón que parece un link (acciones chicas). */
 .boton-texto { align-self: flex-start; border: none; background: none; padding: 4px 0; color: #1d4ed8; font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* Viajes guardados de cada cliente (SQL 056, 30/11/2026) */
+.viajes-guardados .lista-elegir { margin: 10px 0; }
+.viaje-guardado .dos-columnas { margin-top: 8px; gap: 8px; }
+.viaje-guardado .dos-columnas .boton { margin-top: 0; }
+.form-guardado { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb; }
+.viaje-guardado .form-guardado { background: transparent; }

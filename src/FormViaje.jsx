@@ -10,7 +10,7 @@ import FormPago from './FormPago.jsx'
 import HistorialViaje from './HistorialViaje.jsx'
 import CompartirViaje from './CompartirViaje.jsx'
 import EstadoPlanilla from './EstadoPlanilla.jsx'
-import { FORMAS_PAGO, dinero, fechaCorta, pagoSugerido, totalCobrado } from './viajes.js'
+import { FORMAS_PAGO, dinero, fechaCorta, leerImporte, pagoSugerido, precioParaCampo, textoPrecio, totalCobrado } from './viajes.js'
 import ElegirCliente from './ElegirCliente.jsx'
 import { cuandoSeOfrece } from './TarjetaViaje.jsx'
 import { CampoConAdjuntos } from './Adjuntos.jsx'
@@ -114,6 +114,9 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
       origen: viaje?.origen ?? inicial?.origen ?? '',
       destino: viaje?.destino ?? '',
       observaciones: viaje?.observaciones ?? inicial?.observaciones ?? cliente?.nota ?? '',
+      // Precio recomendado que ve el chofer (SQL 056). precio_fecha: la del viaje guardado; null = se pone al guardar.
+      precio: precioParaCampo(viaje?.precio),
+      precio_fecha: viaje?.precio_fecha ?? null,
       fecha: presentacion ? fechaLocal(presentacion) : (fechaInicial ?? fechaLocal()),
       hora: presentacion ? hora(presentacion) : '',
       anticipacion: presentacion
@@ -234,9 +237,17 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
   const presentacion = esProgramado && datos.fecha && datos.hora ? unirFechaHora(datos.fecha, datos.hora) : null
   const asignacion = presentacion && Number.isFinite(minutos) ? new Date(presentacion - minutos * 60000) : null
 
+  // El precio escrito: null si no hay; undefined si no es un número.
+  const precioEscrito = datos.precio.trim() === '' ? null : leerImporte(datos.precio) ?? undefined
+  const conPrecio = () => ({
+    precio: precioEscrito,
+    precio_fecha: precioEscrito === null ? null : datos.precio_fecha ?? new Date().toISOString(),
+  })
+
   async function guardar(e) {
     e.preventDefault()
     setError('')
+    if (precioEscrito === undefined) return setError('El precio tiene que ser un número (ej: 9000).')
     if (esNuevo && esProgramado && repetir !== 'no') return guardarSerieNueva()
     if (esProgramado) {
       if (!presentacion) return setError('Falta la fecha u hora de presentación.')
@@ -261,6 +272,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
       observaciones: datos.observaciones.trim() || null,
       adjuntos,
       choferes_excluidos: excluidos,
+      ...conPrecio(),
       hora_presentacion: esProgramado ? presentacion.toISOString() : null,
     }
     if (esProgramado) fila.hora_asignacion = asignacion.toISOString()
@@ -311,6 +323,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
       observaciones: datos.observaciones.trim() || null,
       adjuntos,
       choferes_excluidos: excluidos,
+      ...conPrecio(),
       chofer_id: choferElegido || null,
     }
     let fila
@@ -347,6 +360,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
         viaje: viaje.id, p_hora: datos.hora, p_anticipacion: minutos, p_origen: fila.origen, p_destino: fila.destino,
         p_cliente_nombre: fila.cliente_nombre, p_cliente_telefono: fila.cliente_telefono, p_observaciones: fila.observaciones,
         p_adjuntos: fila.adjuntos, p_excluidos: fila.choferes_excluidos, p_cliente_id: fila.cliente_id ?? 0, // 0 = sin cliente
+        p_con_precio: true, p_precio: fila.precio, p_precio_fecha: fila.precio_fecha,
       }))
     }
     setEnviando(false)
@@ -461,7 +475,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
           </div>
         )}
 
-        {/* El cliente va antes del origen: al elegirlo, sus viajes de siempre llenan origen y destino (2/11/2026). */}
+        {/* El cliente va antes del origen: al elegirlo, aparecen sus viajes guardados (2/11/2026; guardados desde el 30/11). */}
         <ElegirCliente datos={datos} onCambiar={(cambios) => setDatos((d) => ({ ...d, ...cambios }))} />
         <CampoConAdjuntos etiqueta="Origen (dirección de búsqueda)" campo="origen" adjuntos={adjuntos} onCambiar={setAdjuntos}>
           <input value={datos.origen} onChange={cambiar('origen')} required />
@@ -473,6 +487,17 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
           <textarea rows={3} value={datos.observaciones} onChange={cambiar('observaciones')}
             placeholder="ej: con espera, ida y vuelta, lleva valija…" />
         </CampoConAdjuntos>
+        <label>
+          Precio del viaje (opcional)
+          <input inputMode="decimal" placeholder="$" value={datos.precio}
+            onChange={(e) => setDatos((d) => ({ ...d, precio: e.target.value, precio_fecha: null }))} />
+          <small className="ayuda">
+            {precioEscrito === undefined ? 'Escribí solo números (ej: 9000).'
+              : precioEscrito !== null && datos.precio_fecha ? <>Se ve: <strong>{textoPrecio(precioEscrito, datos.precio_fecha)}</strong>. </>
+              : precioEscrito !== null ? <>Se ve: <strong>{dinero(precioEscrito)}</strong>. </> : null}
+            {precioEscrito !== undefined && 'Lo ve el chofer, para que todos cobren lo mismo.'}
+          </small>
+        </label>
         {esNuevo && (
           <label>
             Chofer (opcional)

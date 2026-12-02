@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
-import { CONSULTA_CLIENTES, buscarClientes, cantidadDeViajes, normalizar, telefonoParaWhatsApp, viajesDeSiempre } from './clientes.js'
+import { CONSULTA_CLIENTES, CONSULTA_GUARDADOS, buscarClientes, cantidadDeViajes, mismoRecorrido, normalizar, telefonoParaWhatsApp } from './clientes.js'
+import { precioParaCampo, textoPrecio } from './viajes.js'
 
 // "23 viajes"
 export const textoViajes = (n) => (n === 1 ? '1 viaje' : `${n} viajes`)
@@ -12,12 +13,14 @@ export function AvisoTelefono({ telefono }) {
 }
 
 // Cliente de un viaje o viaje fijo (2/11/2026): buscador de los clientes guardados (por nombre o teléfono, sin importar
-// tildes ni mayúsculas). Al tocar uno se completan su teléfono y su nota fija, y aparecen sus viajes de siempre (al
-// tocar uno se llenan origen y destino). Si no está guardado, el viaje se carga igual con el nombre escrito.
-// datos: { cliente_id, cliente_nombre, cliente_telefono, origen, destino, observaciones }; onCambiar(cambios).
+// tildes ni mayúsculas). Al tocar uno se completan su teléfono y su nota fija, y aparecen sus viajes guardados (SQL 056,
+// 30/11/2026: al tocar uno se llenan origen, destino, observaciones y precio; nada se completa sin tocarlo). Si no está
+// guardado, el viaje se carga igual con el nombre escrito.
+// datos: { cliente_id, cliente_nombre, cliente_telefono, origen, destino, observaciones, precio }; onCambiar(cambios).
 export default function ElegirCliente({ datos, onCambiar }) {
   const [clientes, setClientes] = useState(null)
-  const [historial, setHistorial] = useState([]) // viajes del cliente elegido (para sus viajes de siempre)
+  const [guardados, setGuardados] = useState([]) // viajes guardados del cliente elegido
+  const [usado, setUsado] = useState(null) // el viaje guardado que se tocó (para cambiar sus observaciones si se toca otro)
   const [buscando, setBuscando] = useState(false) // las sugerencias aparecen recién al escribir o tocar el campo
   const elegido = clientes?.find((c) => c.id === datos.cliente_id)
 
@@ -25,16 +28,15 @@ export default function ElegirCliente({ datos, onCambiar }) {
     supabase.from('clientes').select(CONSULTA_CLIENTES).then(({ data }) => setClientes(data ?? []))
   }, [])
   useEffect(() => {
-    if (!datos.cliente_id) return setHistorial([])
-    supabase.from('viajes').select('origen, destino').eq('cliente_id', datos.cliente_id).neq('estado', 'anulado')
-      .order('creado_en', { ascending: false }).limit(100)
-      .then(({ data }) => setHistorial(data ?? []))
+    setUsado(null)
+    if (!datos.cliente_id) return setGuardados([])
+    supabase.from('viajes_guardados').select(CONSULTA_GUARDADOS).eq('cliente_id', datos.cliente_id).order('id')
+      .then(({ data }) => setGuardados(data ?? []))
   }, [datos.cliente_id])
 
   const sugerencias = buscando && !datos.cliente_id && clientes ? buscarClientes(clientes, datos.cliente_nombre) : []
   const noEsta = buscando && !datos.cliente_id && clientes && normalizar(datos.cliente_nombre).length >= 2
     && sugerencias.length === 0
-  const deSiempre = viajesDeSiempre(historial)
 
   function elegir(c) {
     setBuscando(false)
@@ -57,7 +59,22 @@ export default function ElegirCliente({ datos, onCambiar }) {
     setBuscando(true)
   }
 
-  const esEste = (r) => normalizar(r.origen) === normalizar(datos.origen) && normalizar(r.destino) === normalizar(datos.destino)
+  const esEste = (g) => mismoRecorrido(g, datos)
+
+  // Llena origen, destino y precio. Las observaciones se suman a lo que ya estaba escrito (la nota del cliente, por
+  // ejemplo); si antes se había tocado otro viaje guardado, se sacan las de ese.
+  function usarGuardado(g) {
+    let obs = datos.observaciones
+    const viejas = guardados.find((x) => x.id === usado)?.observaciones?.trim()
+    if (viejas && obs.includes(viejas)) obs = obs.replace(viejas, '').trim()
+    const nuevas = g.observaciones?.trim()
+    if (nuevas && !obs.includes(nuevas)) obs = obs.trim() ? obs.trim() + '\n' + nuevas : nuevas
+    setUsado(g.id)
+    onCambiar({
+      origen: g.origen, destino: g.destino ?? '', observaciones: obs,
+      precio: precioParaCampo(g.precio), precio_fecha: g.precio === null ? null : g.precio_fecha,
+    })
+  }
 
   return (
     <div className="elegir-cliente">
@@ -103,16 +120,15 @@ export default function ElegirCliente({ datos, onCambiar }) {
       {elegido?.cuenta && (
         <p className="nota-cliente">💳 Cuenta corriente: <strong>{elegido.cuenta.nombre}</strong> (el chofer la ve elegida al cobrar)</p>
       )}
-      {deSiempre.length > 0 && (
+      {guardados.length > 0 && (
         <div>
-          <p className="etiqueta-campo">Sus viajes de siempre (tocá uno para llenar origen y destino)</p>
+          <p className="etiqueta-campo">Sus viajes guardados (tocá uno para llenar origen, destino, observaciones y precio)</p>
           <ul className="lista-elegir">
-            {deSiempre.map((r) => (
-              <li key={r.origen + '→' + r.destino}>
-                <button type="button" className={'opcion-viaje' + (esEste(r) ? ' elegida' : '')}
-                  onClick={() => onCambiar({ origen: r.origen, destino: r.destino })}>
-                  <span>{r.origen}{r.destino && <> → {r.destino}</>}</span>
-                  {r.veces > 1 && <small>{r.veces} veces</small>}
+            {guardados.map((g) => (
+              <li key={g.id}>
+                <button type="button" className={'opcion-viaje' + (esEste(g) ? ' elegida' : '')} onClick={() => usarGuardado(g)}>
+                  <span>{g.origen}{g.destino && <> → {g.destino}</>}</span>
+                  {g.precio !== null && <small>💲 {textoPrecio(g.precio, g.precio_fecha)}</small>}
                 </button>
               </li>
             ))}

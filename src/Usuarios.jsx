@@ -102,6 +102,7 @@ function NuevoUsuario({ onListo }) {
 function EditarUsuario({ perfil, esYo, onListo }) {
   const [datos, setDatos] = useState({
     nombre: perfil.nombre, telefono: perfil.telefono ?? '', rol: perfil.rol, activo: perfil.activo,
+    maneja: perfil.maneja,
   })
   const [clave, setClave] = useState('')
   const [error, setError] = useState('')
@@ -115,6 +116,7 @@ function EditarUsuario({ perfil, esYo, onListo }) {
     setEnviando(true)
     const { error } = await supabase.from('perfiles').update({
       nombre: datos.nombre.trim(), telefono: datos.telefono.trim() || null, rol: datos.rol, activo: datos.activo,
+      maneja: datos.maneja,
     }).eq('id', perfil.id)
     setEnviando(false)
     if (error) setError('No se pudo guardar: ' + error.message)
@@ -149,6 +151,13 @@ function EditarUsuario({ perfil, esYo, onListo }) {
           </select>
           {esYo && <small className="ayuda">No podés cambiar tu propio rol.</small>}
         </label>
+        {datos.rol !== 'chofer' && perfil.rol !== 'chofer' && (
+          <label className="casilla">
+            <input type="checkbox" checked={datos.maneja}
+              onChange={(e) => setDatos({ ...datos, maneja: e.target.checked })} />
+            También maneja (le aparece la pestaña "🚗 Manejar" para tomar y hacer viajes)
+          </label>
+        )}
         {!esYo && (
           <label className="casilla">
             <input type="checkbox" checked={datos.activo}
@@ -161,7 +170,7 @@ function EditarUsuario({ perfil, esYo, onListo }) {
         <button type="button" className="boton secundario" onClick={onListo}>Volver</button>
       </form>
 
-      {perfil.rol === 'chofer' && <DatosChofer choferId={perfil.id} />}
+      {perfil.maneja && <DatosChofer choferId={perfil.id} />}
 
       <div className="tarjeta separada">
         <label>

@@ -1,10 +1,13 @@
 import { supabase } from './supabase.js'
-import { esAppAndroid } from './ubicacionApp.js'
+import { dejarDeCompartir, esAppAndroid } from './ubicacionApp.js'
 import { olvidarNotificacionesApp } from './notificacionesApp.js'
 
-// Cerrar sesión: en la app Android, este celular también deja de recibir los avisos de ese usuario.
+// Cerrar sesión: en la app Android, este celular también deja de compartir la ubicación y de recibir los avisos de ese usuario.
 async function salir() {
-  if (esAppAndroid) await olvidarNotificacionesApp().catch(() => {})
+  if (esAppAndroid) {
+    await dejarDeCompartir().catch(() => {})
+    await olvidarNotificacionesApp().catch(() => {})
+  }
   supabase.auth.signOut()
 }
 

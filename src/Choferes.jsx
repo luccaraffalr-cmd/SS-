@@ -23,9 +23,9 @@ export default function Choferes() {
   }
 
   async function cargar() {
-    const { data } = await supabase.from('choferes').select('*, perfiles(nombre, telefono, activo)')
+    const { data } = await supabase.from('choferes').select('*, perfiles(nombre, telefono, activo, maneja)')
     setLista((data ?? [])
-      .filter((c) => c.perfiles?.activo)
+      .filter((c) => c.perfiles?.activo && c.perfiles.maneja)
       .sort((a, b) => (ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado]) || a.perfiles.nombre.localeCompare(b.perfiles.nombre)))
   }
 

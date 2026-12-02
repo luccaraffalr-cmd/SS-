@@ -11,17 +11,8 @@ import OfertasEnCurso from './OfertasEnCurso.jsx'
 import ActivarNotificaciones from './ActivarNotificaciones.jsx'
 import ProximosViajes, { AlertaSinChoferChofer } from './ViajesEsperando.jsx'
 import UbicacionApp from './UbicacionApp.jsx'
-import { dejarDeCompartir, esAppAndroid } from './ubicacionApp.js'
-import { olvidarNotificacionesApp } from './notificacionesApp.js'
-
-// Cerrar sesión: en la app Android también deja de compartir la ubicación.
-async function salir() {
-  if (esAppAndroid) {
-    await dejarDeCompartir().catch(() => {})
-    await olvidarNotificacionesApp().catch(() => {})
-  }
-  supabase.auth.signOut()
-}
+import { esAppAndroid } from './ubicacionApp.js'
+import BotonSalir from './BotonSalir.jsx'
 
 const AYUDA_ESTADO = {
   fuera_de_servicio: 'No estás trabajando.',
@@ -31,7 +22,8 @@ const AYUDA_ESTADO = {
 }
 
 // App del chofer: su estado, la cola y quién está libre o en viaje.
-export default function Chofer({ perfil }) {
+// enGestion: la pestaña "Manejar" de alguien de gestión (el cierre de sesión y los avisos están en las otras pestañas).
+export default function Chofer({ perfil, enGestion = false }) {
   const [chofer, setChofer] = useState(null)
   const [companeros, setCompaneros] = useState([])
   const [error, setError] = useState('')
@@ -43,8 +35,9 @@ export default function Chofer({ perfil }) {
     const { data, error } = await supabase.from('choferes')
       .select('id, estado, anunciado_en, perfiles(nombre)')
       .in('estado', ['en_cola', 'libre', 'en_viaje'])
+      .or(`oculto.eq.false,id.eq.${perfil.id}`) // (gestión ve también a los ocultos)
     if (!error) setCompaneros(data) // sin señal, se queda la cola que estaba
-  }, [])
+  }, [perfil.id])
 
   // Carga sus datos al abrir la app y al volver a ella. ("Último reporte" se anota
   // solo cuando el chofer toca un botón, en el servidor.)
@@ -111,7 +104,7 @@ export default function Chofer({ perfil }) {
     return (
       <main className="pantalla">
         {error ? <p className="aviso error">{error}</p> : <p>Cargando…</p>}
-        <button className="boton secundario" onClick={salir}>Cerrar sesión</button>
+        {!enGestion && <BotonSalir />}
       </main>
     )
   }
@@ -134,7 +127,7 @@ export default function Chofer({ perfil }) {
       <AvisosNuevos perfil={perfil} />
       {arriba}
       <h1>Hola, {perfil.nombre}</h1>
-      <ActivarNotificaciones />
+      {!enGestion && <ActivarNotificaciones />}
 
       <div className={'estado-grande ' + estado}>
         {NOMBRE_ESTADO[estado]}
@@ -212,7 +205,7 @@ export default function Chofer({ perfil }) {
       <MisAvisos perfil={perfil} desplegable />
       <ViajesSinCargar viajes={sinPago} />
 
-      <button className="boton secundario" onClick={salir}>Cerrar sesión</button>
+      {!enGestion && <BotonSalir />}
     </main>
       )}
     </MisViajes>

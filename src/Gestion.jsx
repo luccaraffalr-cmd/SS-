@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from './supabase.js'
 import BotonSalir from './BotonSalir.jsx'
 import ActivarNotificaciones from './ActivarNotificaciones.jsx'
 import MisAvisos from './MisAvisos.jsx'
@@ -6,6 +7,7 @@ import { esAppAndroid } from './ubicacionApp.js'
 import { sonarConLaAppAbierta } from './notificacionesApp.js'
 import Usuarios from './Usuarios.jsx'
 import Choferes from './Choferes.jsx'
+import Chofer from './Chofer.jsx'
 import Viajes from './Viajes.jsx'
 import CuentasCorrientes from './CuentasCorrientes.jsx'
 import Clientes from './Clientes.jsx'
@@ -13,7 +15,8 @@ import Mapa from './Mapa.jsx'
 import AlertaSinChofer from './AlertaSinChofer.jsx'
 import { NOMBRE_ROL } from './usuarios.js'
 
-// Panel de gestión (admin y operadores).
+// Panel de gestión (admin y operadores). El que también maneja (SQL 058, 2/12/2026) tiene además la pestaña "Manejar": la
+// misma pantalla que los choferes.
 export default function Gestion({ perfil }) {
   const esAdmin = perfil.rol === 'admin'
   const [seccion, setSeccion] = useState('viajes')
@@ -23,6 +26,16 @@ export default function Gestion({ perfil }) {
     ? [['viajes', 'Viajes'], ['clientes', 'Clientes'], ['choferes', 'Choferes'], ['cuentas', 'Cuentas'],
         ['usuarios', 'Usuarios'], ['cuenta', 'Mi cuenta'], ['mapa', 'Mapa']]
     : [['viajes', 'Viajes'], ['clientes', 'Clientes'], ['choferes', 'Choferes'], ['mapa', 'Mapa'], ['cuenta', 'Mi cuenta']]
+
+  if (perfil.maneja) pestanas.splice(1, 0, ['manejar', '🚗 Manejar'])
+  const comoChofer = useMemo(() => ({ ...perfil, rol: 'chofer' }), [perfil])
+  // Si está trabajando (abrió la app en medio de un viaje, por ejemplo), arranca en "Manejar".
+  useEffect(() => {
+    if (!perfil.maneja) return
+    supabase.from('choferes').select('estado').eq('id', perfil.id).maybeSingle().then(({ data }) => {
+      if (data && data.estado !== 'fuera_de_servicio') setSeccion((s) => (s === 'viajes' ? 'manejar' : s))
+    })
+  }, [perfil.id, perfil.maneja])
 
   // Los admins reciben avisos (21/10/2026; desde el 24/10, solo cuando nadie toma un viaje).
   useEffect(() => {
@@ -38,15 +51,18 @@ export default function Gestion({ perfil }) {
           <button key={id} className={seccion === id ? 'activa' : ''} onClick={() => setSeccion(id)}>{texto}</button>
         ))}
       </nav>
-      <AlertaSinChofer onVer={() => setSeccion('viajes')} />
-      {esAdmin && (
+      {/* En "Manejar" está el cartel del chofer, que además deja tomarlos. */}
+      {seccion !== 'manejar' && <AlertaSinChofer onVer={() => setSeccion('viajes')} />}
+      {(esAdmin || perfil.maneja) && (
         <div className="avisos-gestion">
-          <ActivarNotificaciones discreto explicacion={'Así te suena el celular cuando nadie toma un viaje, aunque tengas'
-            + ' la app cerrada.'} />
+          <ActivarNotificaciones discreto explicacion={perfil.maneja
+            ? 'Así te suena el celular con tus viajes (y cuando nadie toma uno), aunque tengas la app cerrada.'
+            : 'Así te suena el celular cuando nadie toma un viaje, aunque tengas la app cerrada.'} />
         </div>
       )}
 
       {seccion === 'viajes' && <Viajes esAdmin={esAdmin} />}
+      {seccion === 'manejar' && <Chofer perfil={comoChofer} enGestion />}
       {seccion === 'clientes' && <Clientes esAdmin={esAdmin} />}
       {seccion === 'choferes' && <Choferes />}
       {seccion === 'mapa' && <Mapa />}

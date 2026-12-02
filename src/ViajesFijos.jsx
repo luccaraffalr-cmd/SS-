@@ -64,7 +64,7 @@ export default function ViajesFijos({ onVolver }) {
   }
   useEffect(() => {
     cargar()
-    supabase.from('perfiles').select('id, nombre').eq('rol', 'chofer').eq('activo', true).order('nombre')
+    supabase.from('perfiles').select('id, nombre').eq('maneja', true).eq('activo', true).order('nombre')
       .then(({ data }) => setChoferes(data ?? []))
   }, [])
 

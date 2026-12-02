@@ -50,18 +50,10 @@ export const cantidadDeViajes = (c) => c.viajes?.[0]?.count ?? 0
 // Lo que se pide de cada cliente para elegirlo en un viaje o mostrarlo en la lista.
 export const CONSULTA_CLIENTES = 'id, nombre, telefono, nota, cuenta_id, cuenta:cuentas_corrientes(nombre), viajes(count)'
 
-// Los recorridos que más se repiten en sus viajes (origen → destino), del más usado al menos usado. viajes: los más
-// nuevos primero (queda escrito como la última vez).
-export function viajesDeSiempre(viajes, cuantos = 4) {
-  const recorridos = new Map()
-  for (const v of viajes) {
-    const origen = v.origen?.trim()
-    if (!origen) continue
-    const destino = v.destino?.trim() || ''
-    const clave = normalizar(origen) + '→' + normalizar(destino)
-    const r = recorridos.get(clave)
-    if (r) r.veces++
-    else recorridos.set(clave, { origen, destino, veces: 1 })
-  }
-  return [...recorridos.values()].sort((a, b) => b.veces - a.veces).slice(0, cuantos)
-}
+// Viajes guardados de cada cliente (SQL 056, 30/11/2026): los maneja gestión desde la ficha del cliente y se eligen al
+// cargar un viaje. Antes se calculaban mirando sus viajes ("viajesDeSiempre").
+export const CONSULTA_GUARDADOS = 'id, cliente_id, origen, destino, observaciones, precio, precio_fecha'
+
+// Mismo origen y destino, sin tildes, mayúsculas ni espacios de más (como el índice de la base). Sin comparación aproximada:
+// "Mitre 12" y "Mitre 123" son distintos.
+export const mismoRecorrido = (a, b) => normalizar(a.origen) === normalizar(b.origen) && normalizar(a.destino) === normalizar(b.destino)

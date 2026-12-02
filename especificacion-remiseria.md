@@ -453,9 +453,14 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
     teléfono de **su** viaje, como antes.
   - Más adelante (pasos 2 y 3): que el link le llegue solo por WhatsApp (con la conexión oficial de WhatsApp) y recibir
     mensajes.
+- **(2026-12-02) Gestión también puede manejar:** el usuario (admin) sale a veces a tapar un agujero, y lo hace con su mismo usuario. En
+  Usuarios, a alguien de gestión se le marca **"También maneja"** y le aparece la pestaña **"🚗 Manejar"** (la pantalla del chofer).
+  De entrada queda **Oculto**: no entra en la cola; se asigna viajes o toma los que quedan sin chofer (se cambia en su ficha). En
+  la planilla sus viajes van a la hoja de respuestas con su nombre; no tiene hoja propia (no lleva su control). SQL 058.
 - **(2026-11-03) La hoja de cada chofer en la planilla:** en la planilla, cada chofer tiene su hoja (en la celda A2 dice
   su nombre) y le suman las filas que en la columna "Chofer" dicen **exactamente** eso. La app anotaba a casi todos con el
   nombre del usuario ("Roberto Casco" en vez de "Roberto"), así que sus viajes no les sumaban. Ahora:
+  - **(2026-12-02, reemplaza lo de abajo)** En la planilla cada chofer va **con su nombre de la app**: no se elige ninguna hoja. Si no tiene hoja propia, sus viajes quedan solo en "Respuestas de formulario 1"; si después se le arma una con su nombre, le suman también los anteriores. La planilla de la app **arranca de cero el 19/10/2026**, con los saldos en 0.
   - En la ficha del chofer, **"Su hoja en la planilla"** se elige de una lista con las hojas de la planilla (las que en A1
     dicen "Nombre del Chofer"), con un aviso ⚠️ si está vacía o no coincide con ninguna. SQL 053.
   - **La primera vez que se elige**, se vuelven a anotar sus viajes ya pasados con ese nombre (así le suman). **Si después
@@ -472,6 +477,19 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   límite de publicaciones; cada push a `main` publica solo) y la app Android **1.4** abre desde ahí. Cada uno tiene que
   entrar una vez con su usuario (dirección nueva). Netlify queda de reserva para los celulares que todavía no
   actualizaron; cuando todos tengan la 1.4, se frenan sus publicaciones.
+- **(2026-11-30) Viajes guardados de cada cliente** (SQL 056): reemplazan a "sus viajes de siempre", que se calculaban
+  con sus viajes anteriores y no se podían corregir. Cada viaje guardado tiene origen, destino, observaciones y **precio,
+  con la fecha en que se cargó o cambió** (sin adjuntos por ahora). Gestión los crea, edita y elimina desde la ficha del
+  cliente, sin tener que cargar un viaje. Al cargar un viaje y elegir al cliente aparecen sus viajes guardados: al tocar
+  uno se llenan origen, destino, observaciones y precio (nada se llena sin tocarlo). No se repiten: el mismo origen y
+  destino (sin tildes, mayúsculas ni espacios de más) no se puede guardar dos veces para el mismo cliente, pero "Mitre 12"
+  y "Mitre 123" son distintos (sin comparación aproximada). Se cargaron de entrada los 4 más repetidos de cada cliente y
+  todos los que se repitieron 2 veces o más; el dueño borra los que sobran.
+  - **El precio es el precio recomendado del viaje, para que todos los choferes cobren lo mismo** (antes se lo pasaban
+    entre ellos y alguno cobraba de más o de menos). El chofer lo ve con su fecha en el viaje aceptado y en el viaje en
+    curso, no en la oferta. El viaje guarda una copia: si después cambia el precio guardado, los viajes ya cargados no
+    cambian. También se puede escribir a mano en el viaje, y las series lo pasan a cada viaje.
+  - Más adelante (otro cambio): comparar el importe que carga el chofer con el precio, y los precios por lista.
 - **(2026-11-23) Arreglos de la auditoría de UX del 17/11:**
   - **Importe que parece raro:** al cargar un pago de **$ 0 o de más de $ 100.000**, la app pregunta "¿Seguro que el viaje
     fue de $ X?" antes de guardar (se puede guardar igual). Abajo del importe se ve siempre "Se va a guardar: $ X", y ya no

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { alCambiarConexion, supabase } from './supabase.js'
 import { cuantoTiempo, textoError } from './estados.js'
-import { FORMAS_PAGO, cuando, dinero, hora, limiteParaSalir, MINUTOS_PARA_SALIR, pagoSugerido, totalCobrado } from './viajes.js'
+import { FORMAS_PAGO, cuando, dinero, hora, limiteParaSalir, MINUTOS_PARA_SALIR, pagoSugerido, textoPrecio, totalCobrado } from './viajes.js'
 import FormPago from './FormPago.jsx'
 import { useAtras } from './atras.js'
 import { pitido } from './notificaciones.js'
@@ -238,6 +238,10 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago, childr
               <VerAdjuntos campo="observaciones" adjuntos={actual.adjuntos} />
             </div>
           )}
+          {/* Precio recomendado (SQL 056, 30/11/2026): para que todos los choferes cobren lo mismo. */}
+          {actual.precio != null && (
+            <div className="dato"><small>Precio del viaje</small><strong>{textoPrecio(actual.precio, actual.precio_fecha)}</strong></div>
+          )}
           {actual.cliente_telefono && (
             <a className="boton secundario" href={'tel:' + actual.cliente_telefono}>📞 Llamar al cliente ({actual.cliente_telefono})</a>
           )}
@@ -307,6 +311,7 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago, childr
                 {/* Antes se veían solo los adjuntos de las observaciones, no el texto (auditoría del 17/11/2026). */}
                 {v.observaciones && <span className="texto-dato">📝 {v.observaciones}</span>}
                 <VerAdjuntos campo="observaciones" adjuntos={v.adjuntos} />
+                {v.precio != null && <span className="texto-dato">💲 Precio: <strong>{textoPrecio(v.precio, v.precio_fecha)}</strong></span>}
                 <span className="viaje-cuando grande">{cuando(v)} <small>· #{v.id}</small></span>
                 {llegoLaHora && puedeSalir && (
                   <button className="boton verde" disabled={ocupado} onClick={() => llamar('salir_a_hacer_viaje', v.id)}>

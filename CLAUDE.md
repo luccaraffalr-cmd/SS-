@@ -132,6 +132,11 @@
   con `supabase/functions/arreglar-planilla` (no queda subida). **6/11: la copia pasa a ser la planilla de la app**
   (ver Etapa 3, abajo). También en el 6/11, sin publicar: SQL 054 (link del pasajero con el viaje terminado:
   chofer, DNI y alias sin el mapa, `Seguimiento.jsx`).
+- **Publicado el 2/12/2026** (SQL hasta el 058, función `planilla` subida): arreglos de la auditoría del 17/11 (055), **viajes
+  guardados de cada cliente con precio recomendado** (056, `ViajesGuardados.jsx`; faltan cargar los precios), **planilla propia
+  desde el 19/10, revisada viaje por viaje** (057; los choferes van con su nombre de la app; ver `etapa-3-gestion.md`) y
+  **gestión que también maneja** (058: `perfiles.maneja`, pestaña "🚗 Manejar"; en la base se mira `maneja`/`soy_chofer()`, no el
+  rol). Por definir con el usuario: una solapa de historial para el chofer (qué muestra y cuántos días).
 - La consulta de solo lectura a la base anda sin que el usuario pegue nada:
   `npx.cmd supabase db query --linked --project-ref yomjqdbaatydpvazkvvg "select …"` (para verificar SQL aplicados).
 - **26/10: app Android "Senda Segura" 1.2 (código 3) armada y subida** (`config_app` en versión 3, archivo en Storage

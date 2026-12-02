@@ -9,6 +9,11 @@
 // Desde el 3/11/2026 escribe todos los pendientes de una vez (pocas llamadas a Google: así se pueden reescribir cientos de
 // filas, por ejemplo al cambiarle el nombre en la planilla a un chofer), las filas nuevas van al final de la hoja, y con
 // { accion: 'hojas' } (solo gestión) devuelve los nombres de las hojas de los choferes (su celda A2).
+// Desde el 2/12/2026 (SQL 057): corre de a una vez (candado; antes, dos a la vez anotaban mal el número de fila), cliente,
+// origen y destino van siempre como texto ("1347 2" quedaba como fecha), y el chofer va siempre con su nombre de la app. Si
+// tiene hoja propia (la que en A2 dice su nombre), le suma ahí; si no, queda solo en la hoja de respuestas, y si después se
+// le arma la hoja, le suman también los viajes anteriores. Si se le cambia el nombre en la app, se cambia solo en la planilla
+// ("choferes.nombre_planilla" es el nombre con el que está hoy en la planilla).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const HOJA = Deno.env.get('PLANILLA_HOJA') || 'Respuestas de formulario 1'
@@ -54,8 +59,34 @@ Deno.serve(async (req) => {
   const cuerpo = await req.json().catch(() => ({}))
   if (cuerpo?.accion === 'hojas') return hojasDeChoferes(req, admin, planillaId, JSON.parse(secreto) as Cuenta)
 
+  // De a una vez (SQL 057). Si otra vuelta está trabajando, esa (o la del cron, a los 5 minutos) toma lo pendiente.
+  const candado = await admin.rpc('tomar_candado_planilla')
+  if (candado.data === false) return respuesta({ ok: true, ocupada: true })
+  const conCandado = !candado.error // sin el SQL 057 todavía: trabaja como antes
+  try {
+    let total = { escritos: 0, fallidos: 0 }
+    // Al terminar, si llegó algo mientras se escribía, se da otra vuelta.
+    for (let repaso = 0; repaso < 3; repaso++) {
+      const r = await trabajar(admin, planillaId, secreto)
+      if ('error' in r) return respuesta({ error: r.error }, 500)
+      total = { escritos: total.escritos + r.escritos, fallidos: total.fallidos + r.fallidos }
+      const { count } = await admin.from('planilla_envios').select('viaje_id', { count: 'exact', head: true })
+        .eq('pendiente', true).is('tomado_en', null).lt('intentos', 30)
+      if (!count || r.escritos + r.fallidos === 0) break
+    }
+    return respuesta({ ok: true, ...total })
+  } finally {
+    if (conCandado) await admin.rpc('soltar_candado_planilla')
+  }
+})
+
+// Escribe todo lo pendiente (hasta 10 vueltas de 100).
+// deno-lint-ignore no-explicit-any
+async function trabajar(admin: any, planillaId: string, secreto: string): Promise<{ escritos: number; fallidos: number } | { error: string }> {
   let planilla: Planilla | null = null
   let escritos = 0, fallidos = 0
+  // Si falla, se sigue igual: se vuelve a intentar en la próxima vuelta.
+  await igualarNombres(admin, planillaId, secreto).catch((err) => console.error('Nombres:', (err as Error).message))
 
   // deno-lint-ignore no-explicit-any
   const fallo = async (e: Envio, err: any) => {
@@ -69,7 +100,7 @@ Deno.serve(async (req) => {
   // Varias vueltas: si un viaje se corrige mientras se escribe, se vuelve a tomar en la vuelta siguiente.
   for (let vuelta = 0; vuelta < 10; vuelta++) {
     const { data: envios, error } = await admin.rpc('tomar_envios_planilla', { p_limite: 100 })
-    if (error) return respuesta({ error: error.message }, 500)
+    if (error) return { error: error.message }
     if (!envios?.length) break
 
     // Ya se habían escrito en otra planilla (la de prueba): no se pasan a esta.
@@ -85,7 +116,7 @@ Deno.serve(async (req) => {
 
     let filas: Map<number, (string | number)[]>
     try {
-      filas = await armarFilas(admin, lista.map((e) => e.viaje_id))
+      filas = await armarFilas(admin, lista.map((e) => e.viaje_id)) as Map<number, (string | number)[]>
     } catch (err) {
       for (const e of lista) await fallo(e, err)
       continue
@@ -93,7 +124,7 @@ Deno.serve(async (req) => {
     // Los que ya no están finalizados: no hay nada que escribir.
     const aEscribir = lista.filter((e) => filas.has(e.viaje_id))
     for (const e of lista.filter((e) => !filas.has(e.viaje_id))) {
-      await admin.from('planilla_envios').update({ pendiente: false, tomado_en: null }).eq('viaje_id', e.viaje_id)
+      await admin.from('planilla_envios').update({ pendiente: false, tomado_en: null, error: null }).eq('viaje_id', e.viaje_id)
     }
     if (!aEscribir.length) continue
 
@@ -119,15 +150,43 @@ Deno.serve(async (req) => {
     for (let desde = 0; desde < aEscribir.length; desde += 20) { // de a 20 a la vez
       await Promise.all(aEscribir.slice(desde, desde + 20).map((e, k) => cerrar(e, resultados[desde + k].numero)))
     }
+    // Primer viaje de un chofer: queda guardado con qué nombre está en la planilla (por si después se lo cambian en la app).
+    const { data: escritosDe } = await admin.from('viajes').select('chofer_id, chofer:perfiles!viajes_chofer_id_fkey(nombre)')
+      .in('id', aEscribir.map((e) => e.viaje_id))
+    const nombres = new Map<string, string>((escritosDe ?? []).map((v: { chofer_id: string; chofer: { nombre: string } }) =>
+      [v.chofer_id, v.chofer.nombre.trim()]))
+    for (const [id, nombre] of nombres) {
+      await admin.from('choferes').update({ nombre_planilla: nombre }).eq('id', id).is('nombre_planilla', null)
+    }
     await admin.from('registro').insert(aEscribir.map((e, i) => ({ viaje_id: e.viaje_id,
       accion: `📄 ${resultados[i].corregida ? 'Corregido' : 'Anotado'} en la planilla (fila ${resultados[i].numero})` })))
     escritos += aEscribir.length
   }
-  return respuesta({ ok: true, escritos, fallidos })
-})
+  return { escritos, fallidos }
+}
 
-// Los nombres de las hojas de los choferes (la celda A2 de cada hoja que en A1 dice "Nombre del Chofer"), para elegir el
-// "Nombre en la planilla" de cada chofer en su ficha. Solo para gestión.
+// Los choferes a los que se les cambió el nombre en la app: se cambia en la planilla (sus viajes, su hoja y "Comisiones").
+// deno-lint-ignore no-explicit-any
+async function igualarNombres(admin: any, planillaId: string, secreto: string) {
+  const { data: choferes } = await admin.from('choferes').select('id, nombre_planilla')
+  const { data: perfiles } = await admin.from('perfiles').select('id, nombre')
+    .in('id', (choferes ?? []).map((c: { id: string }) => c.id))
+  const nombreDe = new Map<string, string>((perfiles ?? []).map((p: { id: string; nombre: string }) => [p.id, p.nombre.trim()]))
+  let planilla: Planilla | null = null
+  for (const { id, nombre_planilla: viejo } of choferes ?? []) {
+    const nuevo = nombreDe.get(id)
+    if (!nuevo || !viejo || viejo === nuevo) continue // sin nombre_planilla: todavía no tiene viajes en la planilla
+    // Si el nombre viejo es el de otro chofer, sus viajes no se tocan.
+    if (![...nombreDe].some(([otro, n]) => otro !== id && n.toLowerCase() === viejo.toLowerCase())) {
+      planilla ??= await Planilla.abrirSoloLectura(planillaId, JSON.parse(secreto) as Cuenta)
+      await planilla.cambiarNombre(viejo, nuevo)
+    }
+    await admin.from('choferes').update({ nombre_planilla: nuevo }).eq('id', id)
+  }
+}
+
+// Los nombres de las hojas de los choferes (la celda A2 de cada hoja que en A1 dice "Nombre del Chofer"). Solo para gestión.
+// Desde el 2/12/2026 la página ya no lo usa: se puede sacar cuando nadie tenga abierta la página anterior.
 // deno-lint-ignore no-explicit-any
 async function hojasDeChoferes(req: Request, admin: any, planillaId: string, cuenta: Cuenta) {
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
@@ -137,8 +196,8 @@ async function hojasDeChoferes(req: Request, admin: any, planillaId: string, cue
     : { data: null }
   if (!['admin', 'operador'].includes(perfil?.rol)) return respuesta({ error: 'Solo para gestión' }, 403)
   try {
-    const planilla = await Planilla.abrirSoloLectura(planillaId, cuenta)
-    return respuesta({ nombres: await planilla.nombresDeChoferes() })
+    const hojas = await (await Planilla.abrirSoloLectura(planillaId, cuenta)).hojasDeChoferes()
+    return respuesta({ nombres: [...new Set(hojas.map((h) => h.nombre))].sort((a, b) => a.localeCompare(b, 'es')) })
   } catch (err) {
     return respuesta({ error: (err as Error).message }, 500)
   }
@@ -154,19 +213,12 @@ async function armarFilas(admin: any, viajeIds: number[]) {
     .in('id', viajeIds)
   if (error) throw new Error('No se pudieron leer los viajes: ' + error.message)
   const finalizados = viajes.filter((v: { estado: string }) => v.estado === 'finalizado')
-  const choferIds = [...new Set(finalizados.map((v: { chofer_id: string }) => v.chofer_id))]
-  const { data: choferes } = choferIds.length
-    ? await admin.from('choferes').select('id, nombre_planilla').in('id', choferIds)
-    : { data: [] }
-  const nombres = new Map((choferes ?? []).map((c: { id: string; nombre_planilla: string | null }) => [c.id, c.nombre_planilla]))
   // deno-lint-ignore no-explicit-any
-  return new Map(finalizados.map((v: any) => [v.id, armarFila(v, nombres.get(v.chofer_id) as string | null)]))
+  return new Map(finalizados.map((v: any) => [v.id, armarFila(v)]))
 }
 
 // deno-lint-ignore no-explicit-any
-function armarFila(v: any, nombrePlanilla: string | null) {
-  const chofer = nombrePlanilla?.trim() || v.chofer?.nombre || ''
-
+function armarFila(v: any) {
   // Fecha del viaje: la de presentación si es programado; si no, cuando salió a hacerlo.
   const cuando = v.tipo === 'programado' && v.hora_presentacion ? v.hora_presentacion : (v.iniciado_en ?? v.hora_asignacion)
 
@@ -180,11 +232,11 @@ function armarFila(v: any, nombrePlanilla: string | null) {
   const numeroOVacio = (n: number | null) => (n ? Number(n) : '')
   return [
     fechaHora(v.pago_cargado_en),
-    texto(chofer),
+    texto(v.chofer?.nombre),
     fecha(cuando),
-    texto(cliente),
-    texto(v.origen),
-    texto(v.destino),
+    comoTexto(cliente),
+    comoTexto(v.origen),
+    comoTexto(v.destino),
     FORMA_EN_PLANILLA[v.forma_pago] ?? '',
     texto(clienteCuenta),
     Number(v.importe),
@@ -198,6 +250,11 @@ function armarFila(v: any, nombrePlanilla: string | null) {
 const texto = (s: string | null) => {
   const t = (s ?? '').trim()
   return /^[=+\-@]/.test(t) ? "'" + t : t
+}
+// Siempre como texto (con ' adelante, que no se ve): "1347 2" o "0000" se convertían en una fecha o un número.
+const comoTexto = (s: string | null) => {
+  const t = (s ?? '').trim()
+  return t ? "'" + t : ''
 }
 // "2026-10-09" y "2026-10-09 14:23:05" en hora argentina (la planilla los toma como fecha).
 const fecha = (iso: string) =>
@@ -285,44 +342,50 @@ class Planilla {
   }
 
   // Las hojas de los choferes: en A1 dicen "Nombre del Chofer" y en A2, el nombre que se busca en la columna B (Chofer).
-  async nombresDeChoferes() {
-    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${this.id}?fields=sheets.properties.title`,
-      { headers: { Authorization: 'Bearer ' + this.permiso } })
-    const datos = await r.json().catch(() => ({}))
-    if (!r.ok) throw new Error(explicarError(r.status, datos?.error?.message ?? ''))
-    // deno-lint-ignore no-explicit-any
-    const titulos: string[] = (datos.sheets ?? []).map((h: any) => h.properties.title).filter((t: string) => t !== HOJA)
-    if (!titulos.length) return []
-    const rangos = titulos.map((t) => 'ranges=' + encodeURIComponent(`'${t.replace(/'/g, "''")}'!A1:A2`)).join('&')
+  async hojasDeChoferes() {
+    const hojas = (await this.hojas()).filter((h) => h.title !== HOJA)
+    if (!hojas.length) return []
+    const rangos = hojas.map((h) => 'ranges=' + encodeURIComponent(`'${h.title.replace(/'/g, "''")}'!A1:A2`)).join('&')
     const valores = await this.pedir(`:batchGet?${rangos}&valueRenderOption=FORMATTED_VALUE`)
-    const nombres = new Set<string>()
-    for (const v of valores.valueRanges ?? []) {
-      const [a1, a2] = (v.values ?? []).map((f: unknown[]) => String(f?.[0] ?? '').trim())
-      if (/^nombre del chofer/i.test(a1 ?? '') && a2) nombres.add(a2)
+    return hojas.flatMap((h, i) => {
+      const [a1, a2] = (valores.valueRanges?.[i]?.values ?? []).map((f: unknown[]) => String(f?.[0] ?? '').trim())
+      return /^nombre del chofer/i.test(a1 ?? '') && a2 ? [{ id: h.sheetId, nombre: a2 as string }] : []
+    })
+  }
+
+  // Un chofer que cambió de nombre: sus viajes (columna B), su hoja (A2 y la pestaña) y la hoja "Comisiones".
+  async cambiarNombre(viejo: string, nuevo: string) {
+    const todas = await this.hojas()
+    const enColumna = (titulo: string, columna: number) => todas.filter((h) => h.title === titulo).map((h) => ({ findReplace: {
+      find: viejo, replacement: nuevo, matchEntireCell: true,
+      range: { sheetId: h.sheetId, startRowIndex: 1, startColumnIndex: columna, endColumnIndex: columna + 1 } } }))
+    const pedidos: unknown[] = [...enColumna(HOJA, 1), ...enColumna('Comisiones', 0)]
+    const suya = (await this.hojasDeChoferes()).find((h) => h.nombre.toLowerCase() === viejo.toLowerCase())
+    if (suya) {
+      pedidos.push({ updateCells: { start: { sheetId: suya.id, rowIndex: 1, columnIndex: 0 }, fields: 'userEnteredValue',
+        rows: [{ values: [{ userEnteredValue: { stringValue: nuevo } }] }] } })
+      if (!todas.some((h) => h.sheetId !== suya.id && h.title.toLowerCase() === nuevo.toLowerCase())) {
+        pedidos.push({ updateSheetProperties: { properties: { sheetId: suya.id, title: nuevo }, fields: 'title' } })
+      }
     }
-    return [...nombres].sort((a, b) => a.localeCompare(b, 'es'))
+    await this.pedirLibro(':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: pedidos }) })
+  }
+
+  private async hojas(): Promise<{ sheetId: number; title: string }[]> {
+    const datos = await this.pedirLibro('?fields=sheets.properties(sheetId,title)')
+    return (datos.sheets ?? []).map((h: { properties: { sheetId: number; title: string } }) => h.properties)
   }
 
   // Si la hoja tiene menos columnas que las que hacen falta, le agrega las que faltan al final.
   async asegurarColumnas(cantidad: number) {
-    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${this.id}?fields=sheets.properties(sheetId,title,gridProperties.columnCount)`,
-      { headers: { Authorization: 'Bearer ' + this.permiso } })
-    const datos = await r.json().catch(() => ({}))
-    if (!r.ok) throw new Error(explicarError(r.status, datos?.error?.message ?? ''))
+    const datos = await this.pedirLibro('?fields=sheets.properties(sheetId,title,gridProperties.columnCount)')
     // deno-lint-ignore no-explicit-any
     const hoja = datos.sheets?.find((h: any) => h.properties.title === HOJA)?.properties
     if (!hoja) throw new Error(`La planilla no tiene la hoja "${HOJA}".`)
     const faltan = cantidad - (hoja.gridProperties?.columnCount ?? 0)
     if (faltan <= 0) return
-    const r2 = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${this.id}:batchUpdate`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + this.permiso, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requests: [{ appendDimension: { sheetId: hoja.sheetId, dimension: 'COLUMNS', length: faltan } }] }),
-    })
-    if (!r2.ok) {
-      const error = await r2.json().catch(() => ({}))
-      throw new Error(explicarError(r2.status, error?.error?.message ?? ''))
-    }
+    await this.pedirLibro(':batchUpdate', { method: 'POST',
+      body: JSON.stringify({ requests: [{ appendDimension: { sheetId: hoja.sheetId, dimension: 'COLUMNS', length: faltan } }] }) })
   }
 
   private async leer(a1: string) {
@@ -336,8 +399,13 @@ class Planilla {
   }
 
   // ruta: un rango ("Hoja!A1:B2…") o una acción de varios rangos (":batchUpdate", ":batchGet?…").
-  private async pedir(ruta: string, opciones: RequestInit = {}) {
-    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${this.id}/values${ruta.startsWith(':') ? '' : '/'}${ruta}`, {
+  private pedir(ruta: string, opciones: RequestInit = {}) {
+    return this.pedirLibro(`/values${ruta.startsWith(':') ? '' : '/'}${ruta}`, opciones)
+  }
+
+  // Lo que no son valores (las hojas, sus nombres…).
+  private async pedirLibro(ruta: string, opciones: RequestInit = {}) {
+    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${this.id}${ruta}`, {
       ...opciones,
       headers: { Authorization: 'Bearer ' + this.permiso, 'Content-Type': 'application/json' },
     })
