@@ -26,6 +26,51 @@ function abrirAfuera(url) {
   a.click()
 }
 
+// ¿Se le puede mandar el link al pasajero? Con chofer, o en los programados desde que se cargan (26/10/2026),
+// mientras el viaje no terminó.
+export const sePuedeCompartir = (v) => ['sin_chofer', 'ofrecido', 'asignado'].includes(v.estado)
+  && (!!v.chofer_id || v.tipo === 'programado')
+
+// Logo de WhatsApp (globo con el teléfono), en blanco.
+export function LogoWhatsApp() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <path fill="none" stroke="#fff" strokeWidth="1.9" strokeLinejoin="round"
+        d="M12 2.9a9.1 9.1 0 0 0-7.85 13.7L3 21l4.5-1.15A9.1 9.1 0 1 0 12 2.9z" />
+      <path fill="#fff" d="M9.1 7.3c.22 0 .44 0 .62.48l.82 1.95c.08.2.04.42-.1.6l-.55.66c-.12.13-.2.3-.05.55.42.75 1.02 1.45
+        1.72 1.97.6.43 1.12.65 1.42.76.22.08.4.03.53-.12l.63-.78c.16-.2.33-.22.55-.13l1.85.9c.22.1.38.17.43.28.07.2.07.88-.22
+        1.62-.3.73-1.6 1.33-2.2 1.36-.57.04-1.2.22-3.75-.82-2.63-1.08-4.25-3.82-4.38-4-.12-.18-1.03-1.38-1.03-2.68
+        0-1.3.68-1.93.93-2.2.24-.27.53-.33.7-.33z" />
+    </svg>
+  )
+}
+
+// Botoncito verde de WhatsApp en la tarjeta del viaje (lista y calendario de gestión; pedido del 10/12/2026): manda el
+// link sin entrar al viaje. Si el viaje todavía no tiene link, lo genera al tocarlo.
+export function BotonWhatsApp({ viaje }) {
+  const [codigo, setCodigo] = useState(viaje.codigo_seguimiento)
+  const [generando, setGenerando] = useState(false)
+  const titulo = 'Mandar el link del viaje por WhatsApp'
+  if (codigo) {
+    return (
+      <a className="whatsapp-tarjeta" href={urlWhatsApp(linkDe(codigo), viaje)} target="_blank" rel="noreferrer"
+        aria-label={titulo} title={titulo}><LogoWhatsApp /></a>
+    )
+  }
+  async function mandar() {
+    setGenerando(true)
+    const { data, error } = await supabase.rpc('compartir_viaje', { viaje: viaje.id })
+    setGenerando(false)
+    if (error) { window.alert('No se pudo generar el link: ' + error.message); return }
+    setCodigo(data)
+    abrirAfuera(urlWhatsApp(linkDe(data), viaje))
+  }
+  return (
+    <button type="button" className="whatsapp-tarjeta" disabled={generando} onClick={mandar}
+      aria-label={titulo} title={titulo}><LogoWhatsApp /></button>
+  )
+}
+
 // Gestión: link de seguimiento de un viaje para mandárselo al pasajero. Directamente "WhatsApp" o "Copiar link"
 // (pedido del 22/10/2026): el link se genera solo la primera vez que se toca uno de los dos.
 export default function CompartirViaje({ viaje }) {

@@ -141,6 +141,10 @@
   de Mapa, que va último), programado con hora pasada no se guarda (059) y **las ofertas de la cola solo muestran el
   horario hasta aceptar** (060, `mis_ofertas_de_la_cola`; lo que asigna gestión, todo). El 061 (cierra la lectura
   en la base) se pegó el mismo 10/12, apenas publicado.
+- **Publicado también el 10/12/2026, más tarde** (SQL 062 aplicado): listas para elegir chofer ordenadas (inmediatos: en servicio
+  primero; Claudia y Lucca siempre al final), Choferes segundo en la barra, **sin botones "Volver"** (se vuelve con atrás),
+  botoncito de **WhatsApp en cada tarjeta** para mandar el link, y link del pasajero con **Senda Segura y el logo** (también
+  pestaña, ícono y vista previa de WhatsApp) y DNI del chofer apenas acepta (062). p2 y Roberto Casco quedaron desactivados.
 - La consulta de solo lectura a la base anda sin que el usuario pegue nada:
   `npx.cmd supabase db query --linked --project-ref yomjqdbaatydpvazkvvg "select …"` (para verificar SQL aplicados).
 - **26/10: app Android "Senda Segura" 1.2 (código 3) armada y subida** (`config_app` en versión 3, archivo en Storage

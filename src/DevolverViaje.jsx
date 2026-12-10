@@ -62,7 +62,6 @@ export default function DevolverViaje({ viaje, perfilId, otroEnCurso = false, on
       <button type="button" className="boton peligro" disabled={enviando} onClick={devolver}>
         {enviando ? 'Devolviendo…' : 'Devolver el viaje'}
       </button>
-      <button type="button" className="boton secundario sin-margen-arriba" onClick={onCancelar}>Volver</button>
     </div>
   )
 }

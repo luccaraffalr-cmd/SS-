@@ -638,6 +638,26 @@ textarea {
   cursor: pointer;
 }
 .tick-aprobar.elegido { border-color: #15803d; background: #15803d; color: #fff; }
+/* Botoncito de WhatsApp para mandar el link del pasajero (10/12/2026): a la derecha, centrado en la tarjeta. */
+.tarjeta-viaje.con-whatsapp { padding-right: 66px; }
+.whatsapp-tarjeta {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #25d366;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+.whatsapp-tarjeta:disabled { opacity: 0.6; }
 .etiqueta.viaje.finalizado.aprobado { background: #15803d; color: #fff; }
 /* Burbuja verde de abajo para confirmar los pagos tickeados. */
 .burbuja-aprobar {
@@ -753,6 +773,9 @@ textarea {
 .link-seguimiento { padding: 10px 12px; border-radius: 8px; background: #f3f4f6; color: #1e40af; font-size: 0.9rem; overflow-wrap: anywhere; }
 .seguimiento { position: fixed; inset: 0; display: flex; flex-direction: column; background: #fff; }
 .seguimiento-mapa { position: relative; z-index: 0; flex: 1; }
+.seguimiento-marca { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.seguimiento-marca img { height: 30px; width: auto; }
+.seguimiento-marca strong { font-size: 1.15rem; color: #1f2937; letter-spacing: 0.2px; }
 .seguimiento-barra { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: #1f2937; color: #fff; }
 .seguimiento-auto { display: flex; align-items: center; gap: 12px; }
 .seguimiento-auto img { width: 84px; height: 64px; flex-shrink: 0; border-radius: 8px; object-fit: cover; }

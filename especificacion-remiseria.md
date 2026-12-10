@@ -453,6 +453,17 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
     teléfono de **su** viaje, como antes.
   - Más adelante (pasos 2 y 3): que el link le llegue solo por WhatsApp (con la conexión oficial de WhatsApp) y recibir
     mensajes.
+- **(2026-12-10) Sin botones "Volver"** en ninguna pantalla (celular y compu): se vuelve con el botón atrás del celular o la
+  flecha del navegador. **Botoncito verde de WhatsApp** en cada tarjeta de viaje al que se le puede mandar el link (lista y
+  calendario de gestión): lo manda sin entrar al viaje. El bloque "Seguimiento para el pasajero" sigue donde estaba.
+- **(2026-12-10) Link del pasajero con la marca:** arriba dice **Senda Segura** con el logo de las dos S; la pestaña, el ícono
+  y la vista previa en WhatsApp también. El **DNI** del chofer aparece apenas acepta el viaje (antes, recién cuando salía; SQL 062);
+  el alias, como antes, con el viaje en curso o terminado.
+- **(2026-12-10) Listas para elegir chofer, de la A a la Z** (nuevo viaje, editar, "Pasárselo a otro chofer", viajes fijos):
+  todos los choferes activos por nombre, sin importar tildes ni mayúsculas. En los **inmediatos**, primero los que están
+  en servicio (en la cola, libres o en viaje) y después los fuera de servicio, cada grupo de la A a la Z; en los programados
+  y viajes fijos, solo de la A a la Z. **Claudia y Lucca, siempre los últimos dos** (en ese orden). Los que tienen aviso
+  ("el cliente no lo quiere") quedan en su lugar. La cola de choferes no cambia.
 - **(2026-12-10) Qué ve el chofer antes de aceptar** (reemplaza lo del 24/10, 26/10 y 2/11 sobre destino y dirección ocultos):
   - Viaje que le asigna **gestión a mano** (inmediato o programado; también el chofer fijo de un viaje fijo): ve **todo**
     (origen, destino, observaciones, links, ubicaciones y adjuntos).

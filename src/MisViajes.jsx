@@ -268,7 +268,6 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago, childr
                 const err = await finalizar(actual.id, 'despues'); if (err) setError(err)
               }}>⏳ Cargar el pago después</button>
               <button className="boton peligro" onClick={() => setFinalizando('fallido')}>❌ Fallido (no se hizo)</button>
-              <button className="boton secundario" onClick={() => setFinalizando(null)}>Volver</button>
             </div>
           )}
           {paso === 'pago' && (
@@ -291,7 +290,6 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago, childr
               <button className="boton peligro" disabled={ocupado} onClick={async () => {
                 const err = await finalizar(actual.id, 'fallido', { motivo }); if (err) setError(err)
               }}>Marcar como fallido</button>
-              <button className="boton secundario" onClick={() => setFinalizando('elegir')}>Volver</button>
             </div>
           )}
         </section>

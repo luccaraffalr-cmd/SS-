@@ -2,6 +2,7 @@ import {
   FORMAS_PAGO, dinero, esRechazado, nombreEstado, fechaCorta, hora, problemaDelViaje, recorridoDebajo, tituloViaje, totalCobrado,
 } from './viajes.js'
 import { haceCuanto } from './estados.js'
+import { BotonWhatsApp, sePuedeCompartir } from './CompartirViaje.jsx'
 
 // Datos que necesita la tarjeta (se agregan al select de viajes).
 export const CONSULTA_VIAJES = '*, chofer:perfiles!viajes_chofer_id_fkey(nombre, telefono),'
@@ -36,10 +37,12 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
     : nombreEstado(v) // el mismo nombre que en el detalle y en el filtro (auditoría del 17/11/2026)
   const rechazado = esRechazado(v)
   const conTick = !!onTickear && paraAprobar(v)
+  const conWhatsApp = sePuedeCompartir(v) // botoncito para mandar el link (10/12/2026)
 
   const tarjeta = (
     <button className={'tarjeta-viaje' + (urgente || rechazado ? ' urgente' : fijo ? ' fijo' : '')
-      + (v.estado === 'pago_pendiente' ? ' pago-pendiente' : '') + (elegido ? ' elegido' : '')}
+      + (v.estado === 'pago_pendiente' ? ' pago-pendiente' : '') + (elegido ? ' elegido' : '')
+      + (conWhatsApp ? ' con-whatsapp' : '')}
       onClick={onAbrir}>
       <div className="viaje-arriba">
         <span className="viaje-titulo">
@@ -78,6 +81,15 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
       )}
     </button>
   )
+  // El botón de WhatsApp va afuera del botón de la tarjeta (tocarlo no abre el viaje).
+  if (conWhatsApp) {
+    return (
+      <div className="tarjeta-con-tick">
+        {tarjeta}
+        <BotonWhatsApp viaje={v} />
+      </div>
+    )
+  }
   if (!conTick) return tarjeta
 
   // El tick va afuera del botón de la tarjeta (tocarlo no abre el viaje).

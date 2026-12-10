@@ -170,7 +170,6 @@ function FichaCliente({ cliente, clientes, onListo, onNuevoViaje }) {
         </label>
         {error && !otro && !confirmandoBorrar && <p className="aviso error">{error}</p>}
         <button className="boton" disabled={enviando}>{enviando ? 'Guardando…' : esNuevo ? 'Guardar cliente' : 'Guardar cambios'}</button>
-        <button type="button" className="boton secundario" onClick={onListo}>Volver</button>
       </form>
 
       {!esNuevo && (
@@ -224,7 +223,6 @@ function FichaCliente({ cliente, clientes, onListo, onNuevoViaje }) {
                     ))}
                   </ul>
                 )}
-                <button type="button" className="boton secundario" onClick={() => setJuntando(false)}>Volver</button>
               </>
             ) : (
               <>

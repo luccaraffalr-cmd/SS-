@@ -167,7 +167,6 @@ export default function FormPago({
           {enviando ? 'Guardando…' : textoBoton}
         </button>
       )}
-      {onCancelar && <button type="button" className="boton secundario" onClick={onCancelar}>Volver</button>}
     </div>
   )
 }

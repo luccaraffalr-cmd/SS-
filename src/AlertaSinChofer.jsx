@@ -112,6 +112,7 @@ function PanelAsignar({ viajes, cuando, onVer }) {
           )}
           <div className="asignar-rapido">
             <ElegirChofer valor={elegidos[v.id] ?? ''} choferes={choferes} excluidos={v.choferes_excluidos ?? []}
+              inmediato={v.tipo !== 'programado'}
               textoVacio={v.problema === 'sin_chofer' ? 'Elegir chofer…' : 'Pasárselo a otro chofer…'}
               onCambiar={(c) => setElegidos({ ...elegidos, [v.id]: c })} />
             <button className="boton" onClick={() => asignar(v.id)}>Asignar</button>

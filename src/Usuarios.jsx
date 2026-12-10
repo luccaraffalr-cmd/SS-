@@ -167,7 +167,6 @@ function EditarUsuario({ perfil, esYo, onListo }) {
         )}
         {error && <p className="aviso error">{error}</p>}
         <button className="boton" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar'}</button>
-        <button type="button" className="boton secundario" onClick={onListo}>Volver</button>
       </form>
 
       {perfil.maneja && <DatosChofer choferId={perfil.id} />}

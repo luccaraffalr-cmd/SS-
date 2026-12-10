@@ -85,7 +85,6 @@ function FormCuenta({ cuenta, onListo }) {
         )}
         {error && <p className="aviso error">{error}</p>}
         <button className="boton" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar'}</button>
-        <button type="button" className="boton secundario" onClick={onListo}>Volver</button>
       </form>
     </main>
   )

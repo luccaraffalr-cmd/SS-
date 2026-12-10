@@ -24,9 +24,9 @@ export default function Gestion({ perfil }) {
   // Mapa va siempre al final de todo (pedido del 21/10/2026; para todos desde el 5/12/2026). Clientes, al lado de Viajes
   // (2/11/2026). "Manejar", justo antes de Mapa (5/12/2026).
   const pestanas = esAdmin
-    ? [['viajes', 'Viajes'], ['clientes', 'Clientes'], ['choferes', 'Choferes'], ['cuentas', 'Cuentas'],
+    ? [['viajes', 'Viajes'], ['choferes', 'Choferes'], ['clientes', 'Clientes'], ['cuentas', 'Cuentas'],
         ['usuarios', 'Usuarios'], ['cuenta', 'Mi cuenta'], ['mapa', 'Mapa']]
-    : [['viajes', 'Viajes'], ['clientes', 'Clientes'], ['choferes', 'Choferes'], ['cuenta', 'Mi cuenta'], ['mapa', 'Mapa']]
+    : [['viajes', 'Viajes'], ['choferes', 'Choferes'], ['clientes', 'Clientes'], ['cuenta', 'Mi cuenta'], ['mapa', 'Mapa']]
 
   if (perfil.maneja) pestanas.splice(pestanas.length - 1, 0, ['manejar', '🚗 Manejar'])
   // La pestaña abierta siempre a la vista (la barra se desliza de costado y "Manejar" quedó al final).

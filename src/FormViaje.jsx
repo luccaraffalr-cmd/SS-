@@ -141,7 +141,6 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
   const [preguntandoSalir, setPreguntandoSalir] = useState(false)
   const huboCambios = fotoDelForm !== fotoInicial
   const volver = onVolver ?? onListo
-  const pedirVolver = () => (huboCambios ? setPreguntandoSalir(true) : volver())
   const choferes = useChoferesParaAsignar()
   const cambiar = (campo) => (e) => setDatos({ ...datos, [campo]: e.target.value })
   const sePuedeAnular = !esNuevo && ['sin_chofer', 'ofrecido', 'asignado'].includes(viaje.estado)
@@ -502,7 +501,8 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
         {esNuevo && (
           <label>
             Chofer (opcional)
-            <ElegirChofer valor={choferElegido} onCambiar={setChoferElegido} choferes={choferes} excluidos={excluidos} />
+            <ElegirChofer valor={choferElegido} onCambiar={setChoferElegido} choferes={choferes} excluidos={excluidos}
+              inmediato={datos.tipo === 'inmediato'} />
             <small className="ayuda">
               Solo si el cliente pidió un chofer en particular. Si no, se asigna solo.
               {esProgramado && repetir !== 'no' && ' Como se repite, cada viaje se le ofrece a este chofer 7 días antes y lo tiene que aceptar.'}
@@ -526,7 +526,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
             <label>
               {conChofer ? 'Pasárselo a otro chofer' : 'Chofer'}
               <ElegirChofer valor={choferElegido} onCambiar={setChoferElegido} excluidos={excluidos}
-                choferes={conChofer ? choferes.filter((c) => c.id !== viaje.chofer_id) : choferes}
+                inmediato={datos.tipo === 'inmediato'} choferes={conChofer ? choferes.filter((c) => c.id !== viaje.chofer_id) : choferes}
                 textoVacio={conChofer ? 'Elegí el chofer…' : 'Sin chofer (que lo tome la cola)'} />
             </label>
             <button type="button" className="boton"
@@ -594,7 +594,6 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
                 {esProgramado ? 'Cambiaste la fecha' : 'Lo pasaste a inmediato'}: eso se puede hacer solo para este viaje.
               </small>
             )}
-            <button type="button" className="boton secundario" onClick={() => setPreguntaSerie(null)}>Volver</button>
           </div>
         ) : (
           <>
@@ -602,7 +601,6 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
               {enviando ? 'Guardando…' : !esNuevo ? 'Guardar cambios'
                 : esProgramado && repetir !== 'no' ? 'Cargar viajes' : 'Cargar viaje'}
             </button>
-            <button type="button" className="boton secundario" onClick={pedirVolver}>Volver</button>
           </>
         )}
       </form>

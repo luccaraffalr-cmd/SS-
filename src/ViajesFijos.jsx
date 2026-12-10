@@ -7,6 +7,7 @@ import { CampoConAdjuntos } from './Adjuntos.jsx'
 import ElegirExcluidos from './ElegirExcluidos.jsx'
 import ElegirCliente from './ElegirCliente.jsx'
 import { deFechaLocal, fechaCorta, fechaLocal, recorridoDebajo, tituloViaje } from './viajes.js'
+import { ordenarParaElegir } from './ElegirChofer.jsx'
 
 // Orden de la semana para mostrar (lunes primero). Valores: 0 = domingo … 6 = sábado.
 export const SEMANA = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']]
@@ -64,8 +65,8 @@ export default function ViajesFijos({ onVolver }) {
   }
   useEffect(() => {
     cargar()
-    supabase.from('perfiles').select('id, nombre').eq('maneja', true).eq('activo', true).order('nombre')
-      .then(({ data }) => setChoferes(data ?? []))
+    supabase.from('perfiles').select('id, nombre').eq('maneja', true).eq('activo', true)
+      .then(({ data }) => setChoferes(ordenarParaElegir(data ?? []))) // de la A a la Z, Claudia y Lucca al final
   }, [])
 
   const volver = () => { setEditando(null); cargar() }
@@ -242,7 +243,6 @@ function FormViajeFijo({ fijo, choferes, onListo }) {
         )}
         {error && <p className="aviso error">{error}</p>}
         <button className="boton" disabled={enviando}>{enviando ? 'Guardando…' : esNuevo ? 'Cargar viaje fijo' : 'Guardar cambios'}</button>
-        <button type="button" className="boton secundario" onClick={onListo}>Volver</button>
       </form>
 
       {!esNuevo && (

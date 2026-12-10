@@ -116,7 +116,6 @@ export default function AgregarCompartido({ compartido, perfil, onListo }) {
         <p className="aviso error">
           {compartido.error ? `No se pudo leer lo que compartiste: ${compartido.error}` : 'Solo gestión puede agregar cosas a los viajes.'}
         </p>
-        <button className="boton" onClick={onListo}>Volver</button>
       </main>
     )
   }

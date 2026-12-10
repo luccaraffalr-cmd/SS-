@@ -43,7 +43,7 @@ export default function Seguimiento({ codigo }) {
   const [copiado, setCopiado] = useState(false)
 
   useEffect(() => {
-    document.title = 'Tu remis'
+    document.title = 'Tu remis · Senda Segura'
     mapa.current = crearMapa(elementoMapa.current)
     mapa.current.on('dragstart', () => { seguir.current = false })
     return () => { mapa.current.remove(); mapa.current = null; marcador.current = null }
@@ -91,6 +91,11 @@ export default function Seguimiento({ codigo }) {
 
   return (
     <div className="seguimiento">
+      {/* Arriba, el nombre y el logo de la remisería (pedido del 10/12/2026) */}
+      <header className="seguimiento-marca">
+        <img src="/logo-senda-segura.png" alt="" />
+        <strong>Senda Segura</strong>
+      </header>
       <div ref={elementoMapa} className="seguimiento-mapa" />
       <div className="seguimiento-barra">
         {(datos?.estado === 'activo' || (['esperando', 'terminado'].includes(datos?.estado) && datos.chofer)) && (
