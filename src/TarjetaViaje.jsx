@@ -39,8 +39,14 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
   const conTick = !!onTickear && paraAprobar(v)
   const conWhatsApp = sePuedeCompartir(v) // botoncito para mandar el link (10/12/2026)
 
+  // Con el botón de WhatsApp (10/12/2026), la tarjeta es un div que se toca como botón: así el botón va adentro, a la
+  // derecha, entre la etiqueta y el chofer, sin correr lo demás.
+  const Caja = conWhatsApp ? 'div' : 'button'
+  const comoBoton = conWhatsApp
+    ? { role: 'button', tabIndex: 0, onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAbrir() } } }
+    : {}
   const tarjeta = (
-    <button className={'tarjeta-viaje' + (urgente || rechazado ? ' urgente' : fijo ? ' fijo' : '')
+    <Caja {...comoBoton} className={'tarjeta-viaje' + (urgente || rechazado ? ' urgente' : fijo ? ' fijo' : '')
       + (v.estado === 'pago_pendiente' ? ' pago-pendiente' : '') + (elegido ? ' elegido' : '')
       + (conWhatsApp ? ' con-whatsapp' : '')}
       onClick={onAbrir}>
@@ -53,7 +59,12 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
           ? <span className="lugar-tick" />
           : <span className={'etiqueta viaje ' + v.estado + (v.aprobado_en ? ' aprobado' : '') + (rechazado ? ' rechazado' : '')}>{etiqueta}</span>}
       </div>
-      {recorridoDebajo(v) && <div className="viaje-ruta">{recorridoDebajo(v)}</div>}
+      {conWhatsApp ? (
+        <div className="viaje-medio">
+          <div className="viaje-ruta">{recorridoDebajo(v)}</div>
+          <BotonWhatsApp viaje={v} />
+        </div>
+      ) : recorridoDebajo(v) && <div className="viaje-ruta">{recorridoDebajo(v)}</div>}
       <div className="viaje-abajo">
         <span>
           <strong className="viaje-hora-chica">
@@ -79,17 +90,8 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
           </span>
         </div>
       )}
-    </button>
+    </Caja>
   )
-  // El botón de WhatsApp va afuera del botón de la tarjeta (tocarlo no abre el viaje).
-  if (conWhatsApp) {
-    return (
-      <div className="tarjeta-con-tick">
-        {tarjeta}
-        <BotonWhatsApp viaje={v} />
-      </div>
-    )
-  }
   if (!conTick) return tarjeta
 
   // El tick va afuera del botón de la tarjeta (tocarlo no abre el viaje).

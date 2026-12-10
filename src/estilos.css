@@ -638,23 +638,21 @@ textarea {
   cursor: pointer;
 }
 .tick-aprobar.elegido { border-color: #15803d; background: #15803d; color: #fff; }
-/* Botoncito de WhatsApp para mandar el link del pasajero (10/12/2026): a la derecha, centrado en la tarjeta. */
-.tarjeta-viaje.con-whatsapp { padding-right: 66px; }
+/* Botoncito de WhatsApp para mandar el link del pasajero (10/12/2026): a la derecha, entre la etiqueta y el chofer. */
+.tarjeta-viaje.con-whatsapp { cursor: pointer; }
+.viaje-medio { display: flex; align-items: center; gap: 10px; }
+.viaje-medio .viaje-ruta { flex: 1; min-width: 0; }
 .whatsapp-tarjeta {
-  position: absolute;
-  top: 50%;
-  right: 12px;
-  transform: translateY(-50%);
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border: none;
+  border: 2px solid #128c7e;
   border-radius: 50%;
   background: #25d366;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   cursor: pointer;
 }
 .whatsapp-tarjeta:disabled { opacity: 0.6; }
