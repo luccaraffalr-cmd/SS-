@@ -71,12 +71,19 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago, childr
   useAtras(confirmandoRechazo !== null, () => setConfirmandoRechazo(null))
 
   const cargar = useCallback(async () => {
-    const { data, error } = await supabase.from('viajes').select('*')
-      .eq('chofer_id', perfil.id).in('estado', ['ofrecido', 'asignado', 'pago_pendiente'])
-      .order('asignado_en')
+    // Las ofertas de la cola sin aceptar no se leen de la tabla (10/12/2026, SQL 060/061): llegan aparte, solo con el
+    // horario. Si la base todavía no tiene esa función, se sigue como antes.
+    const [{ data, error }, cola] = await Promise.all([
+      supabase.from('viajes').select('*')
+        .eq('chofer_id', perfil.id).in('estado', ['ofrecido', 'asignado', 'pago_pendiente'])
+        .order('asignado_en'),
+      supabase.rpc('mis_ofertas_de_la_cola'),
+    ])
     // Sin señal se queda lo que ya estaba a la vista (auditoría del 17/11/2026: antes se borraba el viaje en curso, y con
     // él el pago que estaba escribiendo).
-    if (!error) setViajes(data)
+    if (error) return
+    const ids = new Set(data.map((v) => v.id))
+    setViajes([...data, ...(cola.data ?? []).filter((v) => !ids.has(v.id))])
   }, [perfil.id])
 
   useEffect(() => {
@@ -165,19 +172,14 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago, childr
           <section key={v.id} className="tarjeta separada oferta">
             <h2>{automatica ? '🔔 Viaje para vos' : '📌 Gestión te asignó un viaje'}</h2>
             {automatica && v.oferta_vence && <TiempoParaContestar vence={v.oferta_vence} ahora={ahora} />}
-            {/* Que no elijan los viajes por a dónde van (pedidos del dueño): en los inmediatos no se ve nada de la dirección
-                ni las observaciones hasta aceptar (26/10/2026); en los programados de la cola, el destino (24/10/2026). Los
-                programados que asigna gestión, con todo (2/11/2026). */}
-            {v.tipo === 'inmediato' ? (
+            {/* Que no elijan los viajes por a dónde van (pedido del 10/12/2026): en las ofertas de la cola (inmediatas o
+                programadas) solo se ve el horario hasta aceptar; la base tampoco le da el resto (SQL 060/061). Los viajes que
+                asigna gestión, con todo. */}
+            {automatica ? (
               <div className="buscar-en">
                 <small>📍 Buscar en</small>
                 <strong className="viaje-titulo">🔒 Lo ves cuando lo aceptes</strong>
               </div>
-            ) : automatica ? (
-              <>
-                <BloqueOrigen viaje={v} />
-                <div className="llevar-a">Llevar a: <strong>🔒 lo ves cuando lo aceptes</strong></div>
-              </>
             ) : (
               <>
                 <BloqueOrigen viaje={v} />
@@ -192,7 +194,7 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago, childr
                 Si no, pasa a otro chofer.
               </p>
             )}
-            {v.tipo !== 'inmediato' && (v.observaciones || tieneAdjuntos(v, 'observaciones')) && (
+            {!automatica && (v.observaciones || tieneAdjuntos(v, 'observaciones')) && (
               <div className="dato">
                 <small>Observaciones</small>{v.observaciones && <span className="texto-dato">{v.observaciones}</span>}
                 <VerAdjuntos campo="observaciones" adjuntos={v.adjuntos} />

@@ -122,6 +122,10 @@ otra cosa.
 Confirmado por el usuario: **esta planilla lleva todo de ahora en más** (también los pagos a mano: "Efectivo" de cada hoja y "Pagos"
 de "Cuenta Corriente"). Los viajes 1840 y 1871, hechos con p2, eran del usuario: pasan a su nombre con el SQL 058.
 
+**Para poner en 0 el saldo de un chofer** (así se hizo con uno el 2/12): en su hoja, en la fila del día desde el que arranca, escribir
+0 en "Saldo del dia Anterior" (con una nota). Lo de antes queda a la vista pero no suma más, y la facturación no cambia.
+El 2% que la hoja de un chofer tomaba de otro se sacó (columna y fórmula): el usuario confirmó que no lo cobra.
+
 ~~Para pasar a la planilla de verdad~~ (ya no va, 6/11):
 1. ~~Borrarle "Alejandro" del "Nombre en la planilla" a `p2`~~ (hecho el 19/10). No usar choferes de prueba después del cambio.
 2. Que el usuario comparta la planilla de verdad con `firebase-adminsdk-fbsvc@senda-segura.iam.gserviceaccount.com` (editor).

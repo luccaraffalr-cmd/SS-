@@ -86,7 +86,7 @@ export default function Chofer({ perfil, enGestion = false }) {
     setError('')
     setOcupado(true)
     const { data, error } = await supabase.from('viajes')
-      .select('id, estado, tipo, origen, hora_presentacion, hora_asignacion')
+      .select('id, estado, tipo, origen, asignado_por, hora_presentacion, hora_asignacion')
       .eq('chofer_id', perfil.id).in('estado', ['ofrecido', 'asignado']).is('iniciado_en', null)
       .order('hora_asignacion')
     setOcupado(false)
@@ -160,7 +160,8 @@ export default function Chofer({ perfil, enGestion = false }) {
           <ul className="lista-pendientes">
             {pendientes.map((v) => (
               <li key={v.id}>
-                <strong>{v.origen}</strong> · {cuando(v)}
+                {/* Oferta de la cola sin aceptar: sin el origen (10/12/2026; desde el SQL 061 la base ni la devuelve). */}
+                <strong>{v.estado === 'ofrecido' && !v.asignado_por ? '🔒 Viaje de la cola' : v.origen}</strong> · {cuando(v)}
                 {v.estado === 'ofrecido' && <small> (todavía no lo aceptaste)</small>}
               </li>
             ))}

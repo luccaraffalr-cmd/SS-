@@ -137,6 +137,10 @@
   desde el 19/10, revisada viaje por viaje** (057; los choferes van con su nombre de la app; ver `etapa-3-gestion.md`) y
   **gestión que también maneja** (058: `perfiles.maneja`, pestaña "🚗 Manejar"; en la base se mira `maneja`/`soy_chofer()`, no el
   rol). Por definir con el usuario: una solapa de historial para el chofer (qué muestra y cuántos días).
+- **Publicado el 10/12/2026** (SQL 059 y 060 aplicados, `notificar` subida): barra de arriba en un renglón (Manejar antes
+  de Mapa, que va último), programado con hora pasada no se guarda (059) y **las ofertas de la cola solo muestran el
+  horario hasta aceptar** (060, `mis_ofertas_de_la_cola`; lo que asigna gestión, todo). **Falta pegar el 061** (cierra la
+  lectura en la base) al día siguiente de publicar, cuando los celulares ya se actualizaron.
 - La consulta de solo lectura a la base anda sin que el usuario pegue nada:
   `npx.cmd supabase db query --linked --project-ref yomjqdbaatydpvazkvvg "select …"` (para verificar SQL aplicados).
 - **26/10: app Android "Senda Segura" 1.2 (código 3) armada y subida** (`config_app` en versión 3, archivo en Storage

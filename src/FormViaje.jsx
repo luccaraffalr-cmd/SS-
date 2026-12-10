@@ -233,6 +233,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
   }
 
   const esProgramado = datos.tipo === 'programado'
+  const HORA_PASADA = 'Esa hora ya pasó. Si es para ahora, cargalo como inmediato.'
   const minutos = Number(datos.anticipacion)
   const presentacion = esProgramado && datos.fecha && datos.hora ? unirFechaHora(datos.fecha, datos.hora) : null
   const asignacion = presentacion && Number.isFinite(minutos) ? new Date(presentacion - minutos * 60000) : null
@@ -252,10 +253,10 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
     if (esProgramado) {
       if (!presentacion) return setError('Falta la fecha u hora de presentación.')
       // Una hora que ya pasó (auditoría del 17/11/2026: se podía cargar un programado para ayer). Si se edita un viaje
-      // viejo sin tocarle la hora, se deja guardar.
+      // viejo sin tocarle la fecha ni la hora, se deja guardar. La base frena lo mismo (SQL 059).
       const cambioLaHora = esNuevo || new Date(viaje.hora_presentacion ?? 0).getTime() !== presentacion.getTime()
       if (cambioLaHora && presentacion <= new Date()) {
-        return setError('Esa fecha y hora ya pasaron. Si el viaje es para ahora, elegí "Inmediato".')
+        return setError(HORA_PASADA)
       }
       if (!Number.isInteger(minutos) || minutos < 0 || minutos > 24 * 60) {
         return setError('La anticipación tiene que ser un número de minutos (0 o más).')
@@ -300,7 +301,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
       error = (await supabase.from('viajes').update(fila).eq('id', viaje.id)).error
     }
     setEnviando(false)
-    if (error) setError('No se pudo guardar: ' + error.message)
+    if (error) setError(error.message === HORA_PASADA ? HORA_PASADA : 'No se pudo guardar: ' + error.message) // la base también lo frena
     else onListo()
   }
 
@@ -331,7 +332,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
       if (fechasSueltas.length === 0) return setError('Tocá en el calendario los días del viaje.')
       if (fechasSueltas[0] < hoy) return setError('Elegiste un día que ya pasó.')
       if (fechasSueltas.includes(hoy) && unirFechaHora(hoy, datos.hora) <= new Date()) {
-        return setError('Para hoy, esa hora ya pasó. Sacá el día de hoy o cambiá la hora.')
+        return setError(HORA_PASADA)
       }
       fila = { ...base, dias: [], fechas: fechasSueltas, desde: fechasSueltas[0] }
     } else {
@@ -364,7 +365,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
       }))
     }
     setEnviando(false)
-    if (error) setError('No se pudo guardar: ' + error.message)
+    if (error) setError(error.message === HORA_PASADA ? HORA_PASADA : 'No se pudo guardar: ' + error.message)
     else onListo()
   }
   // Cambiar la fecha o pasarlo a inmediato es solo para este viaje.

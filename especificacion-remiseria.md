@@ -453,6 +453,19 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
     teléfono de **su** viaje, como antes.
   - Más adelante (pasos 2 y 3): que el link le llegue solo por WhatsApp (con la conexión oficial de WhatsApp) y recibir
     mensajes.
+- **(2026-12-10) Qué ve el chofer antes de aceptar** (reemplaza lo del 24/10, 26/10 y 2/11 sobre destino y dirección ocultos):
+  - Viaje que le asigna **gestión a mano** (inmediato o programado; también el chofer fijo de un viaje fijo): ve **todo**
+    (origen, destino, observaciones, links, ubicaciones y adjuntos).
+  - **Oferta de la cola automática** (inmediata o programada): **solo el horario** (y que es programado, si lo es) hasta
+    aceptarla. Ni origen, ni destino, ni observaciones, ni adjuntos. La base tampoco se los da (SQL 060 y 061).
+  - **Viaje sin chofer que puede tomar cualquiera:** como antes, origen y destino.
+  - Los avisos del celular siguen la misma regla ("Viaje para vos", "Cambió tu viaje", "Se anuló tu viaje" y
+    "Se te pasó el viaje"). Después de aceptar, todo como siempre.
+- **(2026-12-10) Programado con hora pasada: no se guarda.** Un viaje programado no se puede crear ni cambiar a una fecha u
+  hora que ya pasó (hora argentina); aparece "Esa hora ya pasó. Si es para ahora, cargalo como inmediato." Si se edita un
+  programado cuya hora ya pasó sin tocarle la fecha ni la hora (observaciones, chofer, destino…), se guarda normal. Los
+  inmediatos no cambian. Lo frenan la app y la base (SQL 059); los viajes fijos que se cargan solos y las demás funciones de
+  la base no se tocan.
 - **(2026-12-02) Gestión también puede manejar:** el usuario (admin) sale a veces a tapar un agujero, y lo hace con su mismo usuario. En
   Usuarios, a alguien de gestión se le marca **"También maneja"** y le aparece la pestaña **"🚗 Manejar"** (la pantalla del chofer).
   De entrada queda **Oculto**: no entra en la cola; se asigna viajes o toma los que quedan sin chofer (se cambia en su ficha). En

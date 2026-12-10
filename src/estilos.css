@@ -105,7 +105,7 @@ h2 { font-size: 1.2rem; margin: 0; }
 .foto-auto img { width: 100%; height: 100%; object-fit: cover; }
 .boton-archivo { display: block; text-align: center; cursor: pointer; }
 
-/* Pestañas de arriba del panel */
+/* Pestañas de arriba del panel: siempre en un renglón, se deslizan de costado (pedido del 3/12/2026: en dos renglones, no) */
 .pestanas {
   position: sticky;
   top: 0;
@@ -126,12 +126,6 @@ h2 { font-size: 1.2rem; margin: 0; }
   white-space: nowrap;
 }
 .pestanas button.activa { background: #fff; color: #111827; font-weight: 600; }
-/* En el celular las pestañas bajan a un segundo renglón (auditoría del 17/11/2026: deslizaban de costado y no se veía
-   que había más). */
-@media (max-width: 600px) {
-  .pestanas { flex-wrap: wrap; overflow-x: visible; padding: 6px 10px; }
-  .pestanas button { padding: 8px 10px; }
-}
 
 /* Listas */
 .lista { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; gap: 8px; }

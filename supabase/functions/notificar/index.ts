@@ -65,12 +65,10 @@ Deno.serve(async (req) => {
     : 'Inmediato'
   let enviadas = await enviarATodos(admin, oferta.chofer_id, {
     titulo: oferta.tipo === 'automatica' ? '🔔 Viaje para vos' : '📌 Gestión te asignó un viaje',
-    // Primero dónde buscar al pasajero (22/10/2026: los choferes se confundían con el destino). El destino no va: lo ve
-    // recién al aceptar (24/10/2026, para que no elijan los viajes por a dónde van); en los inmediatos, tampoco el origen
-    // (26/10/2026). Los programados que asigna gestión, con el destino (2/11/2026).
-    cuerpo: v.tipo !== 'programado' ? `${cuando}\nAceptalo en la app para ver a dónde ir.`
-      : oferta.tipo !== 'automatica' && v.destino ? `${cuando}\nBuscar en: ${v.origen}\nLlevar a: ${v.destino}`
-      : `${cuando}\nBuscar en: ${v.origen}`,
+    // Ofertas de la cola: solo el horario hasta aceptar, para que no elijan los viajes por a dónde van (10/12/2026).
+    // Los que asigna gestión, con todo: primero dónde buscar al pasajero (22/10/2026: se confundían con el destino).
+    cuerpo: oferta.tipo === 'automatica' ? `${cuando}\nAceptalo en la app para ver a dónde ir.`
+      : `${cuando}\nBuscar en: ${v.origen}` + (v.destino ? `\nLlevar a: ${v.destino}` : ''),
     etiqueta: `viaje-${v.id}`,
     fuerte: true,
   })

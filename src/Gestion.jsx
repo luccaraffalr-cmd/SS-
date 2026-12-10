@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import { supabase } from './supabase.js'
 import BotonSalir from './BotonSalir.jsx'
 import ActivarNotificaciones from './ActivarNotificaciones.jsx'
@@ -21,13 +21,19 @@ export default function Gestion({ perfil }) {
   const esAdmin = perfil.rol === 'admin'
   const [seccion, setSeccion] = useState('viajes')
 
-  // Para el admin, Mapa va al final de todo (pedido del 21/10/2026). Clientes, al lado de Viajes (2/11/2026).
+  // Mapa va siempre al final de todo (pedido del 21/10/2026; para todos desde el 5/12/2026). Clientes, al lado de Viajes
+  // (2/11/2026). "Manejar", justo antes de Mapa (5/12/2026).
   const pestanas = esAdmin
     ? [['viajes', 'Viajes'], ['clientes', 'Clientes'], ['choferes', 'Choferes'], ['cuentas', 'Cuentas'],
         ['usuarios', 'Usuarios'], ['cuenta', 'Mi cuenta'], ['mapa', 'Mapa']]
-    : [['viajes', 'Viajes'], ['clientes', 'Clientes'], ['choferes', 'Choferes'], ['mapa', 'Mapa'], ['cuenta', 'Mi cuenta']]
+    : [['viajes', 'Viajes'], ['clientes', 'Clientes'], ['choferes', 'Choferes'], ['cuenta', 'Mi cuenta'], ['mapa', 'Mapa']]
 
-  if (perfil.maneja) pestanas.splice(1, 0, ['manejar', '🚗 Manejar'])
+  if (perfil.maneja) pestanas.splice(pestanas.length - 1, 0, ['manejar', '🚗 Manejar'])
+  // La pestaña abierta siempre a la vista (la barra se desliza de costado y "Manejar" quedó al final).
+  const barra = useRef(null)
+  useEffect(() => {
+    barra.current?.querySelector('.activa')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [seccion])
   const comoChofer = useMemo(() => ({ ...perfil, rol: 'chofer' }), [perfil])
   // Si está trabajando (abrió la app en medio de un viaje, por ejemplo), arranca en "Manejar".
   useEffect(() => {
@@ -46,7 +52,7 @@ export default function Gestion({ perfil }) {
 
   return (
     <>
-      <nav className="pestanas">
+      <nav className="pestanas" ref={barra}>
         {pestanas.map(([id, texto]) => (
           <button key={id} className={seccion === id ? 'activa' : ''} onClick={() => setSeccion(id)}>{texto}</button>
         ))}
