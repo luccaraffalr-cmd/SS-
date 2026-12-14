@@ -706,6 +706,11 @@ textarea {
 /* Hasta qué hora puede salir el chofer a hacer el viaje (auditoría del 17/11/2026: era letra chica gris). */
 .regla-salida { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: #fef3c7; color: #78350f; font-size: 0.95rem; }
 .viaje-ruta { font-size: 1.05rem; overflow-wrap: anywhere; }
+/* Compartir desde WhatsApp (14/12/2026): el viaje a medio cargar, arriba y marcado; y el buscador de viajes. */
+.opcion-viaje.viaje-abierto { border: 2px solid #16a34a; background: #f0fdf4; }
+.buscador-viajes { width: 100%; }
+/* Número del viaje arriba del formulario, más chico (14/12/2026). */
+.numero-viaje { font-size: 0.6em; font-weight: 600; color: #6b7280; }
 .viaje-abajo, .viaje-cliente { font-size: 0.9rem; color: #6b7280; }
 .tarjeta-viaje.urgente .viaje-abajo span:last-child { color: #dc2626; font-weight: 700; }
 
@@ -967,3 +972,33 @@ body.sin-senal .pestanas { top: 40px; }
 .viaje-guardado .dos-columnas .boton { margin-top: 0; }
 .form-guardado { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb; }
 .viaje-guardado .form-guardado { background: transparent; }
+
+/* Historial y cuentas del chofer (MisCuentas.jsx, 14/12/2026) */
+.saldo-grande {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 14px; border-radius: 12px; background: #f3f4f6; text-align: center; font-weight: 600;
+}
+.saldo-grande strong { font-size: 1.8rem; }
+.saldo-grande.debe { background: #fef3c7; color: #92400e; }
+.saldo-grande.a-favor { background: #dcfce7; color: #166534; }
+.mes-cuentas { display: flex; flex-direction: column; gap: 6px; }
+.mes-cuentas h3 { margin: 6px 0 0; }
+.dia-cuentas { border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; }
+.dia-cuentas > summary {
+  display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none;
+}
+.dia-cuentas > summary::-webkit-details-marker { display: none; }
+.dia-cuentas[open] > summary { border-bottom: 1px solid #e5e7eb; }
+.filas-cuentas { margin: 0; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+.filas-cuentas > div { display: flex; justify-content: space-between; gap: 10px; }
+.filas-cuentas dt { color: #4b5563; }
+.filas-cuentas dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.filas-cuentas > div:last-child { border-top: 1px solid #e5e7eb; padding-top: 4px; }
+.ajuste-cuentas {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  margin: 0 12px 8px; padding: 8px 10px; border-radius: 8px; background: #eef2ff; font-size: 0.95rem;
+}
+.viajes-cuentas { list-style: none; margin: 0; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 8px; }
+.viajes-cuentas li { border-top: 1px dashed #e5e7eb; padding-top: 8px; }
+.nuevo-ajuste { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 10px; background: #f9fafb; }
+.mis-cuentas.fija { display: flex; flex-direction: column; gap: 16px; }

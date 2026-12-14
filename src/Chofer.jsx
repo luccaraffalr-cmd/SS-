@@ -6,6 +6,7 @@ import { cuando } from './viajes.js'
 import MisViajes from './MisViajes.jsx'
 import ViajesSinCargar from './ViajesSinCargar.jsx'
 import MisAvisos from './MisAvisos.jsx'
+import MisCuentas from './MisCuentas.jsx'
 import AvisosNuevos from './AvisosNuevos.jsx'
 import OfertasEnCurso from './OfertasEnCurso.jsx'
 import ActivarNotificaciones from './ActivarNotificaciones.jsx'
@@ -13,6 +14,7 @@ import ProximosViajes, { AlertaSinChoferChofer } from './ViajesEsperando.jsx'
 import UbicacionApp from './UbicacionApp.jsx'
 import { esAppAndroid } from './ubicacionApp.js'
 import BotonSalir from './BotonSalir.jsx'
+import { alTocarAviso, avisoAtendido } from './avisoTocado.js'
 
 const AYUDA_ESTADO = {
   fuera_de_servicio: 'No estás trabajando.',
@@ -23,13 +25,22 @@ const AYUDA_ESTADO = {
 
 // App del chofer: su estado, la cola y quién está libre o en viaje.
 // enGestion: la pestaña "Manejar" de alguien de gestión (el cierre de sesión y los avisos están en las otras pestañas).
+// Barra de arriba como la de gestión (14/12/2026): "Inicio" y "Historial" (sus viajes cobrados y sus cuentas, MisCuentas).
+// En "Manejar" no hay barra: el historial va como desplegable abajo de todo.
 export default function Chofer({ perfil, enGestion = false }) {
+  const [seccion, setSeccion] = useState('inicio')
   const [chofer, setChofer] = useState(null)
   const [companeros, setCompaneros] = useState([])
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [pendientes, setPendientes] = useState(null) // viajes sin hacer, al querer terminar el día
   const [sinPago, setSinPago] = useState([]) // viajes hechos sin cargar el pago (los trae MisViajes)
+
+  // Al tocar un aviso del celular (un viaje), a "Inicio".
+  useEffect(() => {
+    if (enGestion) return
+    return alTocarAviso(() => { avisoAtendido(); setSeccion('inicio') })
+  }, [enGestion])
 
   const cargarTablero = useCallback(async () => {
     const { data, error } = await supabase.from('choferes')
@@ -122,6 +133,23 @@ export default function Chofer({ perfil, enGestion = false }) {
   return (
     <MisViajes perfil={perfil} dosViajes={!!chofer.dos_viajes} onSinPago={setSinPago}>
       {({ arriba }) => (
+    <>
+    {!enGestion && (
+      <nav className="pestanas">
+        {[['inicio', 'Inicio'], ['historial', '📒 Historial']].map(([id, texto]) => (
+          <button key={id} className={seccion === id ? 'activa' : ''} onClick={() => setSeccion(id)}>{texto}</button>
+        ))}
+      </nav>
+    )}
+    {/* Las ofertas y avisos van arriba de todo también en "Historial", para no perderse un viaje. */}
+    {seccion === 'historial' ? (
+    <main className="pantalla">
+      <AlertaSinChoferChofer chofer={chofer} />
+      <AvisosNuevos perfil={perfil} />
+      {arriba}
+      <MisCuentas fijo />
+    </main>
+    ) : (
     <main className="pantalla">
       <AlertaSinChoferChofer chofer={chofer} />
       <AvisosNuevos perfil={perfil} />
@@ -203,11 +231,14 @@ export default function Chofer({ perfil, enGestion = false }) {
         </p>
       </div>
 
+      {enGestion && <MisCuentas />}
       <MisAvisos perfil={perfil} desplegable />
       <ViajesSinCargar viajes={sinPago} />
 
       {!enGestion && <BotonSalir />}
     </main>
+    )}
+    </>
       )}
     </MisViajes>
   )

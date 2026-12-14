@@ -126,6 +126,11 @@ de "Cuenta Corriente"). Los viajes 1840 y 1871, hechos con p2, eran del usuario:
 0 en "Saldo del dia Anterior" (con una nota). Lo de antes queda a la vista pero no suma más, y la facturación no cambia.
 El 2% que la hoja de un chofer tomaba de otro se sacó (columna y fórmula): el usuario confirmó que no lo cobra.
 
+**14/12: hojas ocultas borradas.** Se borraron las 57 hojas ocultas de choferes viejos (tenían ~700.000 fórmulas, el 80%
+de la planilla, y se recalculaban con cada viaje). Quedan ocultas solo "TC" y "TD Comision" (las usan otras hojas). Antes, en
+la hoja de un chofer se sacaron 8 columnas "Comision …" de esas hojas (todas en 0) y su saldo ya no las resta. Verificado:
+0 errores y todos los valores iguales que antes. Si hiciera falta algo, está en Archivo → Historial de versiones.
+
 ~~Para pasar a la planilla de verdad~~ (ya no va, 6/11):
 1. ~~Borrarle "Alejandro" del "Nombre en la planilla" a `p2`~~ (hecho el 19/10). No usar choferes de prueba después del cambio.
 2. Que el usuario comparta la planilla de verdad con `firebase-adminsdk-fbsvc@senda-segura.iam.gserviceaccount.com` (editor).

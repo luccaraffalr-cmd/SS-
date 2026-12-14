@@ -1,0 +1,225 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase.js'
+import { useAtras } from './atras.js'
+import { textoError } from './estados.js'
+import { FORMAS_PAGO, MESES, dinero, fechaCorta, fechaLocal, hora, leerImporte } from './viajes.js'
+import { armarCuentas, textoSaldo } from './cuentas.js'
+
+// "📒 Mi historial y cuentas" (pedido del 14/12/2026, SQL 063): los viajes cobrados del chofer desde el 19/10/2026 y, día por día,
+// las mismas cuentas que su hoja de la planilla (src/cuentas.js). Se abre al tocarlo, en la pantalla del chofer.
+// Con choferId (ficha del chofer, solo admin): las cuentas de ese chofer y los ajustes de saldo.
+// fijo: siempre abierto, como pantalla (pestaña "📒 Historial" del chofer, 14/12/2026).
+export default function MisCuentas({ choferId = null, fijo = false }) {
+  const admin = !!choferId
+  const [desplegado, setDesplegado] = useState(false)
+  const abierto = fijo || desplegado
+  const [datos, setDatos] = useState(null)
+  const [error, setError] = useState('')
+  const [recarga, setRecarga] = useState(0)
+  useAtras(!fijo && desplegado, () => setDesplegado(false))
+
+  // Se lee de nuevo cada vez que se abre (por si se cargó un pago mientras tanto).
+  useEffect(() => {
+    if (!abierto) return
+    let vigente = true
+    setError('')
+    supabase.rpc('cuentas_chofer', choferId ? { p_chofer: choferId } : {}).then(({ data, error }) => {
+      if (!vigente) return
+      if (error) setError('No se pudieron cargar las cuentas: ' + textoError(error))
+      else setDatos({ ...data, ...armarCuentas(data) })
+    })
+    return () => { vigente = false }
+  }, [abierto, choferId, recarga])
+
+  const vos = !admin
+  return (
+    <section className={'mis-cuentas ' + (fijo ? 'fija' : 'tarjeta separada')}>
+      {fijo ? <h1>Historial</h1> : (
+        <button type="button" className="boton-desplegar" onClick={() => setDesplegado(!desplegado)}>
+          <span>📒 {admin ? 'Historial y cuentas' : 'Mi historial y cuentas'}</span>
+          <span>{abierto ? '▲' : '▼'}</span>
+        </button>
+      )}
+      {abierto && error && (
+        <>
+          <p className="aviso error sin-margen">{error}</p>
+          <button type="button" className="boton secundario" onClick={() => setRecarga(recarga + 1)}>Probar de nuevo</button>
+        </>
+      )}
+      {abierto && !error && !datos && <p className="sin-margen">Cargando…</p>}
+      {abierto && datos && (
+        <>
+          <div className={'saldo-grande' + (datos.saldo > 0.005 ? ' debe' : datos.saldo < -0.005 ? ' a-favor' : '')}>
+            <span>{textoSaldo(datos.saldo, { vos })}</span>
+            {Math.abs(datos.saldo) >= 0.005 && <strong>{dinero(Math.abs(datos.saldo))}</strong>}
+          </div>
+          <p className="ayuda sin-margen">
+            {vos ? 'Tus viajes' : 'Sus viajes'} cobrados desde el 19/10, con las mismas cuentas que la planilla. Tocá un día para
+            ver el detalle.
+          </p>
+          {admin && <NuevoAjuste choferId={choferId} alGuardar={() => setRecarga(recarga + 1)} />}
+          {datos.dias.length === 0 && <p className="ayuda sin-margen">Todavía no hay viajes cobrados.</p>}
+          <Meses dias={datos.dias} admin={admin} alBorrar={() => setRecarga(recarga + 1)} />
+        </>
+      )}
+    </section>
+  )
+}
+
+// Los días agrupados por mes, del más nuevo al más viejo, con lo que suma cada mes.
+function Meses({ dias, admin, alBorrar }) {
+  const meses = []
+  for (const d of [...dias].reverse()) {
+    const clave = d.dia.slice(0, 7)
+    if (meses.at(-1)?.clave !== clave) meses.push({ clave, dias: [] })
+    meses.at(-1).dias.push(d)
+  }
+  return meses.map((m) => {
+    const suma = (k) => m.dias.reduce((s, d) => s + d[k], 0)
+    const [anio, mes] = m.clave.split('-').map(Number)
+    return (
+      <div key={m.clave} className="mes-cuentas">
+        <h3>{MESES[mes - 1]} {anio}</h3>
+        <p className="ayuda sin-margen">
+          {suma('cantidad')} viajes · Total {dinero(suma('total'))} · Ganancia {dinero(suma('ganancia'))}
+        </p>
+        {m.dias.map((d) => <Dia key={d.dia} d={d} admin={admin} alBorrar={alBorrar} />)}
+      </div>
+    )
+  })
+}
+
+function Dia({ d, admin, alBorrar }) {
+  const fecha = new Date(d.dia + 'T12:00')
+  const filas = [
+    ['Total (sin peaje)', d.total],
+    ['Comisión', d.comision],
+    d.nafta ? ['Nafta', d.nafta] : null,
+    ['Ganancia', d.ganancia],
+    d.peaje ? ['Peajes', d.peaje] : null,
+    ['Cuenta corriente (cobra la remisería)', d.cuentaCorriente],
+    ['Saldo del día anterior', d.saldoAnterior],
+    ['Saldo del día', d.saldo],
+  ].filter(Boolean)
+  return (
+    <details className="dia-cuentas">
+      <summary>
+        <span>
+          <strong>{fechaCorta(fecha)}</strong> · {d.cantidad === 1 ? '1 viaje' : `${d.cantidad} viajes`}
+          {d.ajustes.length > 0 && ' · ✏️ ajuste'}
+        </span>
+        <span>{dinero(d.total)}</span>
+      </summary>
+      <dl className="filas-cuentas">
+        {filas.map(([nombre, valor]) => (
+          <div key={nombre}><dt>{nombre}</dt><dd>{dinero(valor)}</dd></div>
+        ))}
+      </dl>
+      {d.ajustes.map((a) => <Ajuste key={a.id} a={a} admin={admin} alBorrar={alBorrar} />)}
+      <ul className="viajes-cuentas">
+        {d.viajes.map((v) => (
+          <li key={v.id}>
+            <div>
+              <strong>{hora(v.cuando)}</strong> {v.cliente_nombre || v.origen}
+              {v.cliente_nombre ? <small> · {v.origen}</small> : null}
+              {v.destino && <small> → {v.destino}</small>}
+            </div>
+            <div className="ayuda sin-margen">
+              {FORMAS_PAGO[v.forma_pago] ?? v.forma_pago}{v.cuenta ? ` (${v.cuenta})` : ''}
+              {' · '}<strong>{dinero(v.total)}</strong>
+              {Number(v.demora) > 0 && ` (demora ${dinero(v.demora)})`}
+              {Number(v.peaje) > 0 && ` · peaje ${dinero(v.peaje)}`}
+              {Number(v.nafta) > 0 && ` · nafta ${dinero(v.nafta)}`}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+function Ajuste({ a, admin, alBorrar }) {
+  const [borrando, setBorrando] = useState(false)
+  async function borrar() {
+    if (!window.confirm('¿Borrar este ajuste? El saldo se vuelve a calcular sin él.')) return
+    setBorrando(true)
+    const { error } = await supabase.from('ajustes_saldo').delete().eq('id', a.id)
+    setBorrando(false)
+    if (error) window.alert('No se pudo borrar: ' + textoError(error))
+    else alBorrar()
+  }
+  const texto = a.tipo === 'fijar'
+    ? `Saldo puesto en ${dinero(a.monto)} desde este día`
+    : Number(a.monto) < 0 ? `Se restaron ${dinero(-a.monto)}` : `Se sumaron ${dinero(a.monto)}`
+  return (
+    <div className="ajuste-cuentas">
+      <span>✏️ {texto}{a.motivo ? ` — ${a.motivo}` : ''}</span>
+      {admin && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
+    </div>
+  )
+}
+
+// Solo admin: lo que antes se corregía a mano en la planilla (decidido el 14/12/2026: todo se hace desde la app).
+const TIPOS_AJUSTE = {
+  pago: 'El chofer pagó lo que debía (le resta)',
+  cobro: 'La remisería le pagó al chofer (le suma)',
+  cero: 'Poner el saldo en 0',
+}
+function NuevoAjuste({ choferId, alGuardar }) {
+  const [abierto, setAbierto] = useState(false)
+  const [tipo, setTipo] = useState('pago')
+  const [monto, setMonto] = useState('')
+  const [fecha, setFecha] = useState(fechaLocal())
+  const [motivo, setMotivo] = useState('')
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+
+  if (!abierto) {
+    return <button type="button" className="boton secundario" onClick={() => setAbierto(true)}>✏️ Ajustar el saldo</button>
+  }
+
+  async function guardar() {
+    setError('')
+    const importe = tipo === 'cero' ? 0 : leerImporte(monto)
+    if (importe === null || (tipo !== 'cero' && importe === 0)) { setError('Escribí el monto.'); return }
+    if (!fecha) { setError('Elegí el día.'); return }
+    setGuardando(true)
+    const { error } = await supabase.from('ajustes_saldo').insert({
+      chofer_id: choferId, fecha,
+      tipo: tipo === 'cero' ? 'fijar' : 'sumar',
+      monto: tipo === 'pago' ? -importe : importe,
+      motivo: motivo.trim() || null,
+    })
+    setGuardando(false)
+    if (error) { setError('No se pudo guardar: ' + textoError(error)); return }
+    setAbierto(false)
+    setMonto('')
+    setMotivo('')
+    alGuardar()
+  }
+
+  return (
+    <div className="nuevo-ajuste">
+      <label>
+        Qué pasó
+        <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          {Object.entries(TIPOS_AJUSTE).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+        </select>
+      </label>
+      {tipo !== 'cero' && (
+        <label>Monto<input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="ej: 50.000" /></label>
+      )}
+      <label>
+        {tipo === 'cero' ? 'Desde el día' : 'Día'}
+        <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        {tipo === 'cero' && (
+          <small className="ayuda">El saldo arranca en 0 ese día; los viajes de ese día en adelante siguen sumando.</small>
+        )}
+      </label>
+      <label>Motivo (lo ve el chofer)<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ej: pagó en efectivo" /></label>
+      {error && <p className="aviso error sin-margen">{error}</p>}
+      <button type="button" className="boton" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar ajuste'}</button>
+      <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cancelar</button>
+    </div>
+  )
+}

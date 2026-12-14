@@ -3,11 +3,18 @@ import { supabase } from './supabase.js'
 import { NOMBRE_ESTADO, haceCuanto, textoError } from './estados.js'
 import ColaOrdenable from './ColaOrdenable.jsx'
 import { sinSenal } from './mapa.js'
+import { useAtras } from './atras.js'
+import { EditarUsuario, NuevoUsuario } from './Usuarios.jsx'
 
 const ORDEN_ESTADO = { en_viaje: 0, en_cola: 1, libre: 2, fuera_de_servicio: 3 }
 
 // Gestión: la cola (ordenable) y todos los choferes con su estado, en tiempo real.
-export default function Choferes() {
+// Admin (14/12/2026, antes estaba repartido con Usuarios): tocando un chofer se abre toda su ficha (llamar, estado, historial
+// y cuentas, datos, contraseña); "+ Nuevo chofer" y los desactivados, abajo. Los operadores, como antes: llamar y estado.
+export default function Choferes({ esAdmin = false, yo = null }) {
+  const [ficha, setFicha] = useState(null) // id del chofer abierto, o 'nuevo'
+  const [verDesactivados, setVerDesactivados] = useState(false)
+  const [todos, setTodos] = useState([])
   const [lista, setLista] = useState(null)
   const [ahora, setAhora] = useState(Date.now())
   const [abierto, setAbierto] = useState(null) // chofer al que se le está cambiando el estado
@@ -23,7 +30,8 @@ export default function Choferes() {
   }
 
   async function cargar() {
-    const { data } = await supabase.from('choferes').select('*, perfiles(nombre, telefono, activo, maneja)')
+    const { data } = await supabase.from('choferes').select('*, perfiles(*)')
+    setTodos(data ?? [])
     setLista((data ?? [])
       .filter((c) => c.perfiles?.activo && c.perfiles.maneja)
       .sort((a, b) => (ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado]) || a.perfiles.nombre.localeCompare(b.perfiles.nombre)))
@@ -49,6 +57,38 @@ export default function Choferes() {
   const cola = useMemo(() => (lista ?? []).filter((c) => c.estado === 'en_cola')
     .sort((a, b) => new Date(a.anunciado_en) - new Date(b.anunciado_en)), [lista])
   useEffect(() => { if (cola.length === 0) setEditandoCola(false) }, [cola.length])
+  const cerrarFicha = () => { setFicha(null); cargar() }
+  useAtras(!!ficha, cerrarFicha)
+
+  const acciones = (c) => (
+    <div className="acciones">
+      {c.perfiles.telefono && <a className="boton secundario" href={'tel:' + c.perfiles.telefono}>📞 Llamar</a>}
+      {c.estado !== 'en_viaje' && <p className="ayuda">Cambiar estado a:</p>}
+      {c.estado !== 'en_viaje' && ['libre', 'fuera_de_servicio'].filter((e) => e !== c.estado).map((e) => (
+        <button key={e} className="boton secundario"
+          onClick={() => llamar('cambiar_estado_chofer', { chofer: c.id, nuevo: e })}>{NOMBRE_ESTADO[e]}</button>
+      ))}
+    </div>
+  )
+
+  if (ficha === 'nuevo') return <NuevoUsuario rolInicial="chofer" onListo={cerrarFicha} />
+  const abiertaFicha = ficha && todos.find((c) => c.id === ficha)
+  if (abiertaFicha) {
+    const c = abiertaFicha
+    return (
+      <EditarUsuario key={c.id} perfil={{ ...c.perfiles, id: c.id }} esYo={c.id === yo?.id} onListo={cerrarFicha} arriba={
+        <section className="tarjeta">
+          <p className="sin-margen"><span className={'etiqueta estado ' + c.estado}>{NOMBRE_ESTADO[c.estado]}</span>
+            {' '}<small className="ayuda">Último reporte: {haceCuanto(c.ultimo_reporte, ahora)}</small></p>
+          {error && <p className="aviso error sin-margen">{error}</p>}
+          {acciones(c)}
+        </section>
+      } />
+    )
+  }
+
+  const desactivados = todos.filter((c) => c.perfiles && !c.perfiles.activo && c.perfiles.rol === 'chofer')
+    .sort((a, b) => a.perfiles.nombre.localeCompare(b.perfiles.nombre))
   const paraAgregar =(lista ?? []).filter((c) => !c.oculto && c.estado !== 'en_cola' && c.estado !== 'en_viaje')
 
   return (
@@ -87,13 +127,16 @@ export default function Choferes() {
         )}
       </section>
 
-      <h1 className="titulo-seccion">Choferes</h1>
+      <div className="titulo-con-boton titulo-seccion">
+        <h1>Choferes</h1>
+        {esAdmin && <button className="boton-chico editar" onClick={() => setFicha('nuevo')}>+ Nuevo chofer</button>}
+      </div>
       {lista === null && <p>Cargando…</p>}
-      {lista?.length === 0 && <p className="ayuda">Todavía no hay choferes. Crealos en la pestaña Usuarios.</p>}
+      {lista?.length === 0 && <p className="ayuda">Todavía no hay choferes.</p>}
       <ul className="lista">
         {lista?.map((c) => (
           <li key={c.id} className="tarjeta-chofer">
-            <button className="fila" onClick={() => setAbierto(abierto === c.id ? null : c.id)}>
+            <button className="fila" onClick={() => (esAdmin ? setFicha(c.id) : setAbierto(abierto === c.id ? null : c.id))}>
               <span>
                 <strong>{c.perfiles.nombre}{c.oculto && <span className="etiqueta oculto">Oculto</span>}</strong>
                 <small>
@@ -111,19 +154,28 @@ export default function Choferes() {
               </span>
               <span className={'etiqueta estado ' + c.estado}>{NOMBRE_ESTADO[c.estado]}</span>
             </button>
-            {abierto === c.id && (
-              <div className="acciones">
-                {c.perfiles.telefono && <a className="boton secundario" href={'tel:' + c.perfiles.telefono}>📞 Llamar</a>}
-                {c.estado !== 'en_viaje' && <p className="ayuda">Cambiar estado a:</p>}
-                {c.estado !== 'en_viaje' && ['libre', 'fuera_de_servicio'].filter((e) => e !== c.estado).map((e) => (
-                  <button key={e} className="boton secundario"
-                    onClick={() => llamar('cambiar_estado_chofer', { chofer: c.id, nuevo: e })}>{NOMBRE_ESTADO[e]}</button>
-                ))}
-              </div>
-            )}
+            {!esAdmin && abierto === c.id && acciones(c)}
           </li>
         ))}
       </ul>
+      {esAdmin && desactivados.length > 0 && (
+        <section className="tarjeta separada">
+          <button type="button" className="boton-desplegar" onClick={() => setVerDesactivados(!verDesactivados)}>
+            <span>Desactivados ({desactivados.length})</span><span>{verDesactivados ? '▲' : '▼'}</span>
+          </button>
+          {verDesactivados && (
+            <ul className="lista sin-margen">
+              {desactivados.map((c) => (
+                <li key={c.id}>
+                  <button className="fila inactivo" onClick={() => setFicha(c.id)}>
+                    <span><strong>{c.perfiles.nombre}</strong></span><span className="etiqueta">Desactivado</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </main>
   )
 }

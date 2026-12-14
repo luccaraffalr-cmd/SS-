@@ -32,7 +32,7 @@ const POR_TANDA = 200
 
 // Gestión: todos los viajes con su estado, con filtros por fecha, estado y chofer. Los admins aprueban los pagos: tickean
 // los viajes finalizados y confirman con la burbuja verde de abajo.
-export default function Viajes({ esAdmin }) {
+export default function Viajes({ esAdmin, abrir = null }) {
   const [viajes, setViajes] = useState(null)
   const [choferes, setChoferes] = useState([])
   const [editando, setEditando] = useState(null) // null = lista; 'nuevo' = alta; objeto = edición
@@ -149,6 +149,10 @@ export default function Viajes({ esAdmin }) {
     const { data } = await supabase.from('viajes').select(CONSULTA_VIAJES).eq('id', id).single()
     if (data) setEditando(data)
   }
+  // Un aviso tocado ("Nadie tomó el viaje"…) abre ese viaje (11/12/2026; lo manda Gestion.jsx).
+  useEffect(() => {
+    if (abrir?.id) abrirViaje(abrir.id)
+  }, [abrir]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // El botón atrás del celular hace lo mismo que "Volver" (y con viajes tickeados, los destickea).
   useAtras(!!editando, () => { setEditando(null); cargar() })

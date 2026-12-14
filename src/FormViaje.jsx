@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { deFechaLocal, esRechazado, nombreEstado, fechaLocal, hora, limiteParaSalir, problemaDelViaje, unirFechaHora } from './viajes.js'
 import ElegirFechas from './ElegirFechas.jsx'
@@ -16,6 +16,7 @@ import { cuandoSeOfrece } from './TarjetaViaje.jsx'
 import { CampoConAdjuntos } from './Adjuntos.jsx'
 import RecorridoViaje from './RecorridoViaje.jsx'
 import ElegirExcluidos from './ElegirExcluidos.jsx'
+import { registrarViajeAbierto } from './viajeAbierto.js'
 
 // Explicación en palabras de en qué anda la asignación del viaje.
 function textoSituacion(v) {
@@ -140,6 +141,22 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
   const [fotoInicial] = useState(fotoDelForm)
   const [preguntandoSalir, setPreguntandoSalir] = useState(false)
   const huboCambios = fotoDelForm !== fotoInicial
+
+  // Lo que se comparte desde WhatsApp con este viaje abierto se le puede sumar sin perder lo escrito (14/12/2026).
+  const datosActuales = useRef(datos)
+  datosActuales.current = datos
+  useEffect(() => registrarViajeAbierto({
+    esNuevo,
+    titulo: () => {
+      const d = datosActuales.current
+      return [d.cliente_nombre.trim(), d.origen.trim()].filter(Boolean).join(' · ')
+    },
+    agregar: ({ adjunto, texto, origen }) => {
+      if (adjunto) setAdjuntos((lista) => [...lista, adjunto])
+      if (texto) setDatos((d) => ({ ...d, observaciones: [d.observaciones, texto].filter(Boolean).join('\n') }))
+      if (origen) setDatos((d) => (d.origen.trim() ? d : { ...d, origen }))
+    },
+  }), [esNuevo])
   const volver = onVolver ?? onListo
   const choferes = useChoferesParaAsignar()
   const cambiar = (campo) => (e) => setDatos({ ...datos, [campo]: e.target.value })
@@ -373,7 +390,8 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
 
   return (
     <main className="pantalla">
-      <h1>{esNuevo ? 'Nuevo viaje' : `Viaje #${viaje.id}`}</h1>
+      {/* El número, más chico (14/12/2026: no se le da mucha bola). */}
+      <h1>{esNuevo ? 'Nuevo viaje' : <>Viaje <small className="numero-viaje">#{viaje.id}</small></>}</h1>
       {!esNuevo && (
         // El estado grande y con color, con el mismo nombre que en la lista (auditoría del 17/11/2026).
         <div className="estado-del-viaje">

@@ -216,6 +216,8 @@ async function enviarALaApp(admin: any, choferId: string, aviso: Aviso) {
         message: {
           token,
           notification: { title: aviso.titulo, body: aviso.cuerpo },
+          // Al tocarlo, la app va a donde corresponde según la etiqueta (11/12/2026; src/avisoTocado.js).
+          data: { etiqueta: aviso.etiqueta },
           android: {
             priority: 'HIGH',
             ttl: '3600s',

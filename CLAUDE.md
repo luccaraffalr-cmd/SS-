@@ -145,6 +145,13 @@
   primero; Claudia y Lucca siempre al final), Choferes segundo en la barra, **sin botones "Volver"** (se vuelve con atrás),
   botoncito de **WhatsApp en cada tarjeta** para mandar el link, y link del pasajero con **Senda Segura y el logo** (también
   pestaña, ícono y vista previa de WhatsApp) y DNI del chofer apenas acepta (062). p2 y Roberto Casco quedaron desactivados.
+- **Publicado el 14/12/2026** (SQL 063 aplicado, `notificar` subida): **tocar un aviso lleva a su lugar** (`avisoTocado.js`;
+  los de gestión abren el viaje, los de manejar van a "Manejar" o a "Inicio"), número de viaje sacado o más chico, **compartir
+  a un viaje a medio cargar** (`viajeAbierto.js`) con buscador, **historial y cuentas del chofer** (063: `cuentas_chofer()`,
+  tabla `ajustes_saldo`, `cuentas.js`, `MisCuentas.jsx`; el chofer tiene barra "Inicio / 📒 Historial"; cuentas básicas
+  iguales a la planilla, verificado en 12 de 14 choferes; faltan los arreglos de Martín y Federico, ver "10 bis") y **ficha
+  completa del chofer en Choferes** (Usuarios queda para gestión). Ese día se borraron las 57 hojas ocultas de la planilla
+  (ver `etapa-3-gestion.md`). Falta ver la barra del chofer en un celular real (p2 está desactivado).
 - La consulta de solo lectura a la base anda sin que el usuario pegue nada:
   `npx.cmd supabase db query --linked --project-ref yomjqdbaatydpvazkvvg "select …"` (para verificar SQL aplicados).
 - **26/10: app Android "Senda Segura" 1.2 (código 3) armada y subida** (`config_app` en versión 3, archivo en Storage

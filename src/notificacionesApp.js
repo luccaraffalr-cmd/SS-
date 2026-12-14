@@ -21,6 +21,14 @@ function escucharRegistro() {
   PushNotifications.addListener('registrationError', (e) => console.error('No se pudo registrar para avisos', e))
 }
 
+// Al tocar un aviso (con la app cerrada o abierta), Firebase pasa la etiqueta que manda "notificar" (11/12/2026).
+// Si la app arrancó por el toque, el aviso queda guardado hasta que se escucha.
+export function escucharToquesDeAvisos(funcion) {
+  PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
+    funcion(notification?.data?.etiqueta)
+  }).catch((e) => console.error('No se pudo escuchar los avisos tocados', e))
+}
+
 // Canales de avisos: aparecen arriba de todo, con sonido y vibración, aunque la pantalla esté bloqueada.
 //   "viajes": sonido común (cambió tu viaje, se anuló).
 //   "avisos_viaje" (app versión 2 o más, que trae el sonido adentro): sonido propio y largo, para que se escuche con el

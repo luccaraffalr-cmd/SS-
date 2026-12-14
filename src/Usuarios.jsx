@@ -3,17 +3,20 @@ import { supabase } from './supabase.js'
 import { useAtras } from './atras.js'
 import { NOMBRE_ROL, llamarFuncionUsuarios } from './usuarios.js'
 import DatosChofer from './DatosChofer.jsx'
+import MisCuentas from './MisCuentas.jsx'
 
 const ORDEN_ROL = { admin: 0, operador: 1, chofer: 2 }
 
 // Lista de usuarios (solo admin): crear, editar datos, rol, activar/desactivar y contraseña.
+// Desde el 14/12/2026 los choferes están en la pestaña Choferes (tocando uno se abre toda su ficha): acá queda la gente de
+// gestión (admins y operadores), y "+ Nuevo usuario" arranca como operador.
 export default function Usuarios({ yo }) {
   const [lista, setLista] = useState(null)
   const [editando, setEditando] = useState(null) // null = lista; 'nuevo' = alta; objeto = edición
 
   async function cargar() {
     const { data } = await supabase.from('perfiles').select('*')
-    setLista((data ?? []).sort((a, b) =>
+    setLista((data ?? []).filter((p) => p.rol !== 'chofer').sort((a, b) =>
       (b.activo - a.activo) || (ORDEN_ROL[a.rol] - ORDEN_ROL[b.rol]) || a.nombre.localeCompare(b.nombre)))
   }
   useEffect(() => { cargar() }, [])
@@ -21,12 +24,13 @@ export default function Usuarios({ yo }) {
   function volver() { setEditando(null); cargar() }
   useAtras(!!editando, volver) // el botón atrás del celular hace lo mismo que "Volver"
 
-  if (editando === 'nuevo') return <NuevoUsuario onListo={volver} />
+  if (editando === 'nuevo') return <NuevoUsuario rolInicial="operador" onListo={volver} />
   if (editando) return <EditarUsuario perfil={editando} esYo={editando.id === yo.id} onListo={volver} />
 
   return (
     <main className="pantalla">
       <h1>Usuarios</h1>
+      <p className="ayuda">La gente de gestión. Los choferes están en la pestaña Choferes.</p>
       <button className="boton" onClick={() => setEditando('nuevo')}>+ Nuevo usuario</button>
       {lista === null && <p>Cargando…</p>}
       <ul className="lista">
@@ -46,8 +50,8 @@ export default function Usuarios({ yo }) {
   )
 }
 
-function NuevoUsuario({ onListo }) {
-  const [datos, setDatos] = useState({ nombre: '', telefono: '', usuario: '', clave: '', rol: 'chofer' })
+export function NuevoUsuario({ onListo, rolInicial = 'chofer' }) {
+  const [datos, setDatos] = useState({ nombre: '', telefono: '', usuario: '', clave: '', rol: rolInicial })
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const cambiar = (campo) => (e) => setDatos({ ...datos, [campo]: e.target.value })
@@ -67,7 +71,7 @@ function NuevoUsuario({ onListo }) {
 
   return (
     <main className="pantalla">
-      <h1>Nuevo usuario</h1>
+      <h1>{rolInicial === 'chofer' ? 'Nuevo chofer' : 'Nuevo usuario'}</h1>
       <form className="tarjeta" onSubmit={guardar}>
         <label>Nombre<input value={datos.nombre} onChange={cambiar('nombre')} required /></label>
         <label>Teléfono<input type="tel" value={datos.telefono} onChange={cambiar('telefono')} /></label>
@@ -99,7 +103,9 @@ function NuevoUsuario({ onListo }) {
   )
 }
 
-function EditarUsuario({ perfil, esYo, onListo }) {
+// La ficha de cada usuario. Para los que manejan (pestaña Choferes): arriba, lo que se hace seguido (llamarlo, cambiarle el
+// estado: "arriba"), su historial y cuentas, y después sus datos.
+export function EditarUsuario({ perfil, esYo, onListo, arriba = null }) {
   const [datos, setDatos] = useState({
     nombre: perfil.nombre, telefono: perfil.telefono ?? '', rol: perfil.rol, activo: perfil.activo,
     maneja: perfil.maneja,
@@ -138,7 +144,9 @@ function EditarUsuario({ perfil, esYo, onListo }) {
   return (
     <main className="pantalla">
       <h1>{perfil.nombre}</h1>
-      <p className="ayuda">Usuario para entrar: <strong>{perfil.usuario}</strong></p>
+      {arriba}
+      {perfil.maneja && <MisCuentas choferId={perfil.id} />}
+      <p className="ayuda separada">Usuario para entrar: <strong>{perfil.usuario}</strong></p>
       <form className="tarjeta" onSubmit={guardar}>
         <label>Nombre<input value={datos.nombre} onChange={cambiar('nombre')} required /></label>
         <label>Teléfono<input type="tel" value={datos.telefono} onChange={cambiar('telefono')} /></label>

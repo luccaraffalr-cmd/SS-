@@ -22,18 +22,23 @@ self.addEventListener('push', (evento) => {
     ...sonido,
     icon: '/icono-192.png',
     badge: '/icono-192.png',
-    data: { url: '/' },
+    data: { url: '/', etiqueta: datos.etiqueta || '' },
   }))
 })
 
-// Al tocar la notificación, abre la app (o la trae al frente si ya estaba abierta).
+// Al tocar la notificación, abre la app (o la trae al frente si ya estaba abierta) y la lleva a donde corresponde
+// según el aviso (11/12/2026; ver src/avisoTocado.js).
 self.addEventListener('notificationclick', (evento) => {
   evento.notification.close()
+  const etiqueta = evento.notification.data?.etiqueta || ''
   evento.waitUntil((async () => {
     const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     for (const v of ventanas) {
-      if ('focus' in v) return v.focus()
+      if ('focus' in v) {
+        if (etiqueta) v.postMessage({ avisoTocado: etiqueta })
+        return v.focus()
+      }
     }
-    return self.clients.openWindow('/')
+    return self.clients.openWindow(etiqueta ? '/?aviso=' + encodeURIComponent(etiqueta) : '/')
   })())
 })

@@ -71,8 +71,8 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
             {v.tipo === 'programado' ? hora(v.hora_presentacion) : hora(v.hora_asignacion)}
           </strong>
           {mostrarFecha && ` ${fechaCorta(v.hora_asignacion)}`}
-          {/* Sin "Inmediato" / "Programado" (24/10/2026: menos cosas escritas). */}
-          {v.viaje_fijo_id && ' · 🔁'} · #{v.id}
+          {/* Sin "Inmediato" / "Programado" (24/10/2026: menos cosas escritas) ni el número (14/12/2026). */}
+          {v.viaje_fijo_id && ' · 🔁'}
         </span>
         <span>
           {v.chofer ? (fijo ? '📌 ' : '') + v.chofer.nombre

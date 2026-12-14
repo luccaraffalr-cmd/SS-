@@ -97,7 +97,7 @@ function PanelAsignar({ viajes, cuando, onVer }) {
         <div key={v.id} className="viaje-alerta">
           <strong className="viaje-titulo">{tituloViaje(v)}</strong>
           {recorridoDebajo(v) && <span>{recorridoDebajo(v)}</span>}
-          <span className="viaje-cuando">{cuando(v)} · #{v.id}</span>
+          <span className="viaje-cuando">{cuando(v)}</span>
           {v.problema === 'sin_chofer' && v.espera_gestion && (
             <small className="rechazado">❌ Lo rechazó {v.rechazo?.nombre ?? 'un chofer'}</small>
           )}

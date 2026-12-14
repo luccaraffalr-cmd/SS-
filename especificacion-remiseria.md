@@ -453,6 +453,26 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
     teléfono de **su** viaje, como antes.
   - Más adelante (pasos 2 y 3): que el link le llegue solo por WhatsApp (con la conexión oficial de WhatsApp) y recibir
     mensajes.
+- **(2026-12-14) Historial y cuentas del chofer (SQL 063):** los datos salen de la base de la app, no de la planilla (más rápido
+  y no se rompe si alguien mueve una columna). **Todo se corrige desde la app, nada a mano en la planilla** (hoy solo el usuario
+  la edita). El chofer tiene una **barra arriba, "Inicio" y "📒 Historial"**: su saldo grande ("Le debés a la remisería" /
+  "La remisería te debe"), sus días desde el 19/10 agrupados por mes y, al tocar un día, total, comisión, nafta, ganancia,
+  peajes, cuenta corriente, saldos y cada viaje. Cuentas **básicas, iguales para todos** (las de la hoja de la planilla):
+  comisión = (importe + demora) × su % (el de cada viaje); saldo = anterior + comisión − cuenta corriente (importe + demora +
+  peaje de lo que cobra gestión) ± ajustes. Verificado el 14/12: da igual que la planilla día por día en 12 de 14 choferes.
+  **Quedan para después** los arreglos propios: Martín Moreno (la mitad del dueño del auto y el peaje se suman a su saldo; en la
+  app tiene 15% desde el 11/12, en la planilla 20%) y Federico Yabel (2% de Alberto y Marcelo; si se agrega, al chofer le
+  aparece como "Comisión por referidos", sin nombres). El admin carga **ajustes de saldo** (el chofer pagó, la remisería le pagó
+  o poner en 0 desde un día, con motivo que ve el chofer). Los operadores no ven plata.
+- **(2026-12-14) Choferes y Usuarios en un solo lugar:** en Choferes, el admin toca un chofer y se abre toda su ficha (llamar,
+  estado, historial y cuentas, datos, auto, comisión, contraseña), con "+ Nuevo chofer" y los desactivados abajo. Usuarios
+  queda para la gente de gestión. Los operadores siguen viendo solo llamar y cambiar estado.
+- **(2026-12-14) Compartir desde WhatsApp con un viaje a medio cargar:** la pantalla de compartir ofrece primero "📝 Al viaje que
+  estás cargando" (o "que tenés abierto", si se estaba editando uno): lo compartido se suma al formulario y se vuelve a él, sin
+  perder lo escrito (se guarda con su botón). Además tiene un **buscador** de viajes (cliente, dirección o chofer).
+- **(2026-12-11) Tocar un aviso lleva a su lugar:** los de gestión ("Nadie tomó el viaje", "Viaje sin chofer", "… devolvió el
+  viaje") abren ese viaje en Viajes; los de manejar (viaje para vos, gestión te asignó, es hora de salir, cambió, se anuló,
+  viaje sin chofer para tomar) llevan a "🚗 Manejar" a quien está en gestión y maneja. El chofer ya tiene una sola pantalla.
 - **(2026-12-10) Sin botones "Volver"** en ninguna pantalla (celular y compu): se vuelve con el botón atrás del celular o la
   flecha del navegador. **Botoncito verde de WhatsApp** en cada tarjeta de viaje al que se le puede mandar el link (lista y
   calendario de gestión): lo manda sin entrar al viaje. El bloque "Seguimiento para el pasajero" sigue donde estaba.

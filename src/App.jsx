@@ -47,6 +47,8 @@ function Pantallas() {
 
   // Lo que compartieron desde WhatsApp hacia la app (versión 3): se lee recién con la sesión abierta.
   const [compartido, setCompartido] = useState(null)
+  // Solo en esta compu (npm run dev), para probar "Compartir desde WhatsApp" sin el celular.
+  if (import.meta.env.DEV) window.simularCompartido = setCompartido
   const conPerfil = !!perfil && !perfil.debe_cambiar_clave
   useEffect(() => {
     if (!conPerfil) return
@@ -84,7 +86,14 @@ function Pantallas() {
   if (perfil.debe_cambiar_clave) {
     return <ElegirClave perfil={perfil} onListo={() => setPerfil({ ...perfil, debe_cambiar_clave: false })} />
   }
-  if (compartido) return <AgregarCompartido compartido={compartido} perfil={perfil} onListo={() => setCompartido(null)} />
-  if (perfil.rol === 'chofer') return <Chofer perfil={perfil} />
-  return <Gestion perfil={perfil} />
+  // Lo compartido va encima, sin cerrar lo de abajo (14/12/2026): así un viaje a medio cargar no se pierde y se le puede
+  // sumar lo compartido.
+  return (
+    <>
+      <div hidden={!!compartido}>
+        {perfil.rol === 'chofer' ? <Chofer perfil={perfil} /> : <Gestion perfil={perfil} />}
+      </div>
+      {compartido && <AgregarCompartido compartido={compartido} perfil={perfil} onListo={() => setCompartido(null)} />}
+    </>
+  )
 }

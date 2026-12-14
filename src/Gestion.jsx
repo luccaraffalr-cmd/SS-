@@ -14,6 +14,7 @@ import Clientes from './Clientes.jsx'
 import Mapa from './Mapa.jsx'
 import AlertaSinChofer from './AlertaSinChofer.jsx'
 import { NOMBRE_ROL } from './usuarios.js'
+import { alTocarAviso, avisoAtendido, destinoDelAviso } from './avisoTocado.js'
 
 // Panel de gestión (admin y operadores). El que también maneja (SQL 058, 2/12/2026) tiene además la pestaña "Manejar": la
 // misma pantalla que los choferes.
@@ -35,10 +36,28 @@ export default function Gestion({ perfil }) {
     barra.current?.querySelector('.activa')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [seccion])
   const comoChofer = useMemo(() => ({ ...perfil, rol: 'chofer' }), [perfil])
-  // Si está trabajando (abrió la app en medio de un viaje, por ejemplo), arranca en "Manejar".
+  // Al tocar un aviso del celular, a donde corresponde (11/12/2026): los de gestión ("Nadie tomó el viaje"…) abren ese
+  // viaje en Viajes; los de manejar (viaje para vos, gestión te asignó, es hora de salir…), la pestaña "Manejar".
+  const [viajeParaAbrir, setViajeParaAbrir] = useState(null) // { id } (objeto nuevo cada vez, así abre aunque se repita)
+  const porAviso = useRef(false)
+  useEffect(() => alTocarAviso((etiqueta) => {
+    avisoAtendido()
+    const { deGestion, viaje } = destinoDelAviso(etiqueta)
+    if (deGestion) {
+      porAviso.current = true
+      setSeccion('viajes')
+      if (viaje) setViajeParaAbrir({ id: viaje })
+    } else if (perfil.maneja) {
+      porAviso.current = true
+      setSeccion('manejar')
+    }
+  }), [perfil.maneja])
+  // Si está trabajando (abrió la app en medio de un viaje, por ejemplo), arranca en "Manejar" (salvo que la haya abierto
+  // un aviso, que ya eligió a dónde ir).
   useEffect(() => {
     if (!perfil.maneja) return
     supabase.from('choferes').select('estado').eq('id', perfil.id).maybeSingle().then(({ data }) => {
+      if (porAviso.current) return
       if (data && data.estado !== 'fuera_de_servicio') setSeccion((s) => (s === 'viajes' ? 'manejar' : s))
     })
   }, [perfil.id, perfil.maneja])
@@ -67,10 +86,10 @@ export default function Gestion({ perfil }) {
         </div>
       )}
 
-      {seccion === 'viajes' && <Viajes esAdmin={esAdmin} />}
+      {seccion === 'viajes' && <Viajes esAdmin={esAdmin} abrir={viajeParaAbrir} />}
       {seccion === 'manejar' && <Chofer perfil={comoChofer} enGestion />}
       {seccion === 'clientes' && <Clientes esAdmin={esAdmin} />}
-      {seccion === 'choferes' && <Choferes />}
+      {seccion === 'choferes' && <Choferes esAdmin={esAdmin} yo={perfil} />}
       {seccion === 'mapa' && <Mapa />}
       {seccion === 'cuentas' && esAdmin && <CuentasCorrientes />}
       {seccion === 'usuarios' && esAdmin && <Usuarios yo={perfil} />}

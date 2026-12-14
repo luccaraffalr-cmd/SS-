@@ -5,9 +5,12 @@ import { archivoCompartido } from './compartidoApp.js'
 import { useAtras } from './atras.js'
 import { cuando, recorridoDebajo, tituloViaje } from './viajes.js'
 import FormViaje from './FormViaje.jsx'
+import { viajeAbierto } from './viajeAbierto.js'
+import { normalizar } from './clientes.js'
 
 const PARTES = [['origen', 'Buscar en'], ['destino', 'Destino'], ['observaciones', 'Observaciones']]
 const NUEVO = 'nuevo' // en vez de un viaje: crear uno nuevo con lo compartido (2/11/2026)
+const ABIERTO = 'abierto' // el viaje que se está cargando, todavía sin guardar (14/12/2026)
 const ES_AUDIO = /\.(opus|ogg|oga|mp3|m4a|aac|wav|amr)$/i
 
 // Qué llegó, en palabras.
@@ -38,6 +41,9 @@ export default function AgregarCompartido({ compartido, perfil, onListo }) {
   const [hecho, setHecho] = useState(null)
   const [inicial, setInicial] = useState(null) // datos para el viaje nuevo (con esto, se muestra el formulario)
   useAtras(!!inicial, () => setInicial(null))
+  // El viaje que estaba cargando o editando antes de compartir (14/12/2026). Se toma al abrir esta pantalla.
+  const [abierto] = useState(() => viajeAbierto())
+  const [busqueda, setBusqueda] = useState('') // buscador de viajes (14/12/2026)
 
   const archivo = compartido.archivo
   const link = archivo ? null : leerLink(compartido.texto)
@@ -48,6 +54,27 @@ export default function AgregarCompartido({ compartido, perfil, onListo }) {
   function elegirNuevo() {
     setElegido(NUEVO)
     setCampo('')
+  }
+
+  // Al viaje a medio cargar: se suma al formulario y se vuelve a él (se guarda con su botón, como siempre).
+  async function agregarAlAbierto() {
+    setError('')
+    const parte = soloTexto ? 'observaciones' : campo
+    if (!parte) return setError('Elegí en qué parte del viaje va.')
+    if (soloTexto) {
+      abierto.agregar({ texto: compartido.texto.trim() })
+      return onListo()
+    }
+    setEnviando(true)
+    try {
+      const adjunto = archivo ? await subirArchivo(parte, archivoCompartido(archivo)) : adjuntoDeLink(parte, compartido.texto, nombre)
+      const origen = parte === 'origen' && link && esUbicacion(link) ? 'Ubicación compartida (ver 📍)' : ''
+      abierto.agregar({ adjunto, origen })
+      onListo()
+    } catch (e) {
+      setError('No se pudo agregar: ' + e.message)
+      setEnviando(false)
+    }
   }
 
   async function crear() {
@@ -72,13 +99,20 @@ export default function AgregarCompartido({ compartido, perfil, onListo }) {
     supabase.from('viajes')
       .select('id, tipo, estado, origen, destino, cliente_nombre, hora_presentacion, hora_asignacion, chofer:perfiles!viajes_chofer_id_fkey(nombre)')
       .in('estado', ['sin_chofer', 'ofrecido', 'asignado'])
-      .order('hora_asignacion').limit(80)
+      .order('hora_asignacion').limit(500)
       .then(({ data, error }) => {
         if (error) setError('No se pudieron cargar los viajes: ' + error.message)
         setViajes((data ?? []).sort((a, b) =>
           new Date(a.hora_presentacion ?? a.hora_asignacion) - new Date(b.hora_presentacion ?? b.hora_asignacion)))
       })
   }, [esGestion, compartido.error])
+
+  // Buscador (14/12/2026): por cliente, dirección de búsqueda, destino o chofer, sin importar tildes ni mayúsculas.
+  const filtrados = useMemo(() => {
+    const q = normalizar(busqueda)
+    if (!q) return viajes ?? []
+    return (viajes ?? []).filter((v) => normalizar([v.cliente_nombre, v.origen, v.destino, v.chofer?.nombre].join(' ')).includes(q))
+  }, [viajes, busqueda])
 
   const foto = useMemo(() => (archivo?.tipo.startsWith('image/') ? `data:${archivo.tipo};base64,${archivo.base64}` : null),
     [archivo])
@@ -129,7 +163,7 @@ export default function AgregarCompartido({ compartido, perfil, onListo }) {
       <main className="pantalla">
         <h1>✅ Listo</h1>
         <p className="aviso ok">
-          Se agregó al viaje #{hecho.id}: <strong>{tituloViaje(hecho)}</strong>.
+          Se agregó al viaje <strong>{tituloViaje(hecho)}</strong>.
           {!soloTexto && hecho.chofer?.nombre && ['ofrecido', 'asignado'].includes(hecho.estado) && (
             <> A {hecho.chofer.nombre} le llega un aviso.</>
           )}
@@ -154,16 +188,28 @@ export default function AgregarCompartido({ compartido, perfil, onListo }) {
       {!elegido ? (
         <section className="tarjeta separada">
           <h2>¿A qué viaje?</h2>
+          {abierto && (
+            <button type="button" className="opcion-viaje viaje-abierto" onClick={() => { setElegido(ABIERTO); setCampo('') }}>
+              <strong className="viaje-titulo">📝 {abierto.esNuevo ? 'Al viaje que estás cargando' : 'Al viaje que tenés abierto'}</strong>
+              <span>{abierto.titulo() || 'Todavía sin datos'}</span>
+              <small>Volvés a ese viaje con esto agregado (sin guardar todavía).</small>
+            </button>
+          )}
           <button type="button" className="boton azul-oscuro" onClick={elegirNuevo}>+ Nuevo viaje</button>
+          {viajes?.length > 0 && (
+            <input type="search" className="buscador-viajes" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="🔍 Buscar por cliente, dirección o chofer" />
+          )}
           {viajes === null && <p className="sin-margen">Cargando…</p>}
           {viajes?.length === 0 && <p className="ayuda sin-margen">No hay viajes sin terminar.</p>}
+          {viajes?.length > 0 && filtrados.length === 0 && <p className="ayuda sin-margen">Ningún viaje coincide con la búsqueda.</p>}
           <ul className="lista-elegir">
-            {viajes?.map((v) => (
+            {filtrados.map((v) => (
               <li key={v.id}>
                 <button type="button" className="opcion-viaje" onClick={() => setElegido(v)}>
                   <strong className="viaje-titulo">{tituloViaje(v)}</strong>
                   {recorridoDebajo(v) && <span>{recorridoDebajo(v)}</span>}
-                  <small>{cuando(v)} · #{v.id}{v.chofer?.nombre ? ` · ${v.chofer.nombre}` : ' · sin chofer'}</small>
+                  <small>{cuando(v)}{v.chofer?.nombre ? ` · ${v.chofer.nombre}` : ' · sin chofer'}</small>
                 </button>
               </li>
             ))}
@@ -174,11 +220,16 @@ export default function AgregarCompartido({ compartido, perfil, onListo }) {
           <h2>Viaje</h2>
           {elegido === NUEVO ? (
             <div className="opcion-viaje elegida"><strong className="viaje-titulo">➕ Viaje nuevo</strong></div>
+          ) : elegido === ABIERTO ? (
+            <div className="opcion-viaje elegida">
+              <strong className="viaje-titulo">📝 {abierto.esNuevo ? 'El viaje que estás cargando' : 'El viaje que tenés abierto'}</strong>
+              <span>{abierto.titulo() || 'Todavía sin datos'}</span>
+            </div>
           ) : (
             <div className="opcion-viaje elegida">
               <strong className="viaje-titulo">{tituloViaje(elegido)}</strong>
               {recorridoDebajo(elegido) && <span>{recorridoDebajo(elegido)}</span>}
-              <small>{cuando(elegido)} · #{elegido.id}</small>
+              <small>{cuando(elegido)}</small>
             </div>
           )}
           <button type="button" className="boton secundario" onClick={() => { setElegido(null); setCampo('') }}>Elegir otro viaje</button>
@@ -193,7 +244,11 @@ export default function AgregarCompartido({ compartido, perfil, onListo }) {
             </div>
           )}
           {error && <p className="aviso error sin-margen">{error}</p>}
-          {elegido === NUEVO ? (
+          {elegido === ABIERTO ? (
+            <button type="button" className="boton verde" disabled={enviando} onClick={agregarAlAbierto}>
+              {enviando ? 'Agregando…' : 'Agregar y volver al viaje'}
+            </button>
+          ) : elegido === NUEVO ? (
             <button type="button" className="boton verde" disabled={enviando} onClick={crear}>
               {enviando ? 'Preparando…' : 'Cargar el viaje'}
             </button>
