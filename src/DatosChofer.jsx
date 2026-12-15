@@ -8,6 +8,7 @@ import { soloNumerosDni } from './viajes.js'
 export default function DatosChofer({ choferId }) {
   const [datos, setDatos] = useState(null)
   const [comision, setComision] = useState('')
+  const [parteDuenio, setParteDuenio] = useState('') // vacío = el auto es suyo (SQL 064)
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -16,7 +17,7 @@ export default function DatosChofer({ choferId }) {
   useEffect(() => {
     Promise.all([
       supabase.from('choferes').select('*').eq('id', choferId).maybeSingle(),
-      supabase.from('comisiones').select('porcentaje').eq('chofer_id', choferId).maybeSingle(),
+      supabase.from('comisiones').select('porcentaje, parte_duenio').eq('chofer_id', choferId).maybeSingle(),
       supabase.from('choferes_privado').select('dni, alias').eq('chofer_id', choferId).maybeSingle(),
     ]).then(([ch, co, pr]) => {
       const c = ch.data ?? {}
@@ -26,6 +27,7 @@ export default function DatosChofer({ choferId }) {
         dni: pr.data?.dni ?? '', alias: pr.data?.alias ?? '',
       })
       setComision(String(co.data?.porcentaje ?? 20))
+      setParteDuenio(co.data?.parte_duenio === null || co.data?.parte_duenio === undefined ? '' : String(Number(co.data.parte_duenio)))
     })
   }, [choferId])
 
@@ -41,6 +43,11 @@ export default function DatosChofer({ choferId }) {
       setError('La comisión tiene que ser un número entre 0 y 100.')
       return
     }
+    const parte = parteDuenio.trim() === '' ? null : Number(parteDuenio.replace(',', '.'))
+    if (parte !== null && (Number.isNaN(parte) || parte < 0 || parte > 100)) {
+      setError('La parte del dueño del auto tiene que ser un número entre 0 y 100 (o vacío si el auto es suyo).')
+      return
+    }
     setGuardando(true)
     const [r1, r2, r3] = await Promise.all([
       supabase.from('choferes').upsert({
@@ -50,7 +57,7 @@ export default function DatosChofer({ choferId }) {
         patente: datos.patente.trim().toUpperCase() || null,
         oculto: datos.oculto,
       }),
-      supabase.from('comisiones').upsert({ chofer_id: choferId, porcentaje }),
+      supabase.from('comisiones').upsert({ chofer_id: choferId, porcentaje, parte_duenio: parte }),
       // DNI y alias: tabla aparte, que los otros choferes no pueden ver (sí el pasajero, en su link).
       supabase.from('choferes_privado').upsert({
         chofer_id: choferId,
@@ -122,6 +129,12 @@ export default function DatosChofer({ choferId }) {
         Comisión (%)
         <input inputMode="decimal" value={comision} onChange={(e) => setComision(e.target.value)} />
         <small className="ayuda">Lo que se queda la remisería de cada viaje. Solo lo ve el admin (y el propio chofer).</small>
+      </label>
+      <label>
+        Si el auto no es suyo: parte del dueño del auto (%)
+        <input inputMode="decimal" value={parteDuenio} onChange={(e) => setParteDuenio(e.target.value)} placeholder="Vacío si el auto es suyo" />
+        <small className="ayuda">Ej: 50. La ganancia se reparte con el dueño, los peajes son del auto, y lo del dueño se suma a lo que
+          el chofer le debe a la remisería.</small>
       </label>
       <label className="casilla">
         <input type="checkbox" checked={datos.oculto}

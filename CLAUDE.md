@@ -149,9 +149,13 @@
   los de gestión abren el viaje, los de manejar van a "Manejar" o a "Inicio"), número de viaje sacado o más chico, **compartir
   a un viaje a medio cargar** (`viajeAbierto.js`) con buscador, **historial y cuentas del chofer** (063: `cuentas_chofer()`,
   tabla `ajustes_saldo`, `cuentas.js`, `MisCuentas.jsx`; el chofer tiene barra "Inicio / 📒 Historial"; cuentas básicas
-  iguales a la planilla, verificado en 12 de 14 choferes; faltan los arreglos de Martín y Federico, ver "10 bis") y **ficha
+  iguales a la planilla, verificado en 12 de 14 choferes; los arreglos de cada uno, en "10 bis") y **ficha
   completa del chofer en Choferes** (Usuarios queda para gestión). Ese día se borraron las 57 hojas ocultas de la planilla
   (ver `etapa-3-gestion.md`). Falta ver la barra del chofer en un celular real (p2 está desactivado).
+- **Publicado el 15/12/2026** (SQL 064 aplicado): **choferes que no son dueños del auto** (064: `comisiones.parte_duenio`, se carga
+  en la ficha del chofer; por ahora uno solo) y **los saldos arrancan el 15/12** con los de la planilla del dueño (un "fijar" por
+  chofer en `ajustes_saldo`, cargado con un SQL que no va al repo; ver "10 bis"). Falta comparar en unos días con esa planilla,
+  sobre todo el que no es dueño del auto: su cuenta necesita la nafta cargada en los viajes.
 - La consulta de solo lectura a la base anda sin que el usuario pegue nada:
   `npx.cmd supabase db query --linked --project-ref yomjqdbaatydpvazkvvg "select …"` (para verificar SQL aplicados).
 - **26/10: app Android "Senda Segura" 1.2 (código 3) armada y subida** (`config_app` en versión 3, archivo en Storage

@@ -460,10 +460,22 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   peajes, cuenta corriente, saldos y cada viaje. Cuentas **básicas, iguales para todos** (las de la hoja de la planilla):
   comisión = (importe + demora) × su % (el de cada viaje); saldo = anterior + comisión − cuenta corriente (importe + demora +
   peaje de lo que cobra gestión) ± ajustes. Verificado el 14/12: da igual que la planilla día por día en 12 de 14 choferes.
-  **Quedan para después** los arreglos propios: Martín Moreno (la mitad del dueño del auto y el peaje se suman a su saldo; en la
-  app tiene 15% desde el 11/12, en la planilla 20%) y Federico Yabel (2% de Alberto y Marcelo; si se agrega, al chofer le
-  aparece como "Comisión por referidos", sin nombres). El admin carga **ajustes de saldo** (el chofer pagó, la remisería le pagó
-  o poner en 0 desde un día, con motivo que ve el chofer). Los operadores no ven plata.
+  El admin carga **ajustes de saldo** (el chofer pagó, la remisería le pagó o poner en 0 desde un día, con motivo que ve el
+  chofer). Los operadores no ven plata.
+- **(2026-12-14) Sin el 2% por referidos:** la hoja de un chofer le restaba el 2% de lo que facturaban otros dos; se sacó (de la
+  planilla también). Las cuentas de la app no lo tienen.
+- **(2026-12-14) Choferes que no son dueños del auto (SQL 064):** en la ficha, "parte del dueño del auto (%)" (vacío = el auto
+  es suyo). Como en la planilla: la ganancia (total − comisión − nafta) se reparte con el dueño, los peajes son del auto, y lo
+  del dueño (su parte + peajes) se suma al saldo del chofer (lo cobra él y lo entrega). El chofer ve "Tu parte" y "Para el
+  dueño del auto". Por ahora, uno solo con 50%; otros dos con la ganancia partida en la planilla no suman lo del dueño a su
+  saldo (a ver con el usuario). Ese chofer paga **15% desde siempre** (decidido el 14/12): todos sus viajes al 15%, en la app y en
+  la planilla.
+- **(2026-12-15) Los saldos arrancan de 0 el 15/12:** cada chofer arranca con el saldo de **la planilla del dueño** al cierre del
+  14/12 (él tiene el dato), cargado como saldo inicial ("fijar" el 15/12, motivo "Saldo al empezar a usar la app"). Se borraron
+  los ajustes anteriores y de ahí en adelante suma la app. Dos choferes sin hoja al día en esa planilla quedaron con lo que
+  calculaba la app, y uno quedó sin el 2% por referidos que esa planilla todavía le cuenta.
+  Lo de antes del 15/12 queda solo para mirar: un viaje con fecha anterior que se cobre después ya no cambia el saldo. Los
+  montos no van al repo.
 - **(2026-12-14) Choferes y Usuarios en un solo lugar:** en Choferes, el admin toca un chofer y se abre toda su ficha (llamar,
   estado, historial y cuentas, datos, auto, comisión, contraseña), con "+ Nuevo chofer" y los desactivados abajo. Usuarios
   queda para la gente de gestión. Los operadores siguen viendo solo llamar y cambiar estado.

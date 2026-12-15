@@ -2,6 +2,9 @@
 // Por día: total = importe + demora · comisión = total × su % · ganancia = total − comisión − nafta ·
 // cuenta corriente = importe + demora + peaje de los viajes que cobra gestión ·
 // saldo = saldo del día anterior + comisión − cuenta corriente ± ajustes (positivo: el chofer le debe a la remisería).
+// Si no es dueño del auto (parte_duenio, SQL 064, 14/12/2026; como la hoja de la planilla de esos choferes): la ganancia se reparte
+// con el dueño (su %, ej. 50), los peajes son del auto (los paga el dueño), y la parte del dueño + los peajes se suman al saldo
+// (el chofer cobró la plata y se la entrega a la remisería, que se la pasa al dueño).
 
 // Los que cobra gestión (en la planilla, "Cuenta Corriente"); los demás los cobró el chofer.
 const COBRA_GESTION = ['cuenta_corriente', 'transferencia_duenio']
@@ -18,7 +21,8 @@ export function cuentasDelViaje(v) {
 }
 
 // { viajes, ajustes } (lo que devuelve cuentas_chofer) → los días con viajes o ajustes, del más viejo al más nuevo, y el saldo de hoy.
-export function armarCuentas({ viajes = [], ajustes = [] }) {
+export function armarCuentas({ viajes = [], ajustes = [], parte_duenio: parteDuenio = null }) {
+  const conDuenio = parteDuenio !== null && parteDuenio !== undefined
   const porDia = new Map()
   const delDia = (dia) => {
     if (!porDia.has(dia)) {
@@ -47,12 +51,15 @@ export function armarCuentas({ viajes = [], ajustes = [] }) {
     // "Poner en 0" (fijar): el saldo con el que empieza ese día.
     const fijado = d.ajustes.filter((a) => a.tipo === 'fijar').at(-1)
     d.saldoAnterior = redondo(fijado ? num(fijado.monto) : saldo)
+    // Lo del dueño del auto: su parte de la ganancia más los peajes. Al chofer le queda el resto de la ganancia.
+    d.paraDuenio = conDuenio ? d.ganancia * num(parteDuenio) / 100 + d.peaje : 0
+    d.miParte = conDuenio ? d.ganancia - (d.paraDuenio - d.peaje) : d.ganancia
     d.ajustado = d.ajustes.filter((a) => a.tipo === 'sumar').reduce((s, a) => s + num(a.monto), 0)
-    saldo = redondo(d.saldoAnterior + d.comision - d.cuentaCorriente + d.ajustado)
+    saldo = redondo(d.saldoAnterior + d.comision - d.cuentaCorriente + d.paraDuenio + d.ajustado)
     d.saldo = saldo
-    for (const k of ['total', 'comision', 'nafta', 'peaje', 'cuentaCorriente', 'ganancia']) d[k] = redondo(d[k])
+    for (const k of ['total', 'comision', 'nafta', 'peaje', 'cuentaCorriente', 'ganancia', 'paraDuenio', 'miParte']) d[k] = redondo(d[k])
   }
-  return { dias, saldo }
+  return { dias, saldo, conDuenio, parteDuenio: num(parteDuenio) }
 }
 
 // "Le debés a la remisería" / "La remisería te debe" (para el chofer) o "Le debe a la remisería" / "La remisería le debe" (gestión).

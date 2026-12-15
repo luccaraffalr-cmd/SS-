@@ -59,7 +59,7 @@ export default function MisCuentas({ choferId = null, fijo = false }) {
           </p>
           {admin && <NuevoAjuste choferId={choferId} alGuardar={() => setRecarga(recarga + 1)} />}
           {datos.dias.length === 0 && <p className="ayuda sin-margen">Todavía no hay viajes cobrados.</p>}
-          <Meses dias={datos.dias} admin={admin} alBorrar={() => setRecarga(recarga + 1)} />
+          <Meses datos={datos} vos={vos} admin={admin} alBorrar={() => setRecarga(recarga + 1)} />
         </>
       )}
     </section>
@@ -67,9 +67,9 @@ export default function MisCuentas({ choferId = null, fijo = false }) {
 }
 
 // Los días agrupados por mes, del más nuevo al más viejo, con lo que suma cada mes.
-function Meses({ dias, admin, alBorrar }) {
+function Meses({ datos, vos, admin, alBorrar }) {
   const meses = []
-  for (const d of [...dias].reverse()) {
+  for (const d of [...datos.dias].reverse()) {
     const clave = d.dia.slice(0, 7)
     if (meses.at(-1)?.clave !== clave) meses.push({ clave, dias: [] })
     meses.at(-1).dias.push(d)
@@ -81,21 +81,26 @@ function Meses({ dias, admin, alBorrar }) {
       <div key={m.clave} className="mes-cuentas">
         <h3>{MESES[mes - 1]} {anio}</h3>
         <p className="ayuda sin-margen">
-          {suma('cantidad')} viajes · Total {dinero(suma('total'))} · Ganancia {dinero(suma('ganancia'))}
+          {suma('cantidad')} viajes · Total {dinero(suma('total'))} ·{' '}
+          {datos.conDuenio ? `${vos ? 'Tu' : 'Su'} parte ${dinero(suma('miParte'))}` : `Ganancia ${dinero(suma('ganancia'))}`}
         </p>
-        {m.dias.map((d) => <Dia key={d.dia} d={d} admin={admin} alBorrar={alBorrar} />)}
+        {m.dias.map((d) => <Dia key={d.dia} d={d} datos={datos} vos={vos} admin={admin} alBorrar={alBorrar} />)}
       </div>
     )
   })
 }
 
-function Dia({ d, admin, alBorrar }) {
+function Dia({ d, datos, vos, admin, alBorrar }) {
+  const p = datos.parteDuenio
   const fecha = new Date(d.dia + 'T12:00')
   const filas = [
     ['Total (sin peaje)', d.total],
     ['Comisión', d.comision],
     d.nafta ? ['Nafta', d.nafta] : null,
     ['Ganancia', d.ganancia],
+    // Si el auto no es suyo (SQL 064): la ganancia repartida y lo del dueño, que se suma al saldo.
+    datos.conDuenio ? [`${vos ? 'Tu' : 'Su'} parte (${100 - p}%)`, d.miParte] : null,
+    datos.conDuenio ? [`Para el dueño del auto (${p}%${d.peaje ? ' + peajes' : ''})`, d.paraDuenio] : null,
     d.peaje ? ['Peajes', d.peaje] : null,
     ['Cuenta corriente (cobra la remisería)', d.cuentaCorriente],
     ['Saldo del día anterior', d.saldoAnterior],

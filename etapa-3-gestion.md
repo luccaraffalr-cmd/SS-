@@ -131,6 +131,11 @@ de la planilla, y se recalculaban con cada viaje). Quedan ocultas solo "TC" y "T
 la hoja de un chofer se sacaron 8 columnas "Comision …" de esas hojas (todas en 0) y su saldo ya no las resta. Verificado:
 0 errores y todos los valores iguales que antes. Si hiciera falta algo, está en Archivo → Historial de versiones.
 
+**14/12, más tarde:** se sacó el 2% por referidos de la hoja que lo tenía (dos columnas y su resta en el saldo) y a un chofer se le
+puso 15% en "Comisiones" (paga 15% desde siempre). **A preguntarle al dueño:** en esa misma hoja hay montos escritos a mano en
+la columna "Efectivo" (dos por mes, el 1-2 y el 2-3 de cada mes, y dos más ya puestos para enero y febrero de 2027) que suman a
+su saldo; el usuario no sabe qué son. La app no los tiene: por eso su saldo en la app da distinto que en la planilla.
+
 ~~Para pasar a la planilla de verdad~~ (ya no va, 6/11):
 1. ~~Borrarle "Alejandro" del "Nombre en la planilla" a `p2`~~ (hecho el 19/10). No usar choferes de prueba después del cambio.
 2. Que el usuario comparta la planilla de verdad con `firebase-adminsdk-fbsvc@senda-segura.iam.gserviceaccount.com` (editor).
