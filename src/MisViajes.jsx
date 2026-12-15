@@ -271,7 +271,7 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago, childr
             </div>
           )}
           {paso === 'pago' && (
-            <FormPago textoBoton="Finalizar viaje" pedirDestino={!actual.destino} {...pagoSugerido(actual)}
+            <FormPago textoBoton="Finalizar viaje" pedirDestino destinoInicial={actual.destino} {...pagoSugerido(actual)}
               borrador={'pago-' + actual.id}
               onGuardar={(importe, forma_pago, cuenta, otro, extras) =>
                 finalizar(actual.id, 'pago', { importe, forma_pago, cuenta, otro, ...extras })}

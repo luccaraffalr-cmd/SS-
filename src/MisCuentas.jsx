@@ -8,8 +8,8 @@ import { armarCuentas, textoSaldo } from './cuentas.js'
 // "📒 Mi historial y cuentas" (pedido del 14/12/2026, SQL 063): los viajes cobrados del chofer desde el 19/10/2026 y, día por día,
 // las mismas cuentas que su hoja de la planilla (src/cuentas.js). Se abre al tocarlo, en la pantalla del chofer.
 // Con choferId (ficha del chofer, solo admin): las cuentas de ese chofer y los ajustes de saldo.
-// fijo: siempre abierto, como pantalla (pestaña "📒 Historial" del chofer, 14/12/2026).
-export default function MisCuentas({ choferId = null, fijo = false }) {
+// fijo: siempre abierto, como pantalla (pestaña "📒 Historial" del chofer, 14/12/2026; y en "Cuentas → Choferes", con su nombre de título).
+export default function MisCuentas({ choferId = null, fijo = false, titulo = 'Historial' }) {
   const admin = !!choferId
   const [desplegado, setDesplegado] = useState(false)
   const abierto = fijo || desplegado
@@ -32,9 +32,12 @@ export default function MisCuentas({ choferId = null, fijo = false }) {
   }, [abierto, choferId, recarga])
 
   const vos = !admin
+  // Verde = a favor del que mira, rojo = en contra (15/12/2026): si el chofer debe, él lo ve en rojo y gestión en verde.
+  const debe = datos?.saldo > 0.005, leDeben = datos?.saldo < -0.005
+  const color = debe ? (vos ? ' rojo' : ' verde') : leDeben ? (vos ? ' verde' : ' rojo') : ''
   return (
     <section className={'mis-cuentas ' + (fijo ? 'fija' : 'tarjeta separada')}>
-      {fijo ? <h1>Historial</h1> : (
+      {fijo ? <h1>{titulo}</h1> : (
         <button type="button" className="boton-desplegar" onClick={() => setDesplegado(!desplegado)}>
           <span>📒 {admin ? 'Historial y cuentas' : 'Mi historial y cuentas'}</span>
           <span>{abierto ? '▲' : '▼'}</span>
@@ -49,7 +52,7 @@ export default function MisCuentas({ choferId = null, fijo = false }) {
       {abierto && !error && !datos && <p className="sin-margen">Cargando…</p>}
       {abierto && datos && (
         <>
-          <div className={'saldo-grande' + (datos.saldo > 0.005 ? ' debe' : datos.saldo < -0.005 ? ' a-favor' : '')}>
+          <div className={'saldo-grande' + color}>
             <span>{textoSaldo(datos.saldo, { vos })}</span>
             {Math.abs(datos.saldo) >= 0.005 && <strong>{dinero(Math.abs(datos.saldo))}</strong>}
           </div>

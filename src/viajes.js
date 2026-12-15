@@ -77,10 +77,11 @@ export function totalCobrado(v) {
   return Number(v.importe ?? 0) + Number(v.demora ?? 0) + Number(v.peaje ?? 0)
 }
 
-// Al cargar el pago: si el cliente del viaje tiene cuenta corriente, aparece ya elegida (y se puede cambiar a
-// efectivo u otra forma de pago). Para pasarle a FormPago (2/11/2026, SQL 050).
+// Al cargar el pago: si el cliente del viaje tiene cuenta corriente, ya viene puesta. Para pasarle a FormPago (2/11/2026, SQL 050).
+// "Cuenta corriente" aparece elegida solo si la cuenta es de una empresa; los demás clientes muchas veces pagan en efectivo, así que
+// el chofer elige la forma de pago (15/12/2026).
 export function pagoSugerido(v) {
-  return v.cuenta_sugerida_id ? { formaInicial: 'cuenta_corriente', cuentaInicial: v.cuenta_sugerida_id } : {}
+  return v.cuenta_sugerida_id ? { cuentaInicial: v.cuenta_sugerida_id, sugerida: true } : {}
 }
 
 // Convierte lo que escribe la persona ("12.500", "12500,50") en número; null si no es válido.

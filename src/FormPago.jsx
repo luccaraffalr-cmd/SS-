@@ -18,14 +18,20 @@ function leerBorrador(clave) {
 // Importe + forma de pago (+ cuenta corriente si corresponde: una de la lista u "Otro" con el nombre).
 // Además, como el formulario de la planilla: demora y peaje (se cobran aparte) y nafta (lo que cargó el chofer).
 // onGuardar(importe, forma, cuenta, otro, { demora, peaje, nafta, destino? }) devuelve una promesa con el texto del error,
-// o nada si salió bien. pedirDestino (chofer, viaje cargado sin destino; 26/10/2026): tiene que escribir a dónde lo llevó.
+// o nada si salió bien. pedirDestino (chofer): muestra el destino para que lo corrija si el cliente cambió (15/12/2026); si el
+// viaje se cargó sin destino, lo tiene que escribir (26/10/2026). Se manda solo si lo cambió: así no pisa un cambio de gestión.
 export default function FormPago({
   importeInicial = '', formaInicial = '', cuentaInicial = null, otroInicial = '',
-  demoraInicial = null, peajeInicial = null, naftaInicial = null, pedirDestino = false,
+  demoraInicial = null, peajeInicial = null, naftaInicial = null, pedirDestino = false, destinoInicial = '',
+  sugerida = false, // cuentaInicial es la del cliente del viaje (pagoSugerido), no una ya guardada
   textoBoton = 'Guardar pago', onGuardar, onCancelar, borrador = null,
 }) {
   const [guardado] = useState(() => leerBorrador(borrador))
-  const [destino, setDestino] = useState(guardado?.destino ?? '')
+  // null = no lo tocó: vale el del viaje (aunque gestión lo cambie con esta pantalla abierta).
+  const [destinoEscrito, setDestinoEscrito] = useState(guardado?.destino || null)
+  const destinoDeAntes = (destinoInicial ?? '').trim()
+  const destino = destinoEscrito ?? destinoDeAntes
+  const cambioElDestino = destino.trim() !== destinoDeAntes
   const [importe, setImporte] = useState(guardado?.importe ?? textoInicial(importeInicial))
   const [forma, setForma] = useState(guardado?.forma ?? formaInicial ?? '')
   // id de la cuenta, 'otro' o '' (sin elegir)
@@ -42,17 +48,21 @@ export default function FormPago({
   const [preguntaImporte, setPreguntaImporte] = useState(false) // "¿Seguro que fueron $ X?"
 
   useEffect(() => {
-    supabase.from('cuentas_corrientes').select('id, nombre').eq('activo', true).order('nombre')
-      .then(({ data }) => setCuentas(data ?? []))
-  }, [])
+    supabase.from('cuentas_corrientes').select('id, nombre, tipo').eq('activo', true).order('nombre')
+      .then(({ data }) => {
+        setCuentas(data ?? [])
+        // La de una empresa, elegida de entrada (si todavía no tocó ninguna forma de pago).
+        if (sugerida && data?.some((c) => c.id === cuentaInicial && c.tipo === 'empresa')) setForma((f) => f || 'cuenta_corriente')
+      })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Guarda el borrador y, al cambiar algo, saca el error anterior (antes quedaba hasta volver a tocar el botón).
   useEffect(() => {
     setError('')
     setPreguntaImporte(false)
     if (!borrador) return
-    try { localStorage.setItem(borrador, JSON.stringify({ destino, importe, forma, cuenta, otro, extras })) } catch { /* sin lugar */ }
-  }, [borrador, destino, importe, forma, cuenta, otro, extras])
+    try { localStorage.setItem(borrador, JSON.stringify({ destino: destinoEscrito, importe, forma, cuenta, otro, extras })) } catch { /* sin lugar */ }
+  }, [borrador, destinoEscrito, importe, forma, cuenta, otro, extras])
 
   const cambiarExtra = (campo) => (e) => setExtras({ ...extras, [campo]: e.target.value })
   // Vacío = no hubo (null); si escribió algo que no es un número, undefined.
@@ -77,7 +87,7 @@ export default function FormPago({
     const err = await onGuardar(n, forma,
       esCuenta && cuenta !== 'otro' ? Number(cuenta) : null,
       esCuenta && cuenta === 'otro' ? otro.trim() : null,
-      { demora, peaje, nafta, ...(pedirDestino ? { destino: destino.trim() } : {}) })
+      { demora, peaje, nafta, ...(pedirDestino && cambioElDestino ? { destino: destino.trim() } : {}) })
     setEnviando(false)
     if (err) return setError(err)
     if (borrador) try { localStorage.removeItem(borrador) } catch { /* nada */ }
@@ -93,9 +103,10 @@ export default function FormPago({
     <div className="form-pago">
       {pedirDestino && (
         <label>
-          ¿A dónde lo llevaste? (el viaje no tenía destino)
-          <input className="campo-destino" value={destino} onChange={(e) => setDestino(e.target.value)}
+          ¿A dónde lo llevaste? {destinoDeAntes ? '(si fue a otro lado, cambialo)' : '(el viaje no tenía destino)'}
+          <input className="campo-destino" value={destino} onChange={(e) => setDestinoEscrito(e.target.value)}
             placeholder="ej: Hospital Italiano" />
+          {destinoDeAntes && cambioElDestino && <small className="ayuda">Antes decía: {destinoDeAntes}</small>}
         </label>
       )}
       <label>

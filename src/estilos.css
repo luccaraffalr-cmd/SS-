@@ -980,7 +980,8 @@ body.sin-senal .pestanas { top: 40px; }
 }
 .saldo-grande strong { font-size: 1.8rem; }
 .saldo-grande.debe { background: #fef3c7; color: #92400e; }
-.saldo-grande.a-favor { background: #dcfce7; color: #166534; }
+.saldo-grande.a-favor, .saldo-grande.verde { background: #dcfce7; color: #166534; }
+.saldo-grande.rojo { background: #fee2e2; color: #b91c1c; }
 .mes-cuentas { display: flex; flex-direction: column; gap: 6px; }
 .mes-cuentas h3 { margin: 6px 0 0; }
 .dia-cuentas { border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; }
@@ -1002,3 +1003,37 @@ body.sin-senal .pestanas { top: 40px; }
 .viajes-cuentas li { border-top: 1px dashed #e5e7eb; padding-top: 8px; }
 .nuevo-ajuste { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 10px; background: #f9fafb; }
 .mis-cuentas.fija { display: flex; flex-direction: column; gap: 16px; }
+
+/* Cuentas corrientes de los clientes (CuentasCorrientes.jsx, 15/12/2026) */
+.saldo-fila { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; color: #4b5563; }
+.saldo-fila.debe { color: #92400e; }
+.saldo-fila.a-favor { color: #166534; }
+.movimientos-cuenta { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.movimientos-cuenta li {
+  display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff;
+}
+.movimientos-cuenta li.pago { background: #f0fdf4; border-color: #bbf7d0; }
+.movimientos-cuenta li.ajuste, .movimientos-cuenta li.inicial { background: #eef2ff; border-color: #c7d2fe; }
+.movimientos-cuenta li > div { min-width: 0; overflow-wrap: anywhere; }
+.movimientos-cuenta li small { display: block; }
+.monto-cuenta { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.monto-cuenta small { color: #6b7280; }
+.alerta-sin-chofer.suave { background: #e0e7ff; color: #1e3a8a; border-radius: 12px; }
+
+/* Pestaña Cuentas: Clientes / Choferes / Facturación (Cuentas.jsx, SQL 067, 15/12/2026) */
+.partes-cuentas { display: flex; gap: 4px; max-width: 448px; margin: 12px auto 0; padding: 4px; border-radius: 12px; background: #e5e7eb; }
+@media (max-width: 480px) { .partes-cuentas { margin: 12px 16px 0; } }
+.partes-cuentas.adentro { margin: 16px 0 10px; max-width: none; }
+.partes-cuentas button { flex: 1; padding: 9px 6px; border: none; border-radius: 9px; background: none; color: #374151; font: inherit; cursor: pointer; }
+.partes-cuentas button.activa { background: #fff; color: #111827; font-weight: 600; }
+.saldo-fila.verde { color: #166534; }
+.saldo-fila.rojo { color: #b91c1c; }
+.dos-saldos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dos-saldos .saldo-grande { padding: 12px 8px; }
+.dos-saldos .saldo-grande span { font-size: 0.85rem; }
+.dos-saldos .saldo-grande strong { font-size: 1.25rem; }
+.elegir-mes { margin: 16px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.elegir-mes button { width: 48px; height: 44px; border: none; border-radius: 10px; background: #e5e7eb; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.elegir-mes button:disabled { opacity: 0.35; cursor: default; }
+.filas-cuentas.sueltas { margin: 10px 0 0; }
+.movimientos-cuenta li small.ayuda { margin: 2px 0 0; }

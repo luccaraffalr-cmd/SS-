@@ -9,7 +9,7 @@ import Usuarios from './Usuarios.jsx'
 import Choferes from './Choferes.jsx'
 import Chofer from './Chofer.jsx'
 import Viajes from './Viajes.jsx'
-import CuentasCorrientes from './CuentasCorrientes.jsx'
+import Cuentas from './Cuentas.jsx'
 import Clientes from './Clientes.jsx'
 import Mapa from './Mapa.jsx'
 import AlertaSinChofer from './AlertaSinChofer.jsx'
@@ -73,7 +73,7 @@ export default function Gestion({ perfil }) {
     <>
       <nav className="pestanas" ref={barra}>
         {pestanas.map(([id, texto]) => (
-          <button key={id} className={seccion === id ? 'activa' : ''} onClick={() => setSeccion(id)}>{texto}</button>
+          <button key={id} className={seccion === id ? 'activa' : ''} onClick={() => { setViajeParaAbrir(null); setSeccion(id) }}>{texto}</button>
         ))}
       </nav>
       {/* En "Manejar" está el cartel del chofer, que además deja tomarlos. */}
@@ -91,7 +91,7 @@ export default function Gestion({ perfil }) {
       {seccion === 'clientes' && <Clientes esAdmin={esAdmin} />}
       {seccion === 'choferes' && <Choferes esAdmin={esAdmin} yo={perfil} />}
       {seccion === 'mapa' && <Mapa />}
-      {seccion === 'cuentas' && esAdmin && <CuentasCorrientes />}
+      {seccion === 'cuentas' && esAdmin && <Cuentas onVerViaje={(id) => { setSeccion('viajes'); setViajeParaAbrir({ id }) }} />}
       {seccion === 'usuarios' && esAdmin && <Usuarios yo={perfil} />}
       {seccion === 'cuenta' && (
         <main className="pantalla">

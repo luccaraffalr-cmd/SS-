@@ -476,6 +476,32 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   calculaba la app, y uno quedó sin el 2% por referidos que esa planilla todavía le cuenta.
   Lo de antes del 15/12 queda solo para mirar: un viaje con fecha anterior que se cobre después ya no cambia el saldo. Los
   montos no van al repo.
+- **(2026-12-15) Color del saldo del chofer:** verde = a favor del que mira, rojo = en contra. Si el chofer debe, él lo ve en rojo y
+  gestión en verde; si la remisería le debe, él lo ve en verde y gestión en rojo.
+- **(2026-12-15) Se deja el Excel: toda la plata pasa a la app** (decidido por el usuario), por etapas: 1) cuentas corrientes de los
+  clientes, 2) facturación por día, mes y chofer, y los saldos de todos los choferes juntos, 3) comparar unas semanas y, si da
+  igual, la app deja de escribir en la planilla (con un botón para bajar todo como respaldo). No es retroactivo: se pasan
+  los saldos y lo viejo queda en la planilla para consultar.
+- **(2026-12-15) Cuentas corrientes de los clientes (SQL 066), solo admin:** pestaña "Cuentas": cuánto debe cada una, sus viajes, sus
+  pagos ("Registrar un pago") y correcciones (con motivo). Saldo = lo que debía al terminar el 15/12 + viajes a cuenta desde el
+  16/12 (importe + demora + peaje) − pagos. Un viaje de antes cobrado después de cargar ese saldo inicial también suma.
+  - **Los nombres se ordenan por el cliente:** cada cliente guardado se linkea una vez con su cuenta (varios clientes pueden
+    tener la misma). Desde ahí, al chofer le aparece ya elegida al cobrar; y si un viaje se cobró como "Otro", cuenta para la
+    cuenta de su cliente, sin tocar el pago ni la aprobación (se ve lo que escribió el chofer, por si era de otro).
+  - Arriba, "🔗 clientes sin su cuenta": los que viajan a cuenta y falta linkear. Sugiere una cuenta solo si los choferes la
+    eligieron en más de la mitad de sus viajes; siempre confirma el admin.
+  - **Cada cliente con su cuenta propia:** los que en la planilla iban todos juntos en dos cuentas genéricas ("Otro" y una más) tienen
+    cada uno la suya; la genérica queda desactivada. Los de una misma casa o empresa comparten cuenta.
+  - **Al cobrar,** "Cuenta corriente" aparece ya elegida solo si la cuenta es de una **empresa**. Si es de un **cliente**, el chofer
+    elige la forma de pago (muchos pagan en efectivo casi siempre) y, si toca cuenta corriente, ya viene puesta la suya.
+  - "Registrar un pago" viene con todo lo que debe ya escrito (se puede cambiar).
+- **(2026-12-15) Facturación y saldos de todos los choferes (SQL 067), solo admin:** la pestaña "Cuentas" tiene tres partes:
+  Clientes, Choferes y Facturación.
+  - **Facturación** = lo que gana la remisería, con la cuenta de la planilla: comisión = (importe + demora) × el % del viaje, sin
+    peaje. Por mes (desde el 19/10), y cada mes por día y por chofer, con el promedio por día (días corridos).
+  - **En dólares:** al blue, precio de venta, de cada día (o el último anterior). Lo trae sola la base de argentinadatos.com. La
+    planilla lo tomaba de otra planilla, que seguía ese mismo precio.
+  - **Choferes:** el saldo de cada uno y los dos totales (lo que deben y lo que se les debe), con los colores de gestión.
 - **(2026-12-14) Choferes y Usuarios en un solo lugar:** en Choferes, el admin toca un chofer y se abre toda su ficha (llamar,
   estado, historial y cuentas, datos, auto, comisión, contraseña), con "+ Nuevo chofer" y los desactivados abajo. Usuarios
   queda para la gente de gestión. Los operadores siguen viendo solo llamar y cambiar estado.
@@ -585,8 +611,10 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   - A los admins les suena **"⚠️ Juan devolvió el viaje"** con lo que pasó (SQL 042).
 - **(2026-10-26) Destino al cargar el pago:** si el viaje se cargó **sin destino**, cuando el chofer carga el pago (al
   finalizar, o después desde "viajes sin cargar") tiene que escribir **"¿A dónde lo llevaste?"**; sin eso no lo deja
-  guardar. Se guarda en el viaje y va a la planilla. Si el viaje ya tenía destino, no se pide. En "Fallido" no se pide
-  (SQL 041).
+  guardar. Se guarda en el viaje y va a la planilla. En "Fallido" no se pide (SQL 041).
+  **(2026-12-15) Si el viaje ya tenía destino, también lo puede cambiar ahí** (es muy normal que el cliente cambie de destino
+  una vez en el auto): le aparece el que estaba y lo corrige si fue a otro lado. En el historial del viaje quedan el de antes
+  y el nuevo, y a la planilla va el nuevo. Una vez guardado el pago, solo lo cambia gestión (SQL 065).
 - **(2026-10-26) "No ofrecer a": choferes que no pueden hacer un viaje** (pedido del dueño: por ejemplo, a un cliente no le
   gusta que lo lleven 2 de los 6 choferes):
   - Se marcan **en cada viaje** (y en los viajes fijos, donde queda guardado y se copia a cada viaje): "🚫 No ofrecer a",
