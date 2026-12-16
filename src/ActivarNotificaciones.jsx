@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { activarNotificaciones, notificacionesActivas, notificacionesSoportadas } from './notificaciones.js'
-import { pedirNotificacionesApp, prepararNotificacionesApp } from './notificacionesApp.js'
+import { borrarAvisosViejos, pedirNotificacionesApp, prepararNotificacionesApp } from './notificacionesApp.js'
 import { Ubicacion, esAppAndroid } from './ubicacionApp.js'
 
 // Guarda el aviso de "instalar la app" que da Chrome, para mostrar nuestro propio botón.
@@ -32,6 +32,9 @@ function ActivarNotificacionesApp({ explicacion, discreto }) {
     document.addEventListener('visibilitychange', alVolver)
     return () => document.removeEventListener('visibilitychange', alVolver)
   }, [])
+
+  // Si quedan avisos viejos arriba, en algunos celulares los nuevos no suenan.
+  useEffect(() => borrarAvisosViejos(), [])
 
   async function activar() {
     const ok = await pedirNotificacionesApp().catch(() => false)

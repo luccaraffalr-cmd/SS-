@@ -489,7 +489,8 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
     tener la misma). Desde ahí, al chofer le aparece ya elegida al cobrar; y si un viaje se cobró como "Otro", cuenta para la
     cuenta de su cliente, sin tocar el pago ni la aprobación (se ve lo que escribió el chofer, por si era de otro).
   - Arriba, "🔗 clientes sin su cuenta": los que viajan a cuenta y falta linkear. Sugiere una cuenta solo si los choferes la
-    eligieron en más de la mitad de sus viajes; siempre confirma el admin.
+    eligieron en más de la mitad de sus viajes; siempre confirma el admin. Un cliente puede quedar sin cuenta: si sus viajes a
+    cuenta fueron a la de otro (una empresa que le pagó uno), no aparece acá (SQL 068).
   - **Cada cliente con su cuenta propia:** los que en la planilla iban todos juntos en dos cuentas genéricas ("Otro" y una más) tienen
     cada uno la suya; la genérica queda desactivada. Los de una misma casa o empresa comparten cuenta.
   - **Al cobrar,** "Cuenta corriente" aparece ya elegida solo si la cuenta es de una **empresa**. Si es de un **cliente**, el chofer
@@ -766,6 +767,11 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   - **"🔄 Cambió tu viaje"** si cambia el **horario** (presentación o asignación) o el **origen / destino**, con lo que cambió. **No lo tiene que volver a aceptar.** Los cambios de cliente u observaciones no avisan.
   - **"❌ Se anuló tu viaje"** si gestión lo anula, se lo pasa a otro chofer o lo deja sin chofer (decidido el 6/10: para el chofer es el mismo aviso).
   - Lo que hace el propio chofer (rechazar, finalizar) no se le avisa. Cada aviso queda en el historial del viaje.
+- **(2026-12-16) Avisos que a veces no suenan:** en el celular de una chofer los avisos viejos habían quedado acumulados arriba y los
+  nuevos llegaban mudos; al borrarlos volvieron a sonar (parece el error conocido de Android 16). La app **borra sola los avisos ya
+  llegados** al abrirla y al volver a ella. Si llega uno con la app abierta, queda arriba hasta que toquen la pantalla (pedido del
+  usuario: que no desaparezca si no lo vieron) y no se borra antes de los 20 segundos; si llega otro mientras tanto, la página hace su
+  pitido (`borrarAvisosViejos`). No cubre dos avisos seguidos sin abrir la app: para eso hace falta un APK nuevo (a decidir).
 - **(2026-09-29) Viajes fijos** (se repiten todas las semanas, ej. "todos los lunes a las 12"):
   - Se cargan en Viajes → "🔁 Viajes fijos" (admin y operadores): días de la semana (uno o varios), hora de presentación, minutos de anticipación para asignar, datos del viaje y **chofer fijo opcional**.
   - El servidor crea solo los viajes programados de las **próximas 4 semanas**. Cada uno es un viaje normal: se puede cambiar o anular un día suelto (feriado, el cliente avisa que no va) sin tocar el viaje fijo.

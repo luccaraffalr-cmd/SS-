@@ -85,6 +85,48 @@ export function sonarConLaAppAbierta() {
   })
 }
 
+// Borra de la barra de arriba los avisos ya llegados (16/12/2026). En algunos celulares (parece el error conocido de
+// Android 16), si queda un aviso sin borrar, los que llegan después no suenan: pasó en el de una chofer.
+// - Al abrir la app y al volver a ella, se borran todos: lo que avisaban está en la pantalla.
+// - Si llega uno con la app abierta, queda arriba hasta que toquen la pantalla (y nunca antes de los 20 segundos, para que
+//   termine de sonar): si nadie lo vio y cierran la app, el aviso sigue ahí.
+// - Si llega otro mientras queda uno sin borrar, puede venir mudo: la página hace su pitido. Solo con los de sus propios
+//   viajes, que suenan siempre (los demás los puede haber puesto sin sonido en "Mis avisos").
+// El cartel fijo de la ubicación no se borra: Android no lo deja. Devuelve la función para dejar de hacerlo.
+const SUENAN_SIEMPRE = ['🔔', '📌', '🚗', '⏰'] // viaje para vos, gestión te asignó, es hora de salir, todavía no aceptaste
+const ESPERA_PARA_BORRAR = 20000
+
+export function borrarAvisosViejos() {
+  let reloj = null
+  let llego = null // cuándo llegó el último aviso con la app abierta que sigue arriba (null: no queda ninguno)
+  const borrar = () => {
+    clearTimeout(reloj)
+    if (document.visibilityState !== 'visible') return
+    llego = null
+    PushNotifications.removeAllDeliveredNotifications().catch((e) => console.error('No se pudieron borrar los avisos', e))
+  }
+  const alTocar = () => {
+    if (llego === null) return
+    clearTimeout(reloj)
+    reloj = setTimeout(borrar, Math.max(0, llego + ESPERA_PARA_BORRAR - Date.now()))
+  }
+  borrar()
+  document.addEventListener('visibilitychange', borrar)
+  document.addEventListener('pointerdown', alTocar, true)
+  const escucha = PushNotifications.addListener('pushNotificationReceived', async (aviso) => {
+    const quedabaOtro = llego !== null
+    clearTimeout(reloj)
+    llego = Date.now()
+    if (quedabaOtro && SUENAN_SIEMPRE.some((s) => aviso?.title?.startsWith(s)) && await avisosConLaAppAbierta()) pitido()
+  })
+  return () => {
+    clearTimeout(reloj)
+    document.removeEventListener('visibilitychange', borrar)
+    document.removeEventListener('pointerdown', alTocar, true)
+    escucha.then((e) => e.remove()).catch(() => {})
+  }
+}
+
 // Al cerrar sesión: este celular deja de recibir avisos de ese usuario.
 export async function olvidarNotificacionesApp() {
   const token = localStorage.getItem('token_app')

@@ -159,10 +159,12 @@
 - **Publicado también el 15/12/2026, más tarde** (SQL 065, 066 y 067 aplicados): el chofer puede **cambiar el destino al cargar el pago** (065) y **cuentas corrientes de
   los clientes con saldo** (SQL 066: `movimientos_cuenta`, `cuentas_clientes()`, `cuenta_cliente()`, `linkear_cuenta()`;
   `CuentasCorrientes.jsx`, `cuentasClientes.js`). Primera etapa para **dejar el Excel** (ver "10 bis"). Saldos al 15/12
-  ya cargados (montos y nombres: nunca al repo). Falta confirmar que se pegó el SQL que linkea cada cliente con su cuenta. Segunda etapa: **facturación y saldos de todos los
+  ya cargados (montos y nombres: nunca al repo). Los clientes ya están linkeados con su cuenta. SQL 068 aplicado (cartel de clientes sin cuenta). Segunda etapa: **facturación y saldos de todos los
   choferes** (SQL 067: `facturacion()`, `saldos_choferes()`, tabla `dolar_blue` con el cron `dolar-blue`; `Cuentas.jsx` con
   `Facturacion.jsx` y `SaldosChoferes.jsx`; igual a la planilla día por día, salvo dos viajes de prueba de p2). Sigue:
   comparar unas semanas, botón para bajar todo y dejar de escribir en la planilla.
+- **Publicado el 16/12/2026:** la app borra sola los avisos viejos al abrirla (`borrarAvisosViejos` en `notificacionesApp.js`; con la app abierta, recién al tocar la pantalla): con avisos
+  acumulados, los nuevos llegaban mudos en algún celular. Falta verlo en un celular real. 6 choferes activos siguen con la app v1.
 - La consulta de solo lectura a la base anda sin que el usuario pegue nada:
   `npx.cmd supabase db query --linked --project-ref yomjqdbaatydpvazkvvg "select …"` (para verificar SQL aplicados).
 - **26/10: app Android "Senda Segura" 1.2 (código 3) armada y subida** (`config_app` en versión 3, archivo en Storage
