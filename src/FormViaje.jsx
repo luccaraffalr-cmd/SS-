@@ -54,9 +54,10 @@ function textoSituacion(v) {
   return ''
 }
 
-// Aprobación del pago (24/10/2026): quién y cuándo lo aprobó. Los admins lo aprueban o le quitan la aprobación (de un
+// Aprobación del pago (24/10/2026) o del fallido (16/12/2026, SQL 069): quién y cuándo lo aprobó. Los admins lo aprueban o le quitan la aprobación (de un
 // toque: el botón está adentro del viaje, no en la lista).
 function AprobacionPago({ viaje, esAdmin, onListo }) {
+  const fallido = viaje.estado === 'fallido'
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
 
@@ -73,7 +74,7 @@ function AprobacionPago({ viaje, esAdmin, onListo }) {
     return (
       <>
         <p className="aviso ok sin-margen">
-          ✅ Pago aprobado{viaje.aprobador?.nombre && ` por ${viaje.aprobador.nombre}`} el {fechaCorta(viaje.aprobado_en)} a
+          ✅ {fallido ? 'Fallido' : 'Pago'} aprobado{viaje.aprobador?.nombre && ` por ${viaje.aprobador.nombre}`} el {fechaCorta(viaje.aprobado_en)} a
           las {hora(viaje.aprobado_en)}.
         </p>
         {esAdmin && (
@@ -84,11 +85,11 @@ function AprobacionPago({ viaje, esAdmin, onListo }) {
       </>
     )
   }
-  if (!esAdmin) return <p className="ayuda sin-margen">El pago todavía no está aprobado.</p>
+  if (!esAdmin) return <p className="ayuda sin-margen">{fallido ? 'El fallido' : 'El pago'} todavía no está aprobado.</p>
   return (
     <>
       <button type="button" className="boton verde" disabled={ocupado}
-        onClick={() => llamar('aprobar_pagos', { p_viajes: [viaje.id] })}>✓ Aprobar el pago</button>
+        onClick={() => llamar('aprobar_pagos', { p_viajes: [viaje.id] })}>✓ Aprobar {fallido ? 'el fallido' : 'el pago'}</button>
       {error && <p className="aviso error sin-margen">{error}</p>}
     </>
   )
@@ -645,6 +646,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
             ❌ <strong>Fallido</strong>{viaje.chofer?.nombre && <> · {viaje.chofer.nombre}</>}<br />
             Motivo: {viaje.motivo_fallido || 'sin motivo'}
           </p>
+          <AprobacionPago viaje={viaje} esAdmin={esAdmin} onListo={onListo} />
         </div>
       )}
 

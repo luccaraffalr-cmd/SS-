@@ -165,6 +165,9 @@
   comparar unas semanas, botón para bajar todo y dejar de escribir en la planilla.
 - **Publicado el 16/12/2026:** la app borra sola los avisos viejos al abrirla (`borrarAvisosViejos` en `notificacionesApp.js`; con la app abierta, recién al tocar la pantalla): con avisos
   acumulados, los nuevos llegaban mudos en algún celular. Falta verlo en un celular real. 6 choferes activos siguen con la app v1.
+- **Publicado el 17/12/2026** (SQL 069, 070 y 071 aplicados): los fallidos también se aprueban (SQL 069, aplicado); buscador de viajes (SQL 070, aplicado); WhatsApp y mensajes rápidos del chofer al cliente (`ContactoCliente.jsx`);
+  el chofer corrige el destino de sus viajes terminados desde el Historial (SQL 071, aplicado);
+  al tocar el WhatsApp de una tarjeta ya no se pinta toda de azul (falta verlo en un celular).
 - La consulta de solo lectura a la base anda sin que el usuario pegue nada:
   `npx.cmd supabase db query --linked --project-ref yomjqdbaatydpvazkvvg "select …"` (para verificar SQL aplicados).
 - **26/10: app Android "Senda Segura" 1.2 (código 3) armada y subida** (`config_app` en versión 3, archivo en Storage

@@ -62,7 +62,7 @@ export default function MisCuentas({ choferId = null, fijo = false, titulo = 'Hi
           </p>
           {admin && <NuevoAjuste choferId={choferId} alGuardar={() => setRecarga(recarga + 1)} />}
           {datos.dias.length === 0 && <p className="ayuda sin-margen">Todavía no hay viajes cobrados.</p>}
-          <Meses datos={datos} vos={vos} admin={admin} alBorrar={() => setRecarga(recarga + 1)} />
+          <Meses datos={datos} vos={vos} admin={admin} alCambiar={() => setRecarga(recarga + 1)} />
         </>
       )}
     </section>
@@ -70,7 +70,7 @@ export default function MisCuentas({ choferId = null, fijo = false, titulo = 'Hi
 }
 
 // Los días agrupados por mes, del más nuevo al más viejo, con lo que suma cada mes.
-function Meses({ datos, vos, admin, alBorrar }) {
+function Meses({ datos, vos, admin, alCambiar }) {
   const meses = []
   for (const d of [...datos.dias].reverse()) {
     const clave = d.dia.slice(0, 7)
@@ -87,13 +87,13 @@ function Meses({ datos, vos, admin, alBorrar }) {
           {suma('cantidad')} viajes · Total {dinero(suma('total'))} ·{' '}
           {datos.conDuenio ? `${vos ? 'Tu' : 'Su'} parte ${dinero(suma('miParte'))}` : `Ganancia ${dinero(suma('ganancia'))}`}
         </p>
-        {m.dias.map((d) => <Dia key={d.dia} d={d} datos={datos} vos={vos} admin={admin} alBorrar={alBorrar} />)}
+        {m.dias.map((d) => <Dia key={d.dia} d={d} datos={datos} vos={vos} admin={admin} alCambiar={alCambiar} />)}
       </div>
     )
   })
 }
 
-function Dia({ d, datos, vos, admin, alBorrar }) {
+function Dia({ d, datos, vos, admin, alCambiar }) {
   const p = datos.parteDuenio
   const fecha = new Date(d.dia + 'T12:00')
   const filas = [
@@ -123,7 +123,7 @@ function Dia({ d, datos, vos, admin, alBorrar }) {
           <div key={nombre}><dt>{nombre}</dt><dd>{dinero(valor)}</dd></div>
         ))}
       </dl>
-      {d.ajustes.map((a) => <Ajuste key={a.id} a={a} admin={admin} alBorrar={alBorrar} />)}
+      {d.ajustes.map((a) => <Ajuste key={a.id} a={a} admin={admin} alBorrar={alCambiar} />)}
       <ul className="viajes-cuentas">
         {d.viajes.map((v) => (
           <li key={v.id}>
@@ -139,10 +139,51 @@ function Dia({ d, datos, vos, admin, alBorrar }) {
               {Number(v.peaje) > 0 && ` · peaje ${dinero(v.peaje)}`}
               {Number(v.nafta) > 0 && ` · nafta ${dinero(v.nafta)}`}
             </div>
+            {vos && <CambiarDestino viaje={v} alGuardar={alCambiar} />}
           </li>
         ))}
       </ul>
     </details>
+  )
+}
+
+// El chofer corrige a dónde lo llevó, en un viaje ya terminado (16/12/2026, SQL 071). No cambia la plata.
+function CambiarDestino({ viaje, alGuardar }) {
+  const antes = viaje.destino ?? ''
+  const [abierto, setAbierto] = useState(false)
+  const [destino, setDestino] = useState(antes)
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  useAtras(abierto, () => setAbierto(false))
+
+  if (!abierto) {
+    return (
+      <button type="button" className="boton-chico gris cambiar-destino" onClick={() => { setDestino(antes); setError(''); setAbierto(true) }}>
+        ✏️ {antes ? 'Cambiar destino' : 'Poner el destino'}
+      </button>
+    )
+  }
+  async function guardar(e) {
+    e.preventDefault()
+    setError('')
+    if (!destino.trim()) return setError('Escribí el destino.')
+    if (destino.trim() === antes.trim()) return setAbierto(false)
+    setGuardando(true)
+    const { error } = await supabase.rpc('corregir_mi_destino', { p_viaje: viaje.id, p_destino: destino.trim() })
+    setGuardando(false)
+    if (error) return setError('No se pudo guardar: ' + textoError(error))
+    setAbierto(false)
+    alGuardar()
+  }
+  return (
+    <form className="form-destino" onSubmit={guardar}>
+      <label>¿A dónde lo llevaste?<input value={destino} onChange={(e) => setDestino(e.target.value)} autoFocus /></label>
+      {error && <p className="aviso error sin-margen">{error}</p>}
+      <div className="dos-columnas">
+        <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cancelar</button>
+        <button className="boton verde" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+      </div>
+    </form>
   )
 }
 

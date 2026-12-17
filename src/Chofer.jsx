@@ -131,7 +131,7 @@ export default function Chofer({ perfil, enGestion = false }) {
   // MisViajes arma sus viajes (ofertas, en curso y asignados), que van arriba de todo (auditoría del 17/11/2026 y pedido
   // del 23/11/2026).
   return (
-    <MisViajes perfil={perfil} dosViajes={!!chofer.dos_viajes} onSinPago={setSinPago}>
+    <MisViajes perfil={perfil} chofer={chofer} dosViajes={!!chofer.dos_viajes} onSinPago={setSinPago}>
       {({ arriba }) => (
     <>
     {!enGestion && (

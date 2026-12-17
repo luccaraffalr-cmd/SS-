@@ -772,6 +772,20 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   llegados** al abrirla y al volver a ella. Si llega uno con la app abierta, queda arriba hasta que toquen la pantalla (pedido del
   usuario: que no desaparezca si no lo vieron) y no se borra antes de los 20 segundos; si llega otro mientras tanto, la página hace su
   pitido (`borrarAvisosViejos`). No cubre dos avisos seguidos sin abrir la app: para eso hace falta un APK nuevo (a decidir).
+- **(2026-12-16) Los fallidos también se aprueban**, igual que los pagos (SQL 069): mismo tick, misma burbuja verde y se pueden aprobar
+  juntos. Solo los admins. Sin aprobar quedan en "Hechos, falta aprobar" y arriba de la lista aparece "✓ N fallidos para aprobar";
+  aprobados pasan a "Aprobados". En la lista se ve "❌ Fallido" con el motivo. No mueve plata ni cambia el estado. Los viejos quedan
+  para aprobar.
+- **(2026-12-16) Buscador de viajes** en la lista de gestión (SQL 070, `buscar_viajes`): por cliente, teléfono, dirección, destino,
+  observaciones, chofer o número, sin importar tildes; con varias palabras, tienen que estar todas. Busca en **todas las fechas**
+  y no usa los filtros (se esconden mientras se busca). No muestra los eliminados. Hasta 100, los más nuevos.
+- **(2026-12-16) El chofer le escribe al cliente por WhatsApp** (`ContactoCliente.jsx`, `mensajesCliente.js`): en el viaje que está
+  haciendo, al lado de "Llamar", "WhatsApp" (abre el chat vacío) y cuatro mensajes ya escritos: **"Necesito autorización"** (para
+  entrar a un country: con su DNI, auto y patente), **"En 5 minutos llego"**, **"Estoy con demora"** y **"Ya estoy"**. Todos se presentan ("Soy Juan, de
+  Senda Segura") y dicen el auto. Se mandan desde el WhatsApp del chofer, que toca enviar.
+- **(2026-12-16) El chofer puede corregir el destino de un viaje terminado**, también después de cargar el pago: en su
+  "📒 Historial", tocando el día, cada viaje tiene "✏️ Cambiar destino" (SQL 071). Solo sus viajes. No cambia la plata ni quita la
+  aprobación; en el historial del viaje quedan el de antes y el nuevo, y la planilla se corrige sola. (El pago no lo puede cambiar.)
 - **(2026-09-29) Viajes fijos** (se repiten todas las semanas, ej. "todos los lunes a las 12"):
   - Se cargan en Viajes → "🔁 Viajes fijos" (admin y operadores): días de la semana (uno o varios), hora de presentación, minutos de anticipación para asignar, datos del viaje y **chofer fijo opcional**.
   - El servidor crea solo los viajes programados de las **próximas 4 semanas**. Cada uno es un viaje normal: se puede cambiar o anular un día suelto (feriado, el cliente avisa que no va) sin tocar el viaje fijo.

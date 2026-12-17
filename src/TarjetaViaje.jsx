@@ -9,16 +9,16 @@ export const CONSULTA_VIAJES = '*, chofer:perfiles!viajes_chofer_id_fkey(nombre,
   + ' rechazo:perfiles!viajes_rechazado_por_fkey(nombre), fijo:perfiles!viajes_chofer_fijo_fkey(nombre),'
   + ' cuenta:cuentas_corrientes(nombre), aprobador:perfiles!viajes_aprobado_por_fkey(nombre)'
 
-// ¿Este viaje tiene el pago para aprobar? (finalizado y todavía sin aprobar; 24/10/2026)
-export const paraAprobar = (v) => v.estado === 'finalizado' && !v.aprobado_en
+// ¿Este viaje está para aprobar? Los finalizados (el pago; 24/10/2026) y los fallidos (16/12/2026, SQL 069), sin aprobar todavía.
+export const paraAprobar = (v) => ['finalizado', 'fallido'].includes(v.estado) && !v.aprobado_en
 
 // Cuándo se le ofrece el viaje al chofer fijo (7 días antes de la hora de asignación).
 export function cuandoSeOfrece(v) {
   return new Date(new Date(v.hora_asignacion).getTime() - 7 * 24 * 60 * 60 * 1000)
 }
 
-// Un viaje en la lista o en el calendario de gestión. Con onTickear (lista, admins), los finalizados sin aprobar tienen un
-// tick a la derecha para elegirlos y aprobar el pago (elegido = tickeado).
+// Un viaje en la lista o en el calendario de gestión. Con onTickear (lista, admins), los finalizados y los fallidos sin
+// aprobar tienen un tick a la derecha para elegirlos y aprobarlos (elegido = tickeado).
 export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickear, elegido }) {
   // En rojo: llegó la hora y no tiene chofer, no lo aceptó o no salió (ver problemaDelViaje).
   const problema = problemaDelViaje(v, ahora)
@@ -33,7 +33,7 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
     : esperaFijo ? 'Chofer fijo'
     : esperando ? `Se asigna ${hora(v.hora_asignacion)}`
     : v.estado === 'ofrecido' && !v.asignado_por ? `Ofrecido ${haceCuanto(v.asignado_en, ahora)}`
-    : v.estado === 'finalizado' && v.aprobado_en ? '✅ Aprobado'
+    : ['finalizado', 'fallido'].includes(v.estado) && v.aprobado_en ? '✅ Aprobado'
     : nombreEstado(v) // el mismo nombre que en el detalle y en el filtro (auditoría del 17/11/2026)
   const rechazado = esRechazado(v)
   const conTick = !!onTickear && paraAprobar(v)
@@ -90,6 +90,10 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
           </span>
         </div>
       )}
+      {/* El fallido se aprueba viendo el motivo; y aprobado, que no se confunda con uno cobrado (16/12/2026). */}
+      {v.estado === 'fallido' && (
+        <div className="viaje-fallido">❌ Fallido{v.motivo_fallido ? `: ${v.motivo_fallido}` : ' (sin motivo)'}</div>
+      )}
     </Caja>
   )
   if (!conTick) return tarjeta
@@ -99,7 +103,7 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
     <div className="tarjeta-con-tick">
       {tarjeta}
       <button type="button" className={'tick-aprobar' + (elegido ? ' elegido' : '')} onClick={onTickear}
-        aria-label={elegido ? 'Destickear' : 'Tickear para aprobar el pago'} aria-pressed={!!elegido}>✓</button>
+        aria-label={elegido ? 'Destickear' : v.estado === 'fallido' ? 'Tickear para aprobar el fallido' : 'Tickear para aprobar el pago'} aria-pressed={!!elegido}>✓</button>
     </div>
   )
 }

@@ -8,6 +8,7 @@ import { pitido } from './notificaciones.js'
 import { avisosConLaAppAbierta } from './notificacionesApp.js'
 import VerAdjuntos from './Adjuntos.jsx'
 import DevolverViaje from './DevolverViaje.jsx'
+import ContactoCliente from './ContactoCliente.jsx'
 import { tieneAdjuntos } from './adjuntos.js'
 
 // Origen destacado (22/10/2026: los choferes se confundían con el destino): recuadro verde "📍 BUSCAR EN" con letra grande.
@@ -46,7 +47,8 @@ function TiempoParaContestar({ vence, ahora }) {
 // App del chofer: ofertas para aceptar o rechazar, sus viajes en curso y los próximos.
 // Los viajes sin cargar el pago los muestra ViajesSinCargar abajo de todo: se los pasa con onSinPago.
 // dosViajes: puede hacer otro viaje sin terminar el que está haciendo, hasta 2 a la vez (27/10/2026).
-export default function MisViajes({ perfil, dosViajes = false, onSinPago, children }) {
+// chofer: su ficha (el auto, para los mensajes al cliente).
+export default function MisViajes({ perfil, chofer, dosViajes = false, onSinPago, children }) {
   const [viajes, setViajes] = useState([]) // ofrecidos y asignados, sin finalizar
   const [ahora, setAhora] = useState(Date.now())
   const [error, setError] = useState('')
@@ -244,9 +246,7 @@ export default function MisViajes({ perfil, dosViajes = false, onSinPago, childr
           {actual.precio != null && (
             <div className="dato"><small>Precio del viaje</small><strong>{textoPrecio(actual.precio, actual.precio_fecha)}</strong></div>
           )}
-          {actual.cliente_telefono && (
-            <a className="boton secundario" href={'tel:' + actual.cliente_telefono}>📞 Llamar al cliente ({actual.cliente_telefono})</a>
-          )}
+          <ContactoCliente viaje={actual} perfil={perfil} chofer={chofer} />
 
           {paso === null && devolviendo !== actual.id && (
             <>

@@ -18,7 +18,7 @@ export function nombreEstado(v) {
   if (esRechazado(v)) return 'Rechazado'
   if (v.estado === 'sin_chofer' && v.chofer_fijo) return 'Chofer fijo'
   if (v.estado === 'asignado') return v.iniciado_en ? 'En viaje' : 'Aceptado'
-  if (v.estado === 'finalizado' && v.aprobado_en) return 'Aprobado'
+  if (['finalizado', 'fallido'].includes(v.estado) && v.aprobado_en) return 'Aprobado'
   return NOMBRE_ESTADO_VIAJE[v.estado] ?? v.estado
 }
 
@@ -31,7 +31,7 @@ export const FILTROS_ESTADO = [
   ['en_viaje', 'En viaje', (q) => q.eq('estado', 'asignado').not('iniciado_en', 'is', null)],
   ['pago_pendiente', 'Pago pendiente', (q) => q.eq('estado', 'pago_pendiente')],
   ['finalizado', 'Finalizado', (q) => q.eq('estado', 'finalizado')],
-  ['aprobado', 'Aprobado', (q) => q.eq('estado', 'finalizado').not('aprobado_en', 'is', null)],
+  ['aprobado', 'Aprobado', (q) => q.in('estado', ['finalizado', 'fallido']).not('aprobado_en', 'is', null)],
   ['fallido', 'Fallido', (q) => q.eq('estado', 'fallido')],
   ['anulado', 'Eliminado', (q) => q.eq('estado', 'anulado')],
 ]
