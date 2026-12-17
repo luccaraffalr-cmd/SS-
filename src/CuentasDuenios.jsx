@@ -5,54 +5,61 @@ import { textoError } from './estados.js'
 import { dinero, fechaCorta, fechaLocal, leerImporte } from './viajes.js'
 import { armarCuentas, cuentaDelDuenio } from './cuentas.js'
 
-// "Cuentas → Dueños" (solo admin, 17/12/2026, SQL 073): la cuenta de cada dueño de un auto que maneja otro, cuando lo del dueño
-// pasa por la remisería (el chofer se lo entrega y la remisería se lo va dando a cada dueño cuando lo necesita).
-// Lo del dueño de cada día (su % de la ganancia + los peajes) se reparte en partes iguales entre los dueños, el día del viaje.
-// Saldo positivo = le falta cobrar (en rojo, como todo lo que la remisería debe).
+// "Cuentas → Dueños" (solo admin, 17/12/2026, SQL 073 y 075): la cuenta de cada dueño de un auto que maneja otro. Un dueño puede
+// tener varios autos: se ve cada chofer por separado y el saldo es la suma.
+// Lo del dueño de cada día (su % de la ganancia + los peajes) se reparte en partes iguales entre los dueños de ese auto, el día del viaje.
+// Saldo positivo = le falta cobrar (en rojo). Arriba los autos donde lo del dueño pasa por la remisería; abajo los que le pagan directo.
 export default function CuentasDuenios() {
-  const [autos, setAutos] = useState(null) // [{ chofer, cuentas, duenios: [{ id, nombre, cuenta }] }]
+  const [duenios, setDuenios] = useState(null) // [{ id, nombre, directo, autos: [{ id, chofer, directo, otros, cuenta }], saldo }]
   const [error, setError] = useState('')
-  const [abierto, setAbierto] = useState(null) // { choferId, duenioId }
+  const [abierto, setAbierto] = useState(null) // id del dueño
 
   async function cargar() {
     const [d, m] = await Promise.all([
-      supabase.from('duenios_auto').select('id, nombre, chofer_id, perfiles(nombre)').order('id'),
+      supabase.from('duenios_auto').select('id, chofer_id, duenio_id, duenios(nombre), perfiles(nombre)').order('id'),
       supabase.from('movimientos_duenio').select('id, duenio_id, fecha, tipo, monto, motivo, creado_en').order('fecha').order('id'),
     ])
     const err = d.error || m.error
     if (err) return setError('No se pudieron cargar las cuentas: ' + textoError(err))
-    const porChofer = new Map()
+    const choferes = [...new Set(d.data.map((x) => x.chofer_id))]
+    const respuestas = await Promise.all(choferes.map((id) => supabase.rpc('cuentas_chofer', { p_chofer: id })))
+    const fallo = respuestas.find((r) => r.error)
+    if (fallo) return setError('No se pudieron cargar las cuentas: ' + textoError(fallo.error))
+    const cuentas = new Map(choferes.map((id, i) => [id, armarCuentas(respuestas[i].data)]))
+
+    const porDuenio = new Map()
     for (const x of d.data) {
-      if (!porChofer.has(x.chofer_id)) porChofer.set(x.chofer_id, { chofer: { id: x.chofer_id, nombre: x.perfiles?.nombre ?? '?' }, duenios: [] })
-      porChofer.get(x.chofer_id).duenios.push(x)
-    }
-    const lista = []
-    for (const auto of porChofer.values()) {
-      const { data, error } = await supabase.rpc('cuentas_chofer', { p_chofer: auto.chofer.id })
-      if (error) return setError('No se pudieron cargar las cuentas: ' + textoError(error))
-      const cuentas = armarCuentas(data)
-      const n = auto.duenios.length
-      lista.push({
-        ...auto, cuentas,
-        duenios: auto.duenios.map((x) => ({
-          id: x.id, nombre: x.nombre,
-          cuenta: cuentaDelDuenio(cuentas.dias, n, m.data.filter((mv) => mv.duenio_id === x.id)),
-        })),
+      if (!porDuenio.has(x.duenio_id)) porDuenio.set(x.duenio_id, { id: x.duenio_id, nombre: x.duenios?.nombre ?? '?', autos: [] })
+      const delAuto = d.data.filter((y) => y.chofer_id === x.chofer_id)
+      const c = cuentas.get(x.chofer_id)
+      porDuenio.get(x.duenio_id).autos.push({
+        id: x.id, chofer: { id: x.chofer_id, nombre: x.perfiles?.nombre ?? '?' }, conDuenio: c.conDuenio, directo: c.directo,
+        otros: delAuto.filter((y) => y.id !== x.id).map((y) => y.duenios?.nombre),
+        cuenta: cuentaDelDuenio(c.dias, delAuto.length, m.data.filter((mv) => mv.duenio_id === x.id)),
       })
     }
+    const lista = [...porDuenio.values()].map((x) => {
+      x.autos.sort((a, b) => a.directo - b.directo || a.chofer.nombre.localeCompare(b.chofer.nombre))
+      return { ...x, directo: x.autos.every((a) => a.directo), saldo: redondo(x.autos.reduce((s, a) => s + a.cuenta.saldo, 0)) }
+    })
     setError('')
-    setAutos(lista.sort((a, b) => a.chofer.nombre.localeCompare(b.chofer.nombre)))
+    setDuenios(lista)
   }
   useEffect(() => { cargar() }, [])
   useAtras(!!abierto, () => setAbierto(null))
-  useArriba(abierto?.duenioId)
+  useArriba(abierto)
 
-  const auto = abierto && autos?.find((a) => a.chofer.id === abierto.choferId)
-  const duenio = auto?.duenios.find((x) => x.id === abierto.duenioId)
-  if (duenio) return <main className="pantalla"><Duenio auto={auto} duenio={duenio} alCambiar={cargar} /></main>
+  const duenio = abierto && duenios?.find((x) => x.id === abierto)
+  if (duenio) return <main className="pantalla"><Duenio duenio={duenio} alCambiar={cargar} /></main>
 
-  // En pesos enteros: al dividir en tres quedan centavos sueltos (3 × 2.066,67 = 6.200,01).
-  const total = Math.round((autos ?? []).flatMap((a) => a.duenios).reduce((s, x) => s + x.cuenta.saldo, 0))
+  // Agrupados por los choferes de sus autos ("Martín": sus tres dueños; "Darío y Francisca": el dueño de los dos).
+  const grupos = new Map()
+  for (const x of duenios ?? []) {
+    const clave = x.autos.map((a) => a.chofer.id).join()
+    if (!grupos.has(clave)) grupos.set(clave, { titulo: x.autos.map((a) => a.chofer.nombre).join(' y '), directo: x.directo, duenios: [] })
+    grupos.get(clave).duenios.push(x)
+  }
+  const ordenados = [...grupos.values()].sort((a, b) => a.directo - b.directo || a.titulo.localeCompare(b.titulo))
   return (
     <main className="pantalla">
       <h1>Dueños de los autos</h1>
@@ -62,34 +69,17 @@ export default function CuentasDuenios() {
           <button className="boton secundario" onClick={cargar}>Probar de nuevo</button>
         </>
       )}
-      {!autos && !error && <p>Cargando…</p>}
-      {autos?.length === 0 && (
-        <p className="ayuda">
-          No hay dueños cargados.
-        </p>
-      )}
-      {autos?.length > 0 && (
-        <div className={'saldo-grande' + (total > 0.005 ? ' rojo' : '')}>
-          <span>{total < -0.005 ? 'Cobraron de más' : 'Les falta cobrar'}</span>
-          <strong>{dinero(Math.abs(total))}</strong>
-        </div>
-      )}
-      {autos?.map((a) => (
-        <section key={a.chofer.id}>
-          <h2>Auto que maneja {a.chofer.nombre}</h2>
-          {(!a.cuentas.conDuenio || a.cuentas.directo) && (
-            <p className="aviso error">
-              {a.cuentas.conDuenio
-                ? 'Este chofer le paga directo al dueño: lo del dueño no pasa por la remisería.'
-                : 'Este chofer no tiene cargada la parte del dueño del auto (en su ficha), así que no se les anota nada.'}
-            </p>
-          )}
+      {!duenios && !error && <p>Cargando…</p>}
+      {duenios?.length === 0 && <p className="ayuda">No hay dueños cargados.</p>}
+      {ordenados.map((g) => (
+        <section key={g.titulo}>
+          <h2>{g.titulo}</h2>
           <ul className="lista">
-            {a.duenios.map((x) => (
+            {g.duenios.sort((a, b) => a.nombre.localeCompare(b.nombre)).map((x) => (
               <li key={x.id}>
-                <button className="fila" onClick={() => setAbierto({ choferId: a.chofer.id, duenioId: x.id })}>
+                <button className="fila" onClick={() => setAbierto(x.id)}>
                   <span><strong>{x.nombre}</strong></span>
-                  <SaldoFila saldo={x.cuenta.saldo} />
+                  <SaldoFila saldo={x.saldo} />
                 </button>
               </li>
             ))}
@@ -100,6 +90,7 @@ export default function CuentasDuenios() {
   )
 }
 
+const redondo = (n) => Math.round(n * 100) / 100
 const textoSaldoDuenio = (saldo) => (Math.abs(saldo) < 0.005 ? 'Está al día' : saldo > 0 ? 'Le falta cobrar' : 'Cobró de más')
 
 function SaldoFila({ saldo }) {
@@ -111,11 +102,10 @@ function SaldoFila({ saldo }) {
   )
 }
 
-function Duenio({ auto, duenio, alCambiar }) {
-  const { cuenta } = duenio
-  const n = auto.duenios.length
-  const p = auto.cuentas.parteDuenio
-  const saldo = cuenta.saldo
+// Un dueño: el saldo total y cada auto por separado (su saldo, lo anotado y el detalle de cada día).
+function Duenio({ duenio, alCambiar }) {
+  const { saldo } = duenio
+  const varios = duenio.autos.length > 1
   return (
     <section className="mis-cuentas fija">
       <h1>{duenio.nombre}</h1>
@@ -123,18 +113,23 @@ function Duenio({ auto, duenio, alCambiar }) {
         <span>{textoSaldoDuenio(saldo)}</span>
         {Math.abs(saldo) >= 0.005 && <strong>{dinero(Math.abs(saldo))}</strong>}
       </div>
-      <p className="ayuda sin-margen">
-        Dueño del auto que maneja {auto.chofer.nombre}
-        {n > 1 ? `, con ${auto.duenios.filter((x) => x.id !== duenio.id).map((x) => x.nombre).join(' y ')}` : ''}.
-      </p>
-      <NuevoMovimiento duenio={duenio} chofer={auto.chofer} alGuardar={alCambiar} />
-      {cuenta.dias.length === 0 && <p className="ayuda sin-margen">Todavía no hay nada anotado.</p>}
-      {[...cuenta.dias].reverse().map((d) => <DiaDuenio key={d.dia} d={d} alCambiar={alCambiar} />)}
+      {duenio.autos.map((a) => (
+        <div key={a.id} className="auto-duenio">
+          <div className="titulo-auto-duenio">
+            <h2>{a.chofer.nombre}</h2>
+            {varios && <SaldoFila saldo={a.cuenta.saldo} />}
+          </div>
+          {a.otros.length > 0 && <small className="ayuda">Con {a.otros.join(' y ')}</small>}
+          {!a.conDuenio && <p className="aviso error sin-margen">Falta la parte del dueño en la ficha de {a.chofer.nombre}.</p>}
+          <NuevoMovimiento auto={a} alGuardar={alCambiar} />
+          {[...a.cuenta.dias].reverse().map((d) => <DiaDuenio key={d.dia} d={d} auto={a} alCambiar={alCambiar} />)}
+        </div>
+      ))}
     </section>
   )
 }
 
-function DiaDuenio({ d, alCambiar }) {
+function DiaDuenio({ d, auto, alCambiar }) {
   return (
     <details className="dia-cuentas">
       <summary>
@@ -150,15 +145,15 @@ function DiaDuenio({ d, alCambiar }) {
         {d.cobro > 0 && <div><dt>Cobró</dt><dd>{dinero(d.cobro)}</dd></div>}
         <div><dt>Le falta cobrar al terminar el día</dt><dd>{dinero(d.saldo)}</dd></div>
       </dl>
-      {d.movimientos.map((m) => <Movimiento key={m.id} m={m} alBorrar={alCambiar} />)}
+      {d.movimientos.map((m) => <Movimiento key={m.id} m={m} auto={auto} alBorrar={alCambiar} />)}
     </details>
   )
 }
 
-function Movimiento({ m, alBorrar }) {
+function Movimiento({ m, auto, alBorrar }) {
   const [borrando, setBorrando] = useState(false)
   async function borrar() {
-    const aviso = m.tipo === 'pago_chofer' ? ' También se borra el descuento que se le hizo al chofer.' : ''
+    const aviso = m.tipo === 'pago_chofer' && !auto.directo ? ' También se borra el descuento que se le hizo al chofer.' : ''
     if (!window.confirm('¿Borrar este movimiento?' + aviso)) return
     setBorrando(true)
     const { error } = await supabase.rpc('borrar_movimiento_duenio', { p_id: m.id })
@@ -167,7 +162,7 @@ function Movimiento({ m, alBorrar }) {
     else alBorrar()
   }
   const texto = m.tipo === 'fijar' ? `Le faltaba cobrar ${dinero(m.monto)} al empezar el día`
-    : m.tipo === 'pago_chofer' ? `Se lo pagó el chofer directo: ${dinero(m.monto)}`
+    : m.tipo === 'pago_chofer' ? `Le pagó ${auto.chofer.nombre}: ${dinero(m.monto)}`
     : `Se le dio ${dinero(m.monto)}`
   return (
     <div className="ajuste-cuentas">
@@ -177,9 +172,9 @@ function Movimiento({ m, alBorrar }) {
   )
 }
 
-function NuevoMovimiento({ duenio, chofer, alGuardar }) {
+function NuevoMovimiento({ auto, alGuardar }) {
   const [abierto, setAbierto] = useState(false)
-  const [tipo, setTipo] = useState('pago')
+  const [tipo, setTipo] = useState(auto.directo ? 'pago_chofer' : 'pago')
   const [monto, setMonto] = useState('')
   const [fecha, setFecha] = useState(fechaLocal())
   const [motivo, setMotivo] = useState('')
@@ -189,11 +184,14 @@ function NuevoMovimiento({ duenio, chofer, alGuardar }) {
   if (!abierto) {
     return <button type="button" className="boton secundario" onClick={() => { setError(''); setAbierto(true) }}>💵 Anotar un pago</button>
   }
-  const tipos = {
-    pago: 'Se le dio plata',
-    pago_chofer: `Se la pagó ${chofer.nombre} directo (también se le descuenta de lo que debe)`,
-    fijar: 'Saldo inicial: lo que le faltaba cobrar ese día',
-  }
+  // Si el chofer le paga directo al dueño, lo único que se anota es lo que le pagó (no se le descuenta nada al chofer: SQL 075).
+  const tipos = auto.directo
+    ? { pago_chofer: `Le pagó ${auto.chofer.nombre}`, fijar: 'Saldo inicial: lo que le faltaba cobrar ese día' }
+    : {
+      pago: 'Se le dio plata',
+      pago_chofer: `Se la pagó ${auto.chofer.nombre} directo (también se le descuenta de lo que debe)`,
+      fijar: 'Saldo inicial: lo que le faltaba cobrar ese día',
+    }
   async function guardar(e) {
     e.preventDefault()
     setError('')
@@ -202,7 +200,7 @@ function NuevoMovimiento({ duenio, chofer, alGuardar }) {
     if (!fecha) return setError('Elegí el día.')
     setGuardando(true)
     const { error } = await supabase.rpc('registrar_movimiento_duenio', {
-      p_duenio: duenio.id, p_tipo: tipo, p_monto: importe, p_fecha: fecha, p_motivo: motivo.trim() || null,
+      p_duenio: auto.id, p_tipo: tipo, p_monto: importe, p_fecha: fecha, p_motivo: motivo.trim() || null,
     })
     setGuardando(false)
     if (error) return setError('No se pudo guardar: ' + textoError(error))

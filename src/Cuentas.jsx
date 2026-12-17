@@ -1,29 +1,41 @@
 import { useState } from 'react'
-import { useArribaAlCambiar } from './atras.js'
+import { useArriba, useAtras } from './atras.js'
 import CuentasCorrientes from './CuentasCorrientes.jsx'
 import SaldosChoferes from './SaldosChoferes.jsx'
 import Facturacion from './Facturacion.jsx'
 import CuentasDuenios from './CuentasDuenios.jsx'
 
 // Pestaña "Cuentas" (solo admin): toda la plata de la remisería en un lugar (15/12/2026, para dejar el Excel).
-// "Dueños": los dueños de los autos que manejan otros (17/12/2026).
-const PARTES = [['clientes', 'Clientes'], ['choferes', 'Choferes'], ['duenios', 'Dueños'], ['facturacion', 'Facturación']]
+// Por partes, como la ficha del chofer (17/12/2026): arranca con la lista y se entra a cada una; se vuelve con el botón atrás.
+const PARTES = [
+  ['clientes', '🧾 Clientes'],
+  ['choferes', '🚗 Choferes'],
+  ['duenios', '🔑 Dueños de los autos'],
+  ['facturacion', '📈 Facturación'],
+]
 
 export default function Cuentas({ onVerViaje }) {
-  // "vez" cambia con cada toque: al tocar la parte en la que ya está, vuelve a su lista.
-  const [{ parte, vez }, setDonde] = useState({ parte: 'clientes', vez: 0 })
-  useArribaAlCambiar(vez)
+  const [parte, setParte] = useState(null) // null = la lista de partes
+  useAtras(!!parte, () => setParte(null))
+  useArriba(parte)
+
+  if (parte === 'clientes') return <CuentasCorrientes onVerViaje={onVerViaje} />
+  if (parte === 'choferes') return <SaldosChoferes />
+  if (parte === 'duenios') return <CuentasDuenios />
+  if (parte === 'facturacion') return <Facturacion />
   return (
-    <>
-      <div className="partes-cuentas">
+    <main className="pantalla">
+      <h1>Cuentas</h1>
+      <ul className="lista partes-ficha">
         {PARTES.map(([id, texto]) => (
-          <button key={id} className={parte === id ? 'activa' : ''} onClick={() => setDonde({ parte: id, vez: vez + 1 })}>{texto}</button>
+          <li key={id}>
+            <button type="button" className="fila" onClick={() => setParte(id)}>
+              <span><strong>{texto}</strong></span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </li>
         ))}
-      </div>
-      {parte === 'clientes' && <CuentasCorrientes key={vez} onVerViaje={onVerViaje} />}
-      {parte === 'choferes' && <SaldosChoferes key={vez} />}
-      {parte === 'duenios' && <CuentasDuenios key={vez} />}
-      {parte === 'facturacion' && <Facturacion key={vez} />}
-    </>
+      </ul>
+    </main>
   )
 }

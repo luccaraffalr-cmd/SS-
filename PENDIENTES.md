@@ -1,16 +1,11 @@
 # Pendientes — Senda Segura (actualizado el 17/12/2026)
 
 ## 1. Hecho pero sin publicar (en esta compu, sin commit)
-- Cuentas de los autos de otro dueño (SQL 073, 17/12): "le paga directo al dueño", Cuentas → Dueños (los tres hermanos) y
-  "⛽ Cargué nafta" con el ticket. Ver "10 bis" del 17/12. SQL 073 corrido y probado con datos inventados. Falta: cargar los dueños y el % en las fichas,
-  probarlo con datos reales y publicar.
-- Sin textos de ayuda en toda la app (17/12). Quedan 4 "vitales" a definir con el usuario (¿con una "i"?): devolver un viaje,
-  corregir un pago aprobado, pasos de la ubicación del chofer y "Motivo (lo ve el chofer)".
-- Más rápido (17/12): la app se baja por partes (`src/cargar.js`), `public/_headers` (el celular guarda los archivos), relojes
-  y consultas que no corren con la app en segundo plano. **SQL 074** (permisos que se calculan una vez por consulta: la lista de
-  viajes de 82 a 3 ms; índices; limpieza de ubicaciones a las 4 AM): corrido y verificado (cada rol ve lo mismo que antes).
-- "Pendientes" abajo del buscador en Viajes y Fernando siempre al final de las listas para elegir chofer (`src/Viajes.jsx`,
-  `src/ElegirChofer.jsx`, `src/ViajesFijos.jsx`, `src/estilos.css`): compilado y probado con datos inventados, sin commit.
+- Un dueño con varios autos (SQL 075, 17/12): Cuentas → Dueños agrupado por chofer, cada chofer por separado y el total del dueño.
+  SQL 075 corrido y verificado; publicado.
+- Cuentas por partes (17/12): arranca con la lista de las 4 y se entra a cada una. Publicado.
+- Sin textos de ayuda en toda la app (17/12, publicado). Quedan 4 "vitales" a definir con el usuario (¿con una "i"?): devolver
+  un viaje, corregir un pago aprobado, pasos de la ubicación del chofer y "Motivo (lo ve el chofer)".
 
 ## 2. A medias o sin verificar en un celular real
 - Avisos que no suenan (a Claudia y a otro chofer): la app borra sola los avisos viejos al abrirla (16/12). Falta confirmar con
@@ -41,7 +36,8 @@
 
 ## 4. Próximos cambios pedidos
 - **Gastos del auto** (service, arreglos, seguro, patente) a cargo de los dueños: el usuario lo tiene que charlar.
-- **A futuro**: un usuario para el dueño del auto, que vea sus cuentas y los tickets de nafta.
+- **A futuro**: un usuario para el dueño del auto, que vea sus cuentas (cada chofer por separado y el total, como en Cuentas →
+  Dueños) y los tickets de nafta.
 - **Pedidos de Fernando**: no hay ninguno anotado en el repo ni en las conversaciones con Claude. Anotarlos acá.
 - **Dejar el Excel (etapa 3)**: comparar unas semanas la app con la planilla, un botón para bajar todo (viajes, cuentas,
   saldos) y después dejar de escribir en la planilla.

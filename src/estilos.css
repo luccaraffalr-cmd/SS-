@@ -1090,3 +1090,8 @@ body.sin-senal .pestanas { top: 40px; }
 .boton.boton-estado.fuera_de_servicio { background: #e5e7eb; color: #4b5563; border: 1px solid #d1d5db; }
 .partes-ficha { margin-top: 16px; }
 .partes-ficha .fila > span:last-child { font-size: 1.6rem; color: #9ca3af; line-height: 1; }
+
+/* Cuentas → Dueños: cada auto de un dueño (17/12/2026) */
+.auto-duenio { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.titulo-auto-duenio { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.titulo-auto-duenio h2 { margin: 0; }

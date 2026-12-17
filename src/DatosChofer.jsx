@@ -140,7 +140,7 @@ export default function DatosChofer({ choferId }) {
             <input type="checkbox" checked={directo} onChange={(e) => setDirecto(e.target.checked)} />
             Le paga directo al dueño
           </label>
-          {!directo && <DueniosDelAuto choferId={choferId} />}
+          <DueniosDelAuto choferId={choferId} />
         </>
       )}
       <label className="casilla">
@@ -158,18 +158,24 @@ export default function DatosChofer({ choferId }) {
   )
 }
 
-// Los dueños del auto, cuando lo del dueño pasa por la remisería (17/12/2026, SQL 073): se reparte en partes iguales, y la cuenta de
-// cada uno está en Cuentas → Dueños. Si el auto es de uno solo, se carga uno.
+// Los dueños del auto (17/12/2026, SQL 073 y 075): lo del dueño se reparte en partes iguales, y la cuenta de cada uno está en
+// Cuentas → Dueños. Un mismo dueño puede tener varios autos: si se escribe un nombre que ya está, es el mismo dueño.
 function DueniosDelAuto({ choferId }) {
   const [duenios, setDuenios] = useState(null)
   const [nombre, setNombre] = useState('')
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
+  const [todos, setTodos] = useState([]) // los nombres de todos los dueños, para elegir uno que ya está
+
   async function cargar() {
-    const { data, error } = await supabase.from('duenios_auto').select('id, nombre').eq('chofer_id', choferId).order('id')
-    if (error) setError('No se pudieron cargar los dueños: ' + error.message)
-    else setDuenios(data)
+    const [a, t] = await Promise.all([
+      supabase.from('duenios_auto').select('id, duenios(nombre)').eq('chofer_id', choferId).order('id'),
+      supabase.from('duenios').select('nombre').order('nombre'),
+    ])
+    if (a.error || t.error) return setError('No se pudieron cargar los dueños: ' + (a.error || t.error).message)
+    setDuenios(a.data.map((x) => ({ id: x.id, nombre: x.duenios?.nombre ?? '?' })))
+    setTodos(t.data.map((x) => x.nombre))
   }
   useEffect(() => { cargar() }, [choferId]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -177,16 +183,16 @@ function DueniosDelAuto({ choferId }) {
     setError('')
     if (!nombre.trim()) return setError('Escribí el nombre del dueño.')
     setOcupado(true)
-    const { error } = await supabase.from('duenios_auto').insert({ chofer_id: choferId, nombre: nombre.trim() })
+    const { error } = await supabase.rpc('agregar_duenio_auto', { p_chofer: choferId, p_nombre: nombre.trim() })
     setOcupado(false)
     if (error) return setError('No se pudo agregar: ' + error.message)
     setNombre('')
     cargar()
   }
   async function sacar(d) {
-    if (!window.confirm(`¿Sacar a ${d.nombre} de los dueños? Se borra su cuenta (lo que se le dio). Lo del dueño se reparte entre los demás.`)) return
+    if (!window.confirm(`¿Sacar a ${d.nombre} de los dueños de este auto? Se borra lo que tiene anotado de este auto.`)) return
     setOcupado(true)
-    const { error } = await supabase.from('duenios_auto').delete().eq('id', d.id)
+    const { error } = await supabase.rpc('sacar_duenio_auto', { p_id: d.id })
     setOcupado(false)
     if (error) return setError('No se pudo sacar: ' + error.message)
     cargar()
@@ -203,7 +209,10 @@ function DueniosDelAuto({ choferId }) {
         </div>
       ))}
       <div className="fila-agregar">
-        <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre del dueño" />
+        <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre del dueño" list={'duenios-' + choferId} />
+        <datalist id={'duenios-' + choferId}>
+          {todos.filter((n) => !duenios?.some((d) => d.nombre === n)).map((n) => <option key={n} value={n} />)}
+        </datalist>
         <button type="button" className="boton-chico" disabled={ocupado} onClick={agregar}>Agregar</button>
       </div>
       {error && <p className="aviso error sin-margen">{error}</p>}

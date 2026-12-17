@@ -820,6 +820,12 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
     iguales** entre los dueños y se les anota **el día del viaje** (aunque el chofer todavía no haya pagado). Desde el 15/12, o desde
     un saldo inicial. Solo lo ven los admins (Lucca y Fernando): **Cuentas → Dueños**, con "💵 Anotar un pago" (se le dio plata, se
     la pagó el chofer directo —que también se le descuenta al chofer— o saldo inicial). Los dueños se cargan en la ficha del chofer.
+  - **(2026-12-17, SQL 075) Un dueño puede tener varios autos** (uno tiene los autos de los dos choferes que le pagan directo). Su
+    cuenta muestra el saldo total y cada chofer por separado (su saldo, lo anotado y cada día). En Cuentas → Dueños van agrupados
+    por los choferes (solo el nombre, sin "auto que maneja"): arriba los que pasan por la remisería, abajo los que le pagan directo.
+    Con los que le pagan directo se anota "Le pagó <chofer>" (no se le descuenta nada al chofer) o un saldo inicial.
+- **(2026-12-17) Cuentas, por partes** (como la ficha del chofer): la pestaña arranca con la lista (Clientes, Choferes, Dueños de los
+  autos, Facturación) y se entra a cada una; se vuelve con el botón atrás. Antes eran cuatro botones arriba, siempre a la vista.
   - **Nafta por carga, con el ticket**: el chofer con auto de otro dueño carga cada vez que pone nafta (📒 Historial → "⛽ Cargué
     nafta": monto, día, foto del ticket o ticket digital, nota). Cuenta el día de la carga; en el pago del viaje ya no se le pide
     nafta. Si un día solo cargó nafta, la mitad le toca al dueño (resta). La puede borrar el mismo día; después, solo el admin.
