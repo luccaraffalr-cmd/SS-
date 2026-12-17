@@ -28,8 +28,11 @@ export default function AlertaSinChofer({ onVer, soloDe = null }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'viajes' }, cargar)
       .subscribe()
     // Cada 30 segundos: los programados que llegan a su hora de asignación.
-    const reloj = setInterval(() => { setAhora(Date.now()); cargar() }, 30 * 1000)
-    return () => { supabase.removeChannel(canal); clearInterval(reloj) }
+    // En segundo plano, no (17/12/2026); al volver, lee de nuevo.
+    const reloj = setInterval(() => { if (!document.hidden) { setAhora(Date.now()); cargar() } }, 30 * 1000)
+    const alVolver = () => { if (document.visibilityState === 'visible') { setAhora(Date.now()); cargar() } }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => { supabase.removeChannel(canal); clearInterval(reloj); document.removeEventListener('visibilitychange', alVolver) }
   }, [soloDe])
 
   return <CartelAlertas viajes={viajes} ahora={ahora} onVer={onVer} />

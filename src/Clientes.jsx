@@ -42,10 +42,6 @@ export default function Clientes({ esAdmin }) {
   return (
     <main className="pantalla">
       <h1>Clientes</h1>
-      <p className="ayuda">
-        Los clientes guardados se eligen al cargar un viaje: se completan su teléfono y su nota, y aparecen sus viajes de
-        siempre. Si tiene cuenta corriente, al chofer le aparece ya elegida al cobrar.
-      </p>
       <button className="boton" onClick={() => setAbierto(VACIO)}>➕ Nuevo cliente</button>
       <input className="buscador-clientes separada" type="search" value={texto} onChange={(e) => setTexto(e.target.value)}
         placeholder="🔍 Buscar por nombre o teléfono" autoComplete="off" />
@@ -148,7 +144,7 @@ function FichaCliente({ cliente, clientes, onListo, onNuevoViaje }) {
           <input value={datos.nombre} onChange={cambiar('nombre')} required placeholder="ej: Juan Pérez" />
           {repetido && (
             <small className="ayuda texto-alerta">
-              Ya hay un cliente que se llama así ({repetido.nombre}). Si es el mismo, usá ese.
+              Ya hay un cliente que se llama así ({repetido.nombre}).
             </small>
           )}
         </label>
@@ -160,7 +156,6 @@ function FichaCliente({ cliente, clientes, onListo, onNuevoViaje }) {
         <label>
           Nota fija (opcional)
           <textarea rows={2} value={datos.nota} onChange={cambiar('nota')} placeholder="ej: va con silla de ruedas" />
-          <small className="ayuda">Se agrega sola a Observaciones cuando lo elegís en un viaje.</small>
         </label>
         <label>
           Cuenta corriente
@@ -168,7 +163,6 @@ function FichaCliente({ cliente, clientes, onListo, onNuevoViaje }) {
             <option value="">No tiene (paga en el viaje)</option>
             {cuentas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </select>
-          <small className="ayuda">Si tiene, al cobrar al chofer le aparece ya elegida (y la puede cambiar a efectivo).</small>
         </label>
         {error && !otro && !confirmandoBorrar && <p className="aviso error">{error}</p>}
         <button className="boton" disabled={enviando}>{enviando ? 'Guardando…' : esNuevo ? 'Guardar cliente' : 'Guardar cambios'}</button>

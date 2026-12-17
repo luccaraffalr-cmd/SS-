@@ -107,8 +107,8 @@ export default function Facturacion() {
       )}
       <p className="ayuda">
         {datos.dolar
-          ? `Dólares al blue (venta) de cada día. El último: ${dinero(datos.dolar.venta)}, del ${fechaCorta(new Date(datos.dolar.fecha + 'T12:00'))}.`
-          : 'La cotización del dólar todavía no llegó: aparece sola en unos minutos.'}
+          ? `Dólar blue: ${dinero(datos.dolar.venta)} (${fechaCorta(new Date(datos.dolar.fecha + 'T12:00'))})`
+          : 'Todavía no llegó la cotización del dólar.'}
       </p>
     </main>
   )

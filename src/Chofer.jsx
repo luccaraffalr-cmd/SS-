@@ -17,13 +17,6 @@ import { useArribaAlCambiar } from './atras.js'
 import BotonSalir from './BotonSalir.jsx'
 import { alTocarAviso, avisoAtendido } from './avisoTocado.js'
 
-const AYUDA_ESTADO = {
-  fuera_de_servicio: 'No estás trabajando.',
-  libre: 'Estás trabajando, pero no estás anunciado en la base.',
-  en_cola: '',
-  en_viaje: 'Tenés un viaje asignado.',
-}
-
 // App del chofer: su estado, la cola y quién está libre o en viaje.
 // enGestion: la pestaña "Manejar" de alguien de gestión (el cierre de sesión y los avisos están en las otras pestañas).
 // Barra de arriba como la de gestión (14/12/2026): "Inicio" y "Historial" (sus viajes cobrados y sus cuentas, MisCuentas).
@@ -169,10 +162,6 @@ export default function Chofer({ perfil, enGestion = false }) {
         {NOMBRE_ESTADO[estado]}
         {estado === 'en_cola' && miPuesto > 0 && <div className="puesto">Puesto {miPuesto}</div>}
       </div>
-      {AYUDA_ESTADO[estado] && <p className="ayuda centrada">{AYUDA_ESTADO[estado]}</p>}
-      {chofer.oculto && (
-        <p className="ayuda centrada">No entrás en la cola: te asigna viajes gestión, o tomás los que quedan sin chofer.</p>
-      )}
 
       <div className="botonera">
         {puedeAnunciarse && (
@@ -202,7 +191,6 @@ export default function Chofer({ perfil, enGestion = false }) {
               </li>
             ))}
           </ul>
-          <p className="ayuda sin-margen">A la hora de cada viaje que aceptaste te va a sonar el aviso igual.</p>
           <button className="boton peligro" disabled={ocupado} onClick={terminarIgual}>Sí, terminar el día igual</button>
           <button className="boton secundario" onClick={() => setPendientes(null)}>No, seguir trabajando</button>
         </section>

@@ -3,8 +3,8 @@ import 'leaflet/dist/leaflet.css'
 
 const CENTRO_INICIAL = [-34.65, -58.79]
 
-// Si la última ubicación es más vieja que esto, el auto se muestra apagado ("sin señal").
-export const MINUTOS_SIN_SENAL = 3
+// sinSenal y MINUTOS_SIN_SENAL están en estados.js (17/12/2026): así la pestaña Choferes no baja el mapa entero.
+export { MINUTOS_SIN_SENAL, sinSenal } from './estados.js'
 
 // Crea un mapa de OpenStreetMap dentro de un elemento de la página.
 export function crearMapa(elemento) {
@@ -59,8 +59,4 @@ export const crearCapa = (mapa) => L.layerGroup().addTo(mapa)
 
 export function crearMarcador(lat, lon, icono) {
   return L.marker([lat, lon], { icon: icono })
-}
-
-export function sinSenal(reportadoEn, ahora = Date.now()) {
-  return ahora - new Date(reportadoEn).getTime() > MINUTOS_SIN_SENAL * 60 * 1000
 }

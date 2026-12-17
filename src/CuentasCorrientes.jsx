@@ -122,7 +122,7 @@ function SinLinkear({ datos, onCambio, onVerViaje }) {
               <span className="ayuda sin-margen">
                 {fechaCorta(mediodia(v.dia))} · {v.origen}{v.destino && <> → {v.destino}</>} · <strong>{dinero(v.total)}</strong>
               </span>
-              <small>Este viaje no tiene un cliente guardado. Abrilo y elegile el cliente.</small>
+              <small>Este viaje no tiene un cliente guardado.</small>
               <button className="boton secundario" onClick={() => onVerViaje(v.id)}>Abrir el viaje</button>
             </div>
           ))}
@@ -263,7 +263,6 @@ function FichaCuenta({ cuenta, onCambio, onVerViaje }) {
           <p className="sin-margen">
             {datos.clientes.length ? datos.clientes.map((c) => c.nombre).join(', ') : 'Ninguno todavía.'}
           </p>
-          <p className="ayuda sin-margen">Se cambia en la pestaña Clientes, en la ficha de cada uno.</p>
         </div>
       )}
       <div className="separada">
@@ -335,7 +334,6 @@ function SaldoInicial({ cuentaId, desde, alGuardar }) {
       <label>
         Cuánto debía al terminar el {cierre(desde)}
         <input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="ej: 50.000" />
-        <small className="ayuda">La app le suma los viajes desde el {fechaCorta(mediodia(desde))}.</small>
       </label>
       <label className="casilla">
         <input type="checkbox" checked={aFavor} onChange={(e) => setAFavor(e.target.checked)} />
@@ -439,7 +437,7 @@ function FormCuenta({ cuenta, onListo }) {
       {!esNueva && (
         <label className="casilla">
           <input type="checkbox" checked={datos.activo} onChange={(e) => setDatos({ ...datos, activo: e.target.checked })} />
-          Activa (si la desmarcás, no aparece para elegir en los viajes nuevos)
+          Activa
         </label>
       )}
       {error && <p className="aviso error">{error}</p>}

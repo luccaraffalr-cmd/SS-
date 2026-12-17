@@ -18,13 +18,14 @@ function leerBorrador(clave) {
 // Importe + forma de pago (+ cuenta corriente si corresponde: una de la lista u "Otro" con el nombre).
 // Además, como el formulario de la planilla: demora y peaje (se cobran aparte) y nafta (lo que cargó el chofer).
 // onGuardar(importe, forma, cuenta, otro, { demora, peaje, nafta, destino? }) devuelve una promesa con el texto del error,
-// o nada si salió bien. pedirDestino (chofer): muestra el destino para que lo corrija si el cliente cambió (15/12/2026); si el
+// o nada si salió bien. Los que manejan un auto que no es suyo no cargan la nafta acá: van a "⛽ Cargué nafta" con el ticket
+// (17/12/2026, SQL 073); el campo solo aparece si el viaje ya tenía nafta. choferId: el del viaje (sin él, el que está usando la app). pedirDestino (chofer): muestra el destino para que lo corrija si el cliente cambió (15/12/2026); si el
 // viaje se cargó sin destino, lo tiene que escribir (26/10/2026). Se manda solo si lo cambió: así no pisa un cambio de gestión.
 export default function FormPago({
   importeInicial = '', formaInicial = '', cuentaInicial = null, otroInicial = '',
   demoraInicial = null, peajeInicial = null, naftaInicial = null, pedirDestino = false, destinoInicial = '',
   sugerida = false, // cuentaInicial es la del cliente del viaje (pagoSugerido), no una ya guardada
-  textoBoton = 'Guardar pago', onGuardar, onCancelar, borrador = null,
+  textoBoton = 'Guardar pago', onGuardar, onCancelar, borrador = null, choferId = null,
 }) {
   const [guardado] = useState(() => leerBorrador(borrador))
   // null = no lo tocó: vale el del viaje (aunque gestión lo cambie con esta pantalla abierta).
@@ -46,6 +47,18 @@ export default function FormPago({
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [preguntaImporte, setPreguntaImporte] = useState(false) // "¿Seguro que fueron $ X?"
+  const [naftaAparte, setNaftaAparte] = useState(false)
+
+  useEffect(() => {
+    let vigente = true
+    ;(async () => {
+      const id = choferId ?? (await supabase.auth.getSession()).data.session?.user?.id
+      if (!id) return
+      const { data } = await supabase.from('comisiones').select('parte_duenio').eq('chofer_id', id).maybeSingle()
+      if (vigente) setNaftaAparte(data?.parte_duenio !== null && data?.parte_duenio !== undefined)
+    })()
+    return () => { vigente = false }
+  }, [choferId])
 
   useEffect(() => {
     supabase.from('cuentas_corrientes').select('id, nombre, tipo').eq('activo', true).order('nombre')
@@ -98,6 +111,7 @@ export default function FormPago({
   const demoraNum = leerImporte(extras.demora) ?? 0
   const peajeNum = leerImporte(extras.peaje) ?? 0
   const total = importeNum + demoraNum + peajeNum
+  const conNafta = !naftaAparte || extras.nafta.trim() !== ''
 
   return (
     <div className="form-pago">
@@ -124,20 +138,17 @@ export default function FormPago({
           <div className="extras-pago">
             <label>Demora<input inputMode="decimal" placeholder="$" value={extras.demora} onChange={cambiarExtra('demora')} /></label>
             <label>Peaje<input inputMode="decimal" placeholder="$" value={extras.peaje} onChange={cambiarExtra('peaje')} /></label>
-            <label>Nafta/gas<input inputMode="decimal" placeholder="$" value={extras.nafta} onChange={cambiarExtra('nafta')} /></label>
+            {conNafta && <label>Nafta/gas<input inputMode="decimal" placeholder="$" value={extras.nafta} onChange={cambiarExtra('nafta')} /></label>}
           </div>
-          <small className="ayuda sin-margen">
-            Demora y peaje: lo que se cobró aparte. Nafta/gas: lo que cargaste, solo si corresponde.
-            {(demoraNum > 0 || peajeNum > 0) && importeNum > 0 && <> Total que pagó el pasajero: <strong>{dinero(total)}</strong>.</>}
-          </small>
+          {(demoraNum > 0 || peajeNum > 0) && importeNum > 0 && <small className="ayuda sin-margen">Total que pagó el pasajero: <strong>{dinero(total)}</strong></small>}
           {/* Se puede volver a cerrar si no escribió nada (auditoría del 17/11/2026). */}
           {!extras.demora.trim() && !extras.peaje.trim() && !extras.nafta.trim() && (
-            <button type="button" className="boton-texto" onClick={() => setVerExtras(false)}>Cerrar demora, peaje y nafta</button>
+            <button type="button" className="boton-texto" onClick={() => setVerExtras(false)}>Cerrar demora, peaje{conNafta ? ' y nafta' : ''}</button>
           )}
         </>
       ) : (
         <button type="button" className="boton secundario" onClick={() => setVerExtras(true)}>
-          + Agregar demora, peaje o nafta
+          {conNafta ? '+ Agregar demora, peaje o nafta' : '+ Agregar demora o peaje'}
         </button>
       )}
       <div className="formas-pago">

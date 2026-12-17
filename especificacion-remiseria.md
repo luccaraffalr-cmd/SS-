@@ -521,7 +521,7 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
 - **(2026-12-10) Listas para elegir chofer, de la A a la Z** (nuevo viaje, editar, "Pasárselo a otro chofer", viajes fijos):
   todos los choferes activos por nombre, sin importar tildes ni mayúsculas. En los **inmediatos**, primero los que están
   en servicio (en la cola, libres o en viaje) y después los fuera de servicio, cada grupo de la A a la Z; en los programados
-  y viajes fijos, solo de la A a la Z. **Claudia y Lucca, siempre los últimos dos** (en ese orden). Los que tienen aviso
+  y viajes fijos, solo de la A a la Z. **Claudia y Lucca, siempre los últimos dos** (en ese orden; desde el 17/12/2026 también Fernando, último de todos). Los que tienen aviso
   ("el cliente no lo quiere") quedan en su lugar. La cola de choferes no cambia.
 - **(2026-12-10) Qué ve el chofer antes de aceptar** (reemplaza lo del 24/10, 26/10 y 2/11 sobre destino y dirección ocultos):
   - Viaje que le asigna **gestión a mano** (inmediato o programado; también el chofer fijo de un viaje fijo): ve **todo**
@@ -802,7 +802,7 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
 - **(2026-12-17) Viajes más limpio** (pedido del usuario): sin el título "Viajes" ni el selector "📋 Lista / 📅 Calendario"; el
   **Calendario pasa a ser una pestaña de la barra de arriba** (después de Choferes, solo admins), con lo mismo de siempre. Los carteles
   de lo que está esperando algo (pagos y fallidos para aprobar, viajes sin cargar el pago, viajes que no pasaron a la planilla) van
-  juntos en **un solo botón chico "Pendientes"**, naranja apagado; al tocarlo se ven los carteles de siempre, y cada uno lleva
+  juntos en **un solo botón chico "Pendientes"**, naranja apagado, abajo del buscador; al tocarlo se ven los carteles de siempre, y cada uno lleva
   a esos viajes. La pestaña Calendario va después de Choferes.
 - **(2026-12-17) La ficha del chofer, por partes** (pestaña Choferes → tocar uno): arriba su estado, "📞 Llamar" y **"Cambiar estado"**,
   que abre los botones de cada estado con su color (**Libre** en amarillo, **Fuera de servicio** en gris; el que ya tiene no aparece;
@@ -810,6 +810,24 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   configuración"** (nombre, rol, auto, DNI, comisión, contraseña). Al guardar los datos vuelve a la ficha.
 - **(2026-12-17) En "📒 Historial" del chofer no se muestran sus viajes en grande** (en curso, asignados ni ofertas). Si tiene uno para
   contestar, aparece un renglón "🔔 Tenés un viaje para contestar" que lleva a "Inicio".
+- **(2026-12-17) Autos de otro dueño: cuentas de los dueños y cargas de nafta** (SQL 073, `CuentasDuenios.jsx`):
+  - Tres choferes manejan un auto que no es suyo y reparten 50/50 la ganancia (total − comisión − nafta); los peajes son del auto.
+    El % de cada uno lo carga el usuario en la ficha.
+  - **Le paga directo al dueño** (casilla en la ficha; dos de los tres): lo del dueño se calcula y lo ve el chofer ("se lo pagás
+    vos"), pero **no se suma** a lo que le debe a la remisería.
+  - **Pasa por la remisería** (el auto de un chofer, con **tres dueños**: los hermanos del usuario): el chofer le entrega lo del dueño
+    a Fernando (el dueño de la remisería), que se lo va dando a cada uno cuando lo necesita. Lo del dueño se reparte **en partes
+    iguales** entre los dueños y se les anota **el día del viaje** (aunque el chofer todavía no haya pagado). Desde el 15/12, o desde
+    un saldo inicial. Solo lo ven los admins (Lucca y Fernando): **Cuentas → Dueños**, con "💵 Anotar un pago" (se le dio plata, se
+    la pagó el chofer directo —que también se le descuenta al chofer— o saldo inicial). Los dueños se cargan en la ficha del chofer.
+  - **Nafta por carga, con el ticket**: el chofer con auto de otro dueño carga cada vez que pone nafta (📒 Historial → "⛽ Cargué
+    nafta": monto, día, foto del ticket o ticket digital, nota). Cuenta el día de la carga; en el pago del viaje ya no se le pide
+    nafta. Si un día solo cargó nafta, la mitad le toca al dueño (resta). La puede borrar el mismo día; después, solo el admin.
+  - **A futuro (no ahora)**: que el dueño del auto tenga su propio usuario para ver sus cuentas y los tickets de nafta. Los gastos
+    del auto (service, arreglos, seguro, patente) a cargo de los dueños: a charlar con el usuario.
+- **(2026-12-17) Afuera todas las explicaciones de la app** (pedido del usuario: "ninguna aplicación en el mundo te explica qué hace
+  cada botón"). Quedan solo datos, estados ("No hay viajes"), errores, avisos y confirmaciones. Si alguna es vital, se charla y
+  va con una "i" de info que se toca para verla.
 - **(2026-09-29) Viajes fijos** (se repiten todas las semanas, ej. "todos los lunes a las 12"):
   - Se cargan en Viajes → "🔁 Viajes fijos" (admin y operadores): días de la semana (uno o varios), hora de presentación, minutos de anticipación para asignar, datos del viaje y **chofer fijo opcional**.
   - El servidor crea solo los viajes programados de las **próximas 4 semanas**. Cada uno es un viaje normal: se puede cambiar o anular un día suelto (feriado, el cliente avisa que no va) sin tocar el viaje fijo.

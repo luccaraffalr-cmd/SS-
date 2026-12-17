@@ -4,14 +4,16 @@ import { supabase } from './supabase.js'
 // Orden alfabético por el nombre que se ve, sin importar tildes ni mayúsculas ("Álvaro" va con la A).
 export const porNombre = (a, b) => a.trim().localeCompare(b.trim(), 'es', { sensitivity: 'base' })
 
-// Claudia y Lucca van siempre últimos, en este orden, en todas las listas para elegir chofer (pedido del 10/12/2026).
-const AL_FINAL = ['aa150835-9686-4b7e-b52c-b7fb3d2e3ffc', '6ddb90af-f59f-4b82-92a5-779cf29014b3']
+// Claudia, Lucca y Fernando van siempre últimos, en este orden, en todas las listas para elegir chofer (pedido del 10/12/2026;
+// Fernando desde el 17/12/2026, cuando empezó a manejar).
+const AL_FINAL = ['aa150835-9686-4b7e-b52c-b7fb3d2e3ffc', '6ddb90af-f59f-4b82-92a5-779cf29014b3',
+  '66430d98-cc7c-4d5c-a672-31db726d56b2']
 const lugarFijo = (id) => { const i = AL_FINAL.indexOf(id); return i < 0 ? -1 : i }
 export const alFinal = (a, b) => lugarFijo(a.id) - lugarFijo(b.id)
 
 // Orden de la lista para elegir chofer (pedido del 10/12/2026). Inmediatos: primero los que están en servicio y
 // después los fuera de servicio, cada grupo de la A a la Z. Programados (y viajes fijos): solo de la A a la Z.
-// Siempre con Claudia y Lucca al final. Los que tienen aviso ("el cliente no lo quiere") quedan en su lugar.
+// Siempre con Claudia, Lucca y Fernando al final. Los que tienen aviso ("el cliente no lo quiere") quedan en su lugar.
 export function ordenarParaElegir(choferes, inmediato = false) {
   const fuera = (c) => (inmediato && c.estado === 'fuera_de_servicio' ? 1 : 0)
   return [...choferes].sort((a, b) => alFinal(a, b) || fuera(a) - fuera(b)

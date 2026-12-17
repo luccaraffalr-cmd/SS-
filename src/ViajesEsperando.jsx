@@ -5,14 +5,23 @@ import { fechaCorta, fechaLocal, hora } from './viajes.js'
 
 const CADA_CUANTO = 30 * 1000
 
-// Viajes sin chofer, para los choferes (sin datos del cliente). Se actualiza cada 30 segundos.
+// Viajes sin chofer, para los choferes (sin datos del cliente). Se actualiza cada 30 segundos, salvo con la app en segundo plano.
+// Lo usan dos partes de la pantalla a la vez: si una ya lo pidió hace menos de 5 segundos, la otra usa ese mismo pedido
+// (17/12/2026: antes se pedía dos veces).
+let ultimoPedido = { cuando: 0, pedido: null }
+function pedirViajesEsperando(forzar) {
+  if (!forzar && ultimoPedido.pedido && Date.now() - ultimoPedido.cuando < 5000) return ultimoPedido.pedido
+  // .then: el pedido de supabase sale de nuevo cada vez que se lo espera; así sale una sola vez y se comparte el resultado.
+  ultimoPedido = { cuando: Date.now(), pedido: supabase.rpc('viajes_esperando').then((r) => r) }
+  return ultimoPedido.pedido
+}
 function useViajesEsperando() {
   const [viajes, setViajes] = useState(null)
-  const cargar = useCallback(() => supabase.rpc('viajes_esperando').then(({ data }) => setViajes(data ?? [])), [])
+  const cargar = useCallback((forzar = true) => pedirViajesEsperando(forzar).then(({ data }) => setViajes(data ?? [])), [])
   useEffect(() => {
-    cargar()
-    const intervalo = setInterval(cargar, CADA_CUANTO)
-    const alVolver = () => { if (document.visibilityState === 'visible') cargar() }
+    cargar(false)
+    const intervalo = setInterval(() => { if (!document.hidden) cargar(false) }, CADA_CUANTO)
+    const alVolver = () => { if (document.visibilityState === 'visible') cargar(false) }
     document.addEventListener('visibilitychange', alVolver)
     return () => { clearInterval(intervalo); document.removeEventListener('visibilitychange', alVolver) }
   }, [cargar])
@@ -63,10 +72,6 @@ export function AlertaSinChoferChofer({ chofer }) {
               <TomarViaje viaje={v} chofer={chofer} ahora={ahora} onTomado={recargar} />
             </li>
           ))}
-          <li className="ayuda">
-            Si podés hacerlo, anunciate: se le ofrece al primero que se anuncia. Si en un minuto nadie lo toma, lo podés
-            tomar acá.
-          </li>
           {/* "Cerrar" aparte (auditoría del 17/11/2026: "Tocá para cerrar" quedaba pegado a "Tomar este viaje"). */}
           <li>
             <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cerrar</button>
@@ -86,8 +91,8 @@ function TomarViaje({ viaje, chofer, ahora, onTomado }) {
   if (!viaje.tomar_desde) return null
 
   const faltan = Math.ceil((new Date(viaje.tomar_desde).getTime() - ahora) / 1000)
-  if (faltan > 0) return <small>Si nadie se anuncia, en {cuantoTiempo(faltan * 1000)} lo vas a poder tomar.</small>
-  if (chofer.estado === 'fuera_de_servicio') return <small>Para tomarlo, tocá "Empezar a trabajar".</small>
+  if (faltan > 0) return <small>Lo podés tomar en {cuantoTiempo(faltan * 1000)}</small>
+  if (chofer.estado === 'fuera_de_servicio') return null
 
   async function tomar(hacerloAhora = null) {
     setError('')
@@ -147,11 +152,6 @@ export default function ProximosViajes() {
       {/* Solo la hora: los choferes no ven datos de viajes ajenos (10 bis). Título que se entienda (auditoría 17/11). */}
       <h2>Viajes que todavía no tienen chofer ({proximos.length})</h2>
       {proximos.length === 0 && <p className="ayuda sin-margen">Por ahora no hay viajes para más tarde sin chofer.</p>}
-      {proximos.length > 0 && (
-        <p className="ayuda sin-margen">
-          Hora en que cada uno se va a ofrecer. A esa hora se le ofrece al primero de la cola.
-        </p>
-      )}
       <ul className="esperando">
         {proximos.map((v) => (
           <li key={v.id}>

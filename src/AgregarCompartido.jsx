@@ -193,7 +193,6 @@ export default function AgregarCompartido({ compartido, perfil, onListo }) {
             <button type="button" className="opcion-viaje viaje-abierto" onClick={() => { setElegido(ABIERTO); setCampo('') }}>
               <strong className="viaje-titulo">📝 {abierto.esNuevo ? 'Al viaje que estás cargando' : 'Al viaje que tenés abierto'}</strong>
               <span>{abierto.titulo() || 'Todavía sin datos'}</span>
-              <small>Volvés a ese viaje con esto agregado (sin guardar todavía).</small>
             </button>
           )}
           <button type="button" className="boton azul-oscuro" onClick={elegirNuevo}>+ Nuevo viaje</button>

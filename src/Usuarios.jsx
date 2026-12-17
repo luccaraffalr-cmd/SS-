@@ -31,7 +31,6 @@ export default function Usuarios({ yo }) {
   return (
     <main className="pantalla">
       <h1>Usuarios</h1>
-      <p className="ayuda">La gente de gestión. Los choferes están en la pestaña Choferes.</p>
       <button className="boton" onClick={() => setEditando('nuevo')}>+ Nuevo usuario</button>
       {lista === null && <p>Cargando…</p>}
       <ul className="lista">
@@ -83,21 +82,16 @@ export function NuevoUsuario({ onListo, rolInicial = 'chofer' }) {
             <option value="operador">Operador</option>
             <option value="admin">Administrador</option>
           </select>
-          {datos.rol === 'operador' && (
-            <small className="ayuda">Solo carga viajes y maneja: ve los que cargó él hasta que terminan, y nada más.</small>
-          )}
         </label>
         <label>
           Usuario para entrar
           <input value={datos.usuario} onChange={cambiar('usuario')} required
             autoCapitalize="none" autoCorrect="off" placeholder="ej: juanperez" />
-          <small className="ayuda">Sin espacios ni acentos. También puede ser un email.</small>
         </label>
         <label>
           Contraseña provisoria
           <input value={datos.clave} onChange={cambiar('clave')} required minLength={6}
             autoCapitalize="none" autoCorrect="off" autoComplete="new-password" />
-          <small className="ayuda">Mínimo 6 caracteres. Pasásela por WhatsApp: la primera vez que entre, la app le pide que elija una propia (que vos no vas a saber).</small>
         </label>
         {error && <p className="aviso error">{error}</p>}
         <button className="boton" disabled={enviando}>{enviando ? 'Creando…' : 'Crear usuario'}</button>
@@ -160,13 +154,13 @@ export function EditarUsuario({ perfil, esYo, onListo, onGuardado = null, arriba
         <ul className="lista partes-ficha">
           <li>
             <button type="button" className="fila" onClick={() => setParte('cuentas')}>
-              <span><strong>📒 Historial y cuentas</strong><small>Sus viajes, su saldo y los ajustes</small></span>
+              <span><strong>📒 Historial y cuentas</strong></span>
               <span aria-hidden="true">›</span>
             </button>
           </li>
           <li>
             <button type="button" className="fila" onClick={() => setParte('datos')}>
-              <span><strong>⚙️ Datos y configuración</strong><small>Nombre, rol, auto, DNI, comisión y contraseña</small></span>
+              <span><strong>⚙️ Datos y configuración</strong></span>
               <span aria-hidden="true">›</span>
             </button>
           </li>
@@ -197,25 +191,19 @@ export function EditarUsuario({ perfil, esYo, onListo, onGuardado = null, arriba
             <option value="operador">Operador</option>
             <option value="admin">Administrador</option>
           </select>
-          {esYo && <small className="ayuda">No podés cambiar tu propio rol.</small>}
         </label>
-        {datos.rol === 'operador' && (
-          <small className="ayuda">
-            El operador solo carga viajes: ve los que cargó él hasta que terminan, y nada más (ni plata, ni los viajes de otros).
-          </small>
-        )}
         {datos.rol !== 'chofer' && perfil.rol !== 'chofer' && (
           <label className="casilla">
             <input type="checkbox" checked={datos.maneja}
               onChange={(e) => setDatos({ ...datos, maneja: e.target.checked })} />
-            También maneja (le aparece la pestaña "🚗 Manejar" para tomar y hacer viajes)
+            También maneja
           </label>
         )}
         {!esYo && (
           <label className="casilla">
             <input type="checkbox" checked={datos.activo}
               onChange={(e) => setDatos({ ...datos, activo: e.target.checked })} />
-            Activo (si lo desmarcás, no puede entrar a la app)
+            Activo
           </label>
         )}
         {error && <p className="aviso error">{error}</p>}
@@ -229,7 +217,6 @@ export function EditarUsuario({ perfil, esYo, onListo, onGuardado = null, arriba
           Nueva contraseña provisoria
           <input value={clave} onChange={(e) => setClave(e.target.value)} minLength={6}
             autoCapitalize="none" autoCorrect="off" autoComplete="new-password" />
-          {!esYo && <small className="ayuda">Por si se la olvidó: cuando entre con esta, la app le pide que elija una propia.</small>}
         </label>
         {mensaje && <p className="aviso ok">{mensaje}</p>}
         <button type="button" className="boton secundario" disabled={clave.length < 6} onClick={cambiarClave}>

@@ -90,11 +90,6 @@ export default function UbicacionApp({ perfil, estadoChofer }) {
   return (
     <section className={'tarjeta separada ubicacion-app' + (trabajando ? ' falta' : '')}>
       <h2>📍 {trabajando ? 'Tu ubicación no se está compartiendo bien' : 'Configurá la ubicación'}</h2>
-      <p className="sin-margen">
-        {trabajando
-          ? 'Mientras trabajás, gestión tiene que ver dónde estás. Activá lo que falta:'
-          : 'Antes de empezar a trabajar, dejá todo esto en ✅ (se hace una sola vez):'}
-      </p>
       {sinEnviar && (
         <p className="aviso error sin-margen">
           Hace {cuantoTiempo(segundos * 1000)} que no se manda tu ubicación. Revisá que tengas internet y el GPS prendido.

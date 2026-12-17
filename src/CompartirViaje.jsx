@@ -108,12 +108,6 @@ export default function CompartirViaje({ viaje }) {
   return (
     <div className="tarjeta separada">
       <h2>📍 Seguimiento para el pasajero</h2>
-      <p className="ayuda sin-margen">
-        Un link con el mapa del auto en vivo, la foto, el modelo y la patente. Al terminar el viaje deja de mostrar el mapa (siguen el chofer y sus datos para transferir); si se elimina, dice que se canceló.
-        {viaje.tipo === 'programado' && !viaje.iniciado_en
-          && ' Lo podés mandar desde ya: hasta que el chofer salga a buscarlo, muestra la fecha y la hora (sin el mapa).'}
-        {telefonoParaWhatsApp(viaje.cliente_telefono) && ` "WhatsApp" abre directo el chat con ${viaje.cliente_telefono}.`}
-      </p>
       <div className="dos-columnas">
         {codigo ? (
           <a className="boton verde" href={urlWhatsApp(link, viaje)} target="_blank" rel="noreferrer">WhatsApp</a>

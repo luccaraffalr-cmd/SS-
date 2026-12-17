@@ -9,6 +9,7 @@ export default function DatosChofer({ choferId }) {
   const [datos, setDatos] = useState(null)
   const [comision, setComision] = useState('')
   const [parteDuenio, setParteDuenio] = useState('') // vacío = el auto es suyo (SQL 064)
+  const [directo, setDirecto] = useState(false) // le paga directo al dueño del auto (SQL 073)
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -17,7 +18,7 @@ export default function DatosChofer({ choferId }) {
   useEffect(() => {
     Promise.all([
       supabase.from('choferes').select('*').eq('id', choferId).maybeSingle(),
-      supabase.from('comisiones').select('porcentaje, parte_duenio').eq('chofer_id', choferId).maybeSingle(),
+      supabase.from('comisiones').select('porcentaje, parte_duenio, duenio_directo').eq('chofer_id', choferId).maybeSingle(),
       supabase.from('choferes_privado').select('dni, alias').eq('chofer_id', choferId).maybeSingle(),
     ]).then(([ch, co, pr]) => {
       const c = ch.data ?? {}
@@ -27,6 +28,7 @@ export default function DatosChofer({ choferId }) {
         dni: pr.data?.dni ?? '', alias: pr.data?.alias ?? '',
       })
       setComision(String(co.data?.porcentaje ?? 20))
+      setDirecto(!!co.data?.duenio_directo)
       setParteDuenio(co.data?.parte_duenio === null || co.data?.parte_duenio === undefined ? '' : String(Number(co.data.parte_duenio)))
     })
   }, [choferId])
@@ -57,7 +59,7 @@ export default function DatosChofer({ choferId }) {
         patente: datos.patente.trim().toUpperCase() || null,
         oculto: datos.oculto,
       }),
-      supabase.from('comisiones').upsert({ chofer_id: choferId, porcentaje, parte_duenio: parte }),
+      supabase.from('comisiones').upsert({ chofer_id: choferId, porcentaje, parte_duenio: parte, duenio_directo: parte !== null && directo }),
       // DNI y alias: tabla aparte, que los otros choferes no pueden ver (sí el pasajero, en su link).
       supabase.from('choferes_privado').upsert({
         chofer_id: choferId,
@@ -123,23 +125,28 @@ export default function DatosChofer({ choferId }) {
         Alias (para transferencias)
         <input value={datos.alias} onChange={cambiar('alias')} autoCapitalize="none" autoCorrect="off"
           placeholder="ej: juan.perez.mp" />
-        <small className="ayuda">El DNI y el alias los ve el pasajero en el link de seguimiento. Los otros choferes no.</small>
       </label>
       <label>
         Comisión (%)
         <input inputMode="decimal" value={comision} onChange={(e) => setComision(e.target.value)} />
-        <small className="ayuda">Lo que se queda la remisería de cada viaje. Solo lo ve el admin (y el propio chofer).</small>
       </label>
       <label>
-        Si el auto no es suyo: parte del dueño del auto (%)
+        Parte del dueño del auto (%)
         <input inputMode="decimal" value={parteDuenio} onChange={(e) => setParteDuenio(e.target.value)} placeholder="Vacío si el auto es suyo" />
-        <small className="ayuda">Ej: 50. La ganancia se reparte con el dueño, los peajes son del auto, y lo del dueño se suma a lo que
-          el chofer le debe a la remisería.</small>
       </label>
+      {parteDuenio.trim() !== '' && (
+        <>
+          <label className="casilla">
+            <input type="checkbox" checked={directo} onChange={(e) => setDirecto(e.target.checked)} />
+            Le paga directo al dueño
+          </label>
+          {!directo && <DueniosDelAuto choferId={choferId} />}
+        </>
+      )}
       <label className="casilla">
         <input type="checkbox" checked={datos.oculto}
           onChange={(e) => setDatos({ ...datos, oculto: e.target.checked })} />
-        Oculto (los demás choferes no lo ven y no entra en la cola; solo recibe viajes asignados a mano)
+        Oculto
       </label>
 
       {error && <p className="aviso error">{error}</p>}
@@ -147,6 +154,59 @@ export default function DatosChofer({ choferId }) {
       <button type="button" className="boton" disabled={guardando} onClick={guardar}>
         {guardando ? 'Guardando…' : 'Guardar datos del chofer'}
       </button>
+    </div>
+  )
+}
+
+// Los dueños del auto, cuando lo del dueño pasa por la remisería (17/12/2026, SQL 073): se reparte en partes iguales, y la cuenta de
+// cada uno está en Cuentas → Dueños. Si el auto es de uno solo, se carga uno.
+function DueniosDelAuto({ choferId }) {
+  const [duenios, setDuenios] = useState(null)
+  const [nombre, setNombre] = useState('')
+  const [error, setError] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+
+  async function cargar() {
+    const { data, error } = await supabase.from('duenios_auto').select('id, nombre').eq('chofer_id', choferId).order('id')
+    if (error) setError('No se pudieron cargar los dueños: ' + error.message)
+    else setDuenios(data)
+  }
+  useEffect(() => { cargar() }, [choferId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function agregar() {
+    setError('')
+    if (!nombre.trim()) return setError('Escribí el nombre del dueño.')
+    setOcupado(true)
+    const { error } = await supabase.from('duenios_auto').insert({ chofer_id: choferId, nombre: nombre.trim() })
+    setOcupado(false)
+    if (error) return setError('No se pudo agregar: ' + error.message)
+    setNombre('')
+    cargar()
+  }
+  async function sacar(d) {
+    if (!window.confirm(`¿Sacar a ${d.nombre} de los dueños? Se borra su cuenta (lo que se le dio). Lo del dueño se reparte entre los demás.`)) return
+    setOcupado(true)
+    const { error } = await supabase.from('duenios_auto').delete().eq('id', d.id)
+    setOcupado(false)
+    if (error) return setError('No se pudo sacar: ' + error.message)
+    cargar()
+  }
+
+  return (
+    <div className="duenios-auto">
+      <strong>Dueños del auto</strong>
+      {duenios?.length === 0 && <small className="ayuda">Todavía no hay ninguno cargado.</small>}
+      {duenios?.map((d) => (
+        <div key={d.id} className="ajuste-cuentas">
+          <span>{d.nombre}</span>
+          <button type="button" className="boton-chico" disabled={ocupado} onClick={() => sacar(d)}>Sacar</button>
+        </div>
+      ))}
+      <div className="fila-agregar">
+        <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre del dueño" />
+        <button type="button" className="boton-chico" disabled={ocupado} onClick={agregar}>Agregar</button>
+      </div>
+      {error && <p className="aviso error sin-margen">{error}</p>}
     </div>
   )
 }

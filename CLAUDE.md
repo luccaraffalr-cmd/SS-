@@ -32,7 +32,7 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   (login y elige la pantalla por rol) → `Gestion.jsx` (admin/operador, barra de pestañas) o `Chofer.jsx`.
   - Lógica sin pantalla: `estados.js` (nombres y tiempos), `viajes.js`, `cuentas.js` (cuentas del chofer),
     `atras.js` (botón atrás del celular: `useAtras`; scroll: `useArriba`), `notificaciones*.js`, `adjuntos.js`, `fotos.js`.
-- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 072).
+- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 074).
 - `supabase/functions/`: `usuarios` (crear usuarios, contraseñas), `notificar` (push web + Firebase), `planilla`
   (Google Sheets) y `arreglar-planilla` (de una sola vez; no está subida).
 - `public/`: `sw.js` (web push), `sin-internet.html` (lo muestra la app sin conexión), íconos y logo.
@@ -111,7 +111,8 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
 - Componentes funcionales con hooks; nada de librerías de estado ni de estilos. Lecturas con `supabase.from(...)`;
   todo lo que cambia datos importantes, por **RPC security definer** que controla permisos en la base (RLS siempre).
 - Pantallas internas: se vuelve con el botón atrás (`useAtras`), **sin botones "Volver"**; lo que se abre desde una lista
-  arranca arriba (`useArriba`). Sin carteles flotantes. Hora en 24 hs. Tiempos con una sola unidad (`cuantoTiempo`).
+  arranca arriba (`useArriba`). Sin carteles flotantes. **Sin textos que expliquen qué hace cada cosa** (17/12):
+  solo datos, estados, errores y confirmaciones; si algo es vital, se charla con el usuario y va con una "i" de info. Hora en 24 hs. Tiempos con una sola unidad (`cuantoTiempo`).
 - Archivos con CRLF. Una FK nueva entre dos tablas que ya tienen una rompe los embeds de PostgREST (pasó con el 050).
 
 ## Reglas que no se rompen

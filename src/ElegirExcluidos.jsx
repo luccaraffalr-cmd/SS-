@@ -24,11 +24,6 @@ export default function ElegirExcluidos({ choferes, excluidos, onCambiar }) {
               </button>
             ))}
           </div>
-          <small className="ayuda sin-margen">
-            Tocá los choferes a los que no se les ofrece (por ejemplo, si el viaje necesita un auto con baúl). Se le ofrece al
-            primero de la cola de los demás; a estos, nunca. Si ninguno de los demás lo toma, a gestión le suena el aviso y lo
-            asigna a mano.
-          </small>
         </>
       )}
     </div>

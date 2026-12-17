@@ -114,7 +114,7 @@ export function CampoConAdjuntos({ etiqueta, campo, adjuntos, onCambiar, childre
 
 // Un adjunto: el link o la ubicación se abren (la ubicación, en Google Maps); la foto se ve en grande; el audio suena
 // ahí mismo; el archivo se abre.
-function BotonAdjunto({ adjunto: a }) {
+export function BotonAdjunto({ adjunto: a }) {
   const conArchivo = !!a.ruta
   const [url, setUrl] = useState(conArchivo ? null : a.url)
   const [error, setError] = useState(false)

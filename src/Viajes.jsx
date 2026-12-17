@@ -151,9 +151,10 @@ export default function Viajes({ esAdmin, abrir = null, calendario = false }) {
       .then(({ data }) => setChoferes(data ?? []))
     // Cada pocos segundos: actualiza las cuentas regresivas y le pide al servidor que pase
     // al siguiente chofer las ofertas vencidas (sin esperar al minuto del servidor).
-    const reloj = setInterval(() => setAhora(Date.now()), 5 * 1000)
+    // En segundo plano, ni lo uno ni lo otro (17/12/2026).
+    const reloj = setInterval(() => { if (!document.hidden) setAhora(Date.now()) }, 5 * 1000)
     // (El pedido recién sale al esperar la respuesta: por eso el .then.)
-    const revisar = setInterval(() => supabase.rpc('revisar_asignaciones').then(() => {}), 20 * 1000)
+    const revisar = setInterval(() => { if (!document.hidden) supabase.rpc('revisar_asignaciones').then(() => {}) }, 20 * 1000)
     return () => { clearInterval(reloj); clearInterval(revisar) }
   }, [])
 
@@ -259,7 +260,11 @@ export default function Viajes({ esAdmin, abrir = null, calendario = false }) {
   return (
     <main className={'pantalla' + (elegidos.length > 0 ? ' con-burbuja' : '')}>
       {errorAprobar && <p className="aviso error">{errorAprobar}</p>}
-      {/* Todo lo que está esperando algo, en un solo botón (17/12/2026: la pantalla estaba muy cargada). Al tocarlo se ven
+      {botones}
+
+      <input type="search" className="buscador-viajes separada" value={texto} onChange={(e) => setTexto(e.target.value)}
+        placeholder="🔍 Buscar por cliente, dirección o chofer" autoComplete="off" aria-label="Buscar viajes" />
+      {/* Todo lo que está esperando algo, en un solo botón (17/12/2026: la pantalla estaba muy cargada), abajo del buscador. Al tocarlo se ven
           los carteles de siempre; cada uno lleva a esos viajes. */}
       {pendientes.length > 0 && (
         <button type="button" className={'boton-pendientes' + (verPendientes ? ' abierto' : '')} title={pendientes.join(' · ')}
@@ -293,15 +298,11 @@ export default function Viajes({ esAdmin, abrir = null, calendario = false }) {
         </button>
       )}
       </div>}
-      {botones}
-
-      <input type="search" className="buscador-viajes separada" value={texto} onChange={(e) => setTexto(e.target.value)}
-        placeholder="🔍 Buscar por cliente, dirección o chofer" autoComplete="off" aria-label="Buscar viajes" />
       {busqueda && encontrados !== null && !errorCarga && (
         <p className="ayuda sin-margen">
           {encontrados === 0 ? 'Ningún viaje coincide con la búsqueda.'
             : `${encontrados} ${encontrados === 1 ? 'viaje' : 'viajes'}, de todas las fechas.`
-              + (encontrados > MAXIMO_BUSCADOS ? ` Se ven los ${MAXIMO_BUSCADOS} más nuevos: escribí algo más para achicar la lista.` : '')}
+              + (encontrados > MAXIMO_BUSCADOS ? ` Se ven los ${MAXIMO_BUSCADOS} más nuevos.` : '')}
         </p>
       )}
 

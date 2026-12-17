@@ -33,8 +33,7 @@ export default function ElegirClave({ perfil, onListo }) {
     <main className="pantalla">
       <h1>Hola, {perfil.nombre}</h1>
       <p className="aviso">
-        🔑 Elegí tu contraseña. Es solo tuya: nadie más la va a saber, ni la remisería.
-        La vas a usar para entrar a la app de ahora en adelante.
+        🔑 Elegí tu contraseña
       </p>
       <form className="tarjeta separada" onSubmit={guardar}>
         <p className="ayuda sin-margen">Tu usuario para entrar: <strong>{perfil.usuario}</strong></p>
@@ -42,7 +41,6 @@ export default function ElegirClave({ perfil, onListo }) {
           Contraseña nueva
           <input type="password" value={clave} onChange={(e) => setClave(e.target.value)} required minLength={6}
             autoComplete="new-password" />
-          <small className="ayuda">Mínimo 6 caracteres. Anotala en un lugar seguro.</small>
         </label>
         <label>
           Repetila

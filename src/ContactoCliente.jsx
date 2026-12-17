@@ -34,7 +34,7 @@ export default function ContactoCliente({ viaje, perfil, chofer }) {
       </div>
       {numero && (
         <>
-          <small className="titulo-mensajes">Mensajes ya escritos (los mandás vos desde WhatsApp):</small>
+          <small className="titulo-mensajes">Mensajes ya escritos</small>
           <div className="mensajes-rapidos">
             {MENSAJES_CLIENTE.map(([id, texto, armar]) => (
               <a key={id} href={link(armar(datos))} target="_blank" rel="noreferrer">{texto}</a>

@@ -101,9 +101,6 @@ export default function ViajesGuardados({ cliente }) {
   return (
     <div className="tarjeta separada viajes-guardados">
       <h2>Viajes guardados</h2>
-      <p className="ayuda sin-margen">
-        Al cargarle un viaje, tocás uno y se llenan origen, destino, observaciones y precio. El precio lo ve el chofer.
-      </p>
       {lista === null && !error && <p className="sin-margen">Cargando…</p>}
       {lista?.length === 0 && !editando && <p className="ayuda sin-margen">Todavía no tiene viajes guardados.</p>}
       {lista?.length > 0 && (

@@ -1,14 +1,17 @@
-import React from 'react'
+import React, { Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
 import AvisoVersion from './AvisoVersion.jsx'
 import ActualizarApp from './ActualizarApp.jsx'
-import Seguimiento from './Seguimiento.jsx'
+import { cargarPantalla } from './cargar.js'
 import './estilos.css'
 import { registrarServiceWorker } from './notificaciones.js'
 import { avisoTocado } from './avisoTocado.js'
 import { esAppAndroid } from './ubicacionApp.js'
 import { escucharToquesDeAvisos } from './notificacionesApp.js'
+
+// Se bajan aparte (17/12/2026): el pasajero baja solo su seguimiento (con el mapa), sin la app de la remisería.
+const App = cargarPantalla(() => import('./App.jsx'))
+const Seguimiento = cargarPantalla(() => import('./Seguimiento.jsx'))
 
 // Link de seguimiento del pasajero (/seguir/<código>): página pública, sin usuario ni notificaciones.
 const codigoSeguimiento = window.location.pathname.match(/^\/seguir\/([^/]+)/)?.[1]
@@ -28,11 +31,11 @@ if (!codigoSeguimiento) {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    {codigoSeguimiento ? <Seguimiento codigo={codigoSeguimiento} /> : (
+    {codigoSeguimiento ? <Suspense fallback={null}><Seguimiento codigo={codigoSeguimiento} /></Suspense> : (
       <>
         <AvisoVersion />
         <ActualizarApp />
-        <App />
+        <Suspense fallback={<main className="pantalla"><p>Cargando…</p></main>}><App /></Suspense>
       </>
     )}
   </React.StrictMode>,

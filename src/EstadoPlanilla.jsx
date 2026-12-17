@@ -41,5 +41,5 @@ export default function EstadoPlanilla({ viajeId }) {
     )
   }
   if (envio.pendiente) return <p className="ayuda sin-margen">📄 Pasando a la planilla…</p>
-  return <p className="ayuda sin-margen">📄 Anotado en la planilla (en la columna "N.º viaje app", buscá {viajeId}).</p>
+  return <p className="ayuda sin-margen">📄 Anotado en la planilla</p>
 }

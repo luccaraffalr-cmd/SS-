@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { deFechaLocal, esRechazado, nombreEstado, fechaLocal, hora, limiteParaSalir, problemaDelViaje, unirFechaHora } from './viajes.js'
 import ElegirFechas from './ElegirFechas.jsx'
@@ -14,9 +14,12 @@ import { FORMAS_PAGO, dinero, fechaCorta, leerImporte, pagoSugerido, precioParaC
 import ElegirCliente from './ElegirCliente.jsx'
 import { cuandoSeOfrece } from './TarjetaViaje.jsx'
 import { CampoConAdjuntos } from './Adjuntos.jsx'
-import RecorridoViaje from './RecorridoViaje.jsx'
+import { cargarPantalla } from './cargar.js'
 import ElegirExcluidos from './ElegirExcluidos.jsx'
 import { registrarViajeAbierto } from './viajeAbierto.js'
+
+// El recorrido en el mapa (Leaflet) se baja recién al abrir un viaje que lo tiene (17/12/2026).
+const RecorridoViaje = cargarPantalla(() => import('./RecorridoViaje.jsx'))
 
 // Explicación en palabras de en qué anda la asignación del viaje.
 function textoSituacion(v) {
@@ -438,7 +441,6 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
             )}
             {repetir === 'sueltos' && (
               <>
-                <small className="ayuda sin-margen">Tocá los días del viaje (se marcan en negro).</small>
                 <ElegirFechas fechas={fechasSueltas} onCambiar={setFechasSueltas} />
                 {fechasSueltas.length > 0 && (
                   <p className="resumen-serie">
@@ -515,7 +517,6 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
             {precioEscrito === undefined ? 'Escribí solo números (ej: 9000).'
               : precioEscrito !== null && datos.precio_fecha ? <>Se ve: <strong>{textoPrecio(precioEscrito, datos.precio_fecha)}</strong>. </>
               : precioEscrito !== null ? <>Se ve: <strong>{dinero(precioEscrito)}</strong>. </> : null}
-            {precioEscrito !== undefined && 'Lo ve el chofer, para que todos cobren lo mismo.'}
           </small>
         </label>
         {esNuevo && (
@@ -523,10 +524,6 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
             Chofer (opcional)
             <ElegirChofer valor={choferElegido} onCambiar={setChoferElegido} choferes={choferes} excluidos={excluidos}
               inmediato={datos.tipo === 'inmediato'} />
-            <small className="ayuda">
-              Solo si el cliente pidió un chofer en particular. Si no, se asigna solo.
-              {esProgramado && repetir !== 'no' && ' Como se repite, cada viaje se le ofrece a este chofer 7 días antes y lo tiene que aceptar.'}
-            </small>
           </label>
         )}
 
@@ -568,12 +565,6 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
                 <button type="button" className="boton secundario" onClick={() => setConfirmandoSinChofer(false)}>No</button>
               </div>
             )}
-            {conChofer && choferElegido && (
-              <small className="ayuda">
-                A {viaje.chofer.nombre} le llega el aviso "Se anuló tu viaje"
-                {viaje.iniciado_en && ' y, si no está haciendo otro viaje, vuelve al puesto 1 de la cola'}.
-              </small>
-            )}
             {conChofer && !confirmandoCola && (
               <button type="button" className="boton azul-oscuro" onClick={() => setConfirmandoCola(true)}>
                 ↩️ Mandar a la cola
@@ -609,11 +600,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
               <button type="button" className="boton" disabled={enviando} onClick={guardarTodaLaSerie}>
                 Todos los que faltan
               </button>
-            ) : (
-              <small className="ayuda">
-                {esProgramado ? 'Cambiaste la fecha' : 'Lo pasaste a inmediato'}: eso se puede hacer solo para este viaje.
-              </small>
-            )}
+            ) : null}
           </div>
         ) : (
           <>
@@ -638,7 +625,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
         && (viaje.chofer_id || viaje.tipo === 'programado') && <CompartirViaje viaje={viaje} />}
 
       {!esNuevo && esAdmin && viaje.iniciado_en && (
-        <RecorridoViaje viajeId={viaje.id} enCurso={viaje.estado === 'asignado'} />
+        <Suspense fallback={null}><RecorridoViaje viajeId={viaje.id} enCurso={viaje.estado === 'asignado'} /></Suspense>
       )}
 
       {!esNuevo && viaje.estado === 'fallido' && (
@@ -679,7 +666,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
             <FormPago importeInicial={viaje.importe} {...pagoSugerido(viaje)}
               {...(viaje.forma_pago && { formaInicial: viaje.forma_pago, cuentaInicial: viaje.cuenta_id })}
               otroInicial={viaje.cuenta_otro}
-              demoraInicial={viaje.demora} peajeInicial={viaje.peaje} naftaInicial={viaje.nafta}
+              demoraInicial={viaje.demora} peajeInicial={viaje.peaje} naftaInicial={viaje.nafta} choferId={viaje.chofer_id}
               textoBoton="Guardar (queda registrado)" onGuardar={corregirPago} onCancelar={() => setCorrigiendoPago(false)} />
           ) : (
             <button type="button" className="boton secundario" onClick={() => setCorrigiendoPago(true)}>

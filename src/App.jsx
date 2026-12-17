@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { alCambiarConexion, supabase } from './supabase.js'
 import { textoError } from './estados.js'
 import Ingreso from './Ingreso.jsx'
-import Gestion from './Gestion.jsx'
-import Chofer from './Chofer.jsx'
+import { cargarPantalla } from './cargar.js'
 import BotonSalir from './BotonSalir.jsx'
 import ElegirClave from './ElegirClave.jsx'
 import AgregarCompartido from './AgregarCompartido.jsx'
 import { alCompartir, leerCompartido } from './compartidoApp.js'
 import SinConexion from './SinConexion.jsx'
+
+// Cada uno baja solo su parte (17/12/2026): el chofer no baja las pantallas de gestión.
+const Gestion = cargarPantalla(() => import('./Gestion.jsx'))
+const Chofer = cargarPantalla(() => import('./Chofer.jsx'))
 
 // Toda la app, con el cartel de "Sin señal" arriba (auditoría del 17/11/2026).
 export default function App() {
@@ -91,7 +94,9 @@ function Pantallas() {
   return (
     <>
       <div hidden={!!compartido}>
-        {perfil.rol === 'chofer' ? <Chofer perfil={perfil} /> : <Gestion perfil={perfil} />}
+        <Suspense fallback={<main className="pantalla"><p>Cargando…</p></main>}>
+          {perfil.rol === 'chofer' ? <Chofer perfil={perfil} /> : <Gestion perfil={perfil} />}
+        </Suspense>
       </div>
       {compartido && <AgregarCompartido compartido={compartido} perfil={perfil} onListo={() => setCompartido(null)} />}
     </>

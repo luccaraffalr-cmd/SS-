@@ -717,13 +717,12 @@ textarea {
 .aviso-planilla { background: #dc2626; }
 /* "Pendientes" en Viajes (17/12/2026): un botón chico, naranja apagado; abierto, los carteles de siempre abajo */
 .boton-pendientes {
-  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 7px 14px;
+  display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 7px 14px;
   border: 1px solid #e2bf9c; border-radius: 999px; background: #f5e6d6; color: #8a4a1c;
   font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer;
 }
 .boton-pendientes:active, .boton-pendientes.abierto { background: #ecd5bd; }
-.boton-pendientes.abierto { margin-bottom: 8px; }
-.lista-pendientes-viajes { padding-left: 12px; border-left: 3px solid #e2bf9c; margin-bottom: 12px; }
+.lista-pendientes-viajes { padding-left: 12px; border-left: 3px solid #e2bf9c; margin: 8px 0 0; }
 .lista-pendientes-viajes .aviso-pagos { margin-bottom: 8px; padding: 11px 14px; border: 1px solid #e2bf9c; background: #f5e6d6; color: #8a4a1c; font-weight: 600; }
 .lista-pendientes-viajes .aviso-pagos:active { background: #ecd5bd; }
 .lista-pendientes-viajes .aviso-planilla { border-color: #e8b4b0; background: #f8e1df; color: #8f2a24; }
@@ -1037,6 +1036,13 @@ body.sin-senal .pestanas { top: 40px; }
 .form-destino .boton.secundario { margin-top: 0; }
 .nuevo-ajuste { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 10px; background: #f9fafb; }
 .mis-cuentas.fija { display: flex; flex-direction: column; gap: 16px; }
+/* Cargas de nafta y dueños del auto (17/12/2026, SQL 073) */
+.carga-nafta { background: #fef3c7; flex-wrap: wrap; }
+.carga-nafta > span:first-child { flex: 1 1 100%; }
+.duenios-auto { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: #f9fafb; }
+.duenios-auto .ajuste-cuentas { margin: 0; }
+.fila-agregar { display: flex; gap: 8px; align-items: center; }
+.fila-agregar input { flex: 1; min-width: 0; }
 
 /* Cuentas corrientes de los clientes (CuentasCorrientes.jsx, 15/12/2026) */
 .saldo-fila { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; color: #4b5563; }

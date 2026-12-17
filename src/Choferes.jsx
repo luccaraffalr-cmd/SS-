@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase.js'
 import { NOMBRE_ESTADO, haceCuanto, textoError } from './estados.js'
 import ColaOrdenable from './ColaOrdenable.jsx'
-import { sinSenal } from './mapa.js'
+import { sinSenal } from './estados.js'
 import { useArriba, useAtras } from './atras.js'
 import { EditarUsuario, NuevoUsuario } from './Usuarios.jsx'
 
@@ -43,7 +43,7 @@ export default function Choferes({ esAdmin = false, yo = null }) {
     const canal = supabase.channel('gestion-choferes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'choferes' }, cargar)
       .subscribe()
-    const reloj = setInterval(() => { setAhora(Date.now()); cargarUbicaciones() }, 30 * 1000)
+    const reloj = setInterval(() => { if (!document.hidden) { setAhora(Date.now()); cargarUbicaciones() } }, 30 * 1000)
     return () => { supabase.removeChannel(canal); clearInterval(reloj) }
   }, [])
 
@@ -102,7 +102,6 @@ export default function Choferes({ esAdmin = false, yo = null }) {
       {error && <p className="aviso error">{error}</p>}
       <section className="tarjeta">
         {lista !== null && cola.length === 0 && <p className="ayuda sin-margen">No hay nadie en la cola.</p>}
-        {editandoCola && cola.length > 1 && <p className="ayuda sin-margen">Para cambiar el orden, arrastrá la manija ≡.</p>}
         <ColaOrdenable
           cola={cola}
           editando={editandoCola}
@@ -199,7 +198,6 @@ function EstadoChofer({ chofer: c, ahora, error, onCambiar }) {
             onClick={() => setCambiando(!cambiando)}>Cambiar estado</button>
         )}
       </div>
-      {c.estado === 'en_viaje' && <small className="ayuda">Está en viaje: el estado cambia solo cuando termina.</small>}
       {cambiando && (
         <div className="botones-estado">
           {opciones.map((e) => (

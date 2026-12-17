@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useState, useRef } from 'react'
 import { supabase } from './supabase.js'
 import { useArribaAlCambiar } from './atras.js'
 import BotonSalir from './BotonSalir.jsx'
@@ -13,10 +13,13 @@ import Viajes from './Viajes.jsx'
 import ViajesOperador from './ViajesOperador.jsx'
 import Cuentas from './Cuentas.jsx'
 import Clientes from './Clientes.jsx'
-import Mapa from './Mapa.jsx'
+import { cargarPantalla } from './cargar.js'
 import AlertaSinChofer from './AlertaSinChofer.jsx'
 import { NOMBRE_ROL } from './usuarios.js'
 import { alTocarAviso, avisoAtendido, destinoDelAviso } from './avisoTocado.js'
+
+// El mapa (Leaflet) se baja recién al abrir la pestaña (17/12/2026).
+const Mapa = cargarPantalla(() => import('./Mapa.jsx'))
 
 // Panel de gestión. Los admins, todo; el operador (17/12/2026: quien queda de noche), solo "Viajes" (los que carga él,
 // ViajesOperador) y "Manejar". El que también maneja (SQL 058, 2/12/2026) tiene además la pestaña "Manejar": la
@@ -92,9 +95,7 @@ export default function Gestion({ perfil }) {
       {/* En "Manejar" está el cartel del chofer, que además deja tomarlos. */}
       {seccion !== 'manejar' && <AlertaSinChofer soloDe={esAdmin ? null : perfil.id} onVer={() => setSeccion('viajes')} />}
       <div className="avisos-gestion">
-        <ActivarNotificaciones discreto explicacion={perfil.maneja
-          ? 'Así te suena el celular con tus viajes (y cuando nadie toma uno), aunque tengas la app cerrada.'
-          : 'Así te suena el celular cuando nadie toma un viaje, aunque tengas la app cerrada.'} />
+        <ActivarNotificaciones discreto />
       </div>
 
       {seccion === 'viajes' && (esAdmin ? <Viajes esAdmin abrir={viajeParaAbrir} />
@@ -103,7 +104,7 @@ export default function Gestion({ perfil }) {
       {seccion === 'manejar' && <Chofer perfil={comoChofer} enGestion />}
       {seccion === 'clientes' && esAdmin && <Clientes esAdmin />}
       {seccion === 'choferes' && esAdmin && <Choferes esAdmin yo={perfil} />}
-      {seccion === 'mapa' && esAdmin && <Mapa />}
+      {seccion === 'mapa' && esAdmin && <Suspense fallback={<main className="pantalla"><p>Cargando…</p></main>}><Mapa /></Suspense>}
       {seccion === 'cuentas' && esAdmin && <Cuentas onVerViaje={(id) => { setSeccion('viajes'); setViajeParaAbrir({ id }) }} />}
       {seccion === 'usuarios' && esAdmin && <Usuarios yo={perfil} />}
       {seccion === 'cuenta' && (

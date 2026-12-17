@@ -34,7 +34,13 @@ function LineaDestino({ viaje, sinDestino }) {
 }
 
 // Ofertas de la cola: 1 minuto y 15 segundos para contestar (3/11/2026; antes 2:30); si no, el viaje pasa al siguiente.
-function TiempoParaContestar({ vence, ahora }) {
+// Lleva su propio reloj de cada segundo (17/12/2026): antes se redibujaba toda la pantalla del chofer cada segundo.
+function TiempoParaContestar({ vence }) {
+  const [ahora, setAhora] = useState(Date.now())
+  useEffect(() => {
+    const reloj = setInterval(() => setAhora(Date.now()), 1000)
+    return () => clearInterval(reloj)
+  }, [])
   const quedan = Math.max(0, Math.ceil((new Date(vence).getTime() - ahora) / 1000))
   if (quedan === 0) return <p className="tiempo-oferta poco">⌛ Se terminó el tiempo: el viaje pasa al siguiente.</p>
   return (
@@ -98,9 +104,15 @@ export default function MisViajes({ perfil, chofer, dosViajes = false, onSinPago
     const alVolver = () => { if (document.visibilityState === 'visible') cargar() }
     document.addEventListener('visibilitychange', alVolver)
     const dejarDeEscuchar = alCambiarConexion((hay) => { if (hay) { setError(''); cargar() } })
-    // Respaldo: cada 20 segundos revisa (y hace pasar al siguiente las ofertas vencidas).
-    const revisar = setInterval(async () => { await supabase.rpc('revisar_asignaciones'); cargar() }, 20 * 1000)
-    const reloj = setInterval(() => setAhora(Date.now()), 1000)
+    // Respaldo: cada 20 segundos revisa (y hace pasar al siguiente las ofertas vencidas). Con la app en segundo plano no
+    // (17/12/2026: gasta batería y datos); al volver, lee todo de nuevo.
+    const revisar = setInterval(async () => {
+      if (document.hidden) return
+      await supabase.rpc('revisar_asignaciones')
+      cargar()
+    }, 20 * 1000)
+    // Para "Salir a hacer el viaje" a su hora y el límite para salir: alcanza con cada 5 segundos (antes, cada segundo).
+    const reloj = setInterval(() => { if (!document.hidden) setAhora(Date.now()) }, 5 * 1000)
     return () => {
       supabase.removeChannel(canal)
       document.removeEventListener('visibilitychange', alVolver)
@@ -173,7 +185,7 @@ export default function MisViajes({ perfil, chofer, dosViajes = false, onSinPago
         return (
           <section key={v.id} className="tarjeta separada oferta">
             <h2>{automatica ? '🔔 Viaje para vos' : '📌 Gestión te asignó un viaje'}</h2>
-            {automatica && v.oferta_vence && <TiempoParaContestar vence={v.oferta_vence} ahora={ahora} />}
+            {automatica && v.oferta_vence && <TiempoParaContestar vence={v.oferta_vence} />}
             {/* Que no elijan los viajes por a dónde van (pedido del 10/12/2026): en las ofertas de la cola (inmediatas o
                 programadas) solo se ve el horario hasta aceptar; la base tampoco le da el resto (SQL 060/061). Los viajes que
                 asigna gestión, con todo. */}
@@ -284,9 +296,6 @@ export default function MisViajes({ perfil, chofer, dosViajes = false, onSinPago
                 <textarea rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)}
                   placeholder="ej: el cliente no estaba" />
               </label>
-              <p className="ayuda sin-margen">
-                {actuales.length > 1 ? 'Seguís con tu otro viaje.' : 'Volvés al puesto 1 de la cola.'}
-              </p>
               <button className="boton peligro" disabled={ocupado} onClick={async () => {
                 const err = await finalizar(actual.id, 'fallido', { motivo }); if (err) setError(err)
               }}>Marcar como fallido</button>

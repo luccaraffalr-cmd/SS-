@@ -39,3 +39,10 @@ export function textoError(error) {
   if (esErrorDeRed(error)) return 'No hay señal (o internet anda mal). Probá de nuevo cuando vuelva.'
   return error?.message ?? 'Algo salió mal.'
 }
+
+// Más de 3 minutos sin ubicación = se muestra como sin señal (pasado de mapa.js el 17/12/2026, para no bajar el mapa sin usarlo).
+export const MINUTOS_SIN_SENAL = 3
+
+export function sinSenal(reportadoEn, ahora = Date.now()) {
+  return ahora - new Date(reportadoEn).getTime() > MINUTOS_SIN_SENAL * 60 * 1000
+}

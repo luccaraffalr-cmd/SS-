@@ -66,7 +66,7 @@ export default function ViajesFijos({ onVolver }) {
   useEffect(() => {
     cargar()
     supabase.from('perfiles').select('id, nombre').eq('maneja', true).eq('activo', true)
-      .then(({ data }) => setChoferes(ordenarParaElegir(data ?? []))) // de la A a la Z, Claudia y Lucca al final
+      .then(({ data }) => setChoferes(ordenarParaElegir(data ?? []))) // de la A a la Z, Claudia, Lucca y Fernando al final
   }, [])
 
   const volver = () => { setEditando(null); cargar() }
@@ -78,11 +78,6 @@ export default function ViajesFijos({ onVolver }) {
   return (
     <main className="pantalla">
       <h1>Viajes fijos</h1>
-      <p className="ayuda">
-        Viajes que se repiten: todas las semanas (con o sin fecha de fin) o días sueltos. También se cargan desde
-        "Nuevo viaje" → Repetir. Los viajes se cargan solos y se ven en el calendario; al cambiar o eliminar uno, la app
-        pregunta si es solo ese o todos los que faltan.
-      </p>
       <button className="boton" onClick={() => setEditando({ ...VACIO, desde: fechaLocal() })}>+ Nuevo viaje fijo</button>
       <button className="boton secundario" onClick={onVolver}>Volver a los viajes</button>
       {lista === null && <p>Cargando…</p>}
@@ -203,7 +198,6 @@ function FormViajeFijo({ fijo, choferes, onListo }) {
               <label>Desde<input type="date" value={datos.desde} onChange={cambiar('desde')} /></label>
               <label>Hasta (opcional)<input type="date" value={datos.hasta} min={datos.desde} onChange={cambiar('hasta')} /></label>
             </div>
-            <small className="ayuda sin-margen">Sin "hasta", se repite siempre (hasta que lo pausés o lo borrés).</small>
           </>
         )}
         <div className="dos-columnas">
@@ -234,14 +228,7 @@ function FormViajeFijo({ fijo, choferes, onListo }) {
             <option value="">Sin chofer fijo (se asigna por la cola)</option>
             {choferes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </select>
-          <small className="ayuda">Con chofer fijo, cada viaje se le ofrece 7 días antes y lo tiene que aceptar.</small>
         </label>
-
-        {!esNuevo && (
-          <p className="ayuda sin-margen">
-            Al guardar, los viajes de las próximas semanas se actualizan, salvo los días que cambiaste o anulaste a mano. Si alguno ya se lo habían asignado a un chofer, le llega un aviso del cambio.
-          </p>
-        )}
         {error && <p className="aviso error">{error}</p>}
         <button className="boton" disabled={enviando}>{enviando ? 'Guardando…' : esNuevo ? 'Cargar viaje fijo' : 'Guardar cambios'}</button>
       </form>

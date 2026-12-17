@@ -4,18 +4,16 @@ import { useAtras } from './atras.js'
 
 // Los avisos que le llegan a cada uno (los mismos nombres que usa "notificar"). fijo: suena siempre (sus propios viajes).
 const AVISOS = [
-  { id: 'oferta', para: 'chofer', fijo: true, texto: '🔔 Viaje para vos / 📌 Gestión te asignó un viaje',
-    ayuda: 'Cuando te ofrecen o te asignan un viaje.' },
-  { id: 'hora_de_salir', para: 'chofer', fijo: true, texto: '🚗 Es hora de salir / ⏰ Todavía no saliste',
-    ayuda: 'A la hora de salir a hacer tu viaje, y cada 2 minutos hasta que salgas.' },
-  { id: 'cambio', para: 'chofer', texto: '🔄 Cambió tu viaje', ayuda: 'Gestión le cambió el horario, la dirección o algo más.' },
-  { id: 'anulado', para: 'chofer', texto: '❌ Se anuló tu viaje', ayuda: 'Gestión lo anuló o se lo pasó a otro chofer.' },
-  { id: 'se_paso', para: 'chofer', texto: '⌛ Se te pasó el viaje', ayuda: 'No contestaste o no saliste a tiempo, y pasó a otro chofer.' },
-  { id: 'para_tomar', para: 'chofer', texto: '🆘 Viaje sin chofer', ayuda: 'Nadie de la cola lo tomó: lo podés tomar vos.' },
-  { id: 'salio', para: 'chofer', texto: '📣 Salió un viaje para otro chofer', ayuda: 'Para avisarle si no lo ve.' },
-  { id: 'nadie_tomo', para: 'admin', texto: '⚠️ Nadie tomó el viaje', ayuda: 'Se liberó para que lo tome cualquier chofer.' },
-  { id: 'sin_chofer', para: 'admin', texto: '⚠️ Viaje sin chofer', ayuda: 'Lo tenés que asignar desde gestión.' },
-  { id: 'devolvio', para: 'admin', texto: '⚠️ Un chofer devolvió el viaje', ayuda: 'Vuelve a la cola como prioritario.' },
+  { id: 'oferta', para: 'chofer', fijo: true, texto: '🔔 Viaje para vos / 📌 Gestión te asignó un viaje' },
+  { id: 'hora_de_salir', para: 'chofer', fijo: true, texto: '🚗 Es hora de salir / ⏰ Todavía no saliste' },
+  { id: 'cambio', para: 'chofer', texto: '🔄 Cambió tu viaje' },
+  { id: 'anulado', para: 'chofer', texto: '❌ Se anuló tu viaje' },
+  { id: 'se_paso', para: 'chofer', texto: '⌛ Se te pasó el viaje' },
+  { id: 'para_tomar', para: 'chofer', texto: '🆘 Viaje sin chofer' },
+  { id: 'salio', para: 'chofer', texto: '📣 Salió un viaje para otro chofer' },
+  { id: 'nadie_tomo', para: 'admin', texto: '⚠️ Nadie tomó el viaje' },
+  { id: 'sin_chofer', para: 'admin', texto: '⚠️ Viaje sin chofer' },
+  { id: 'devolvio', para: 'admin', texto: '⚠️ Un chofer devolvió el viaje' },
 ]
 
 // "Mis avisos" (pedido del 2/11/2026): cada uno elige qué avisos le suenan. Los que pone sin sonido le llegan igual,
@@ -66,9 +64,6 @@ export default function MisAvisos({ perfil, desplegable = false }) {
       )}
       {abierto && avisos.length > 0 && (
         <>
-          <p className="ayuda sin-margen">
-            Elegí cuáles te suenan. Los que pongas sin sonido te llegan igual al celular, pero callados.
-          </p>
           {sinSonido === null && !error && <p className="sin-margen">Cargando…</p>}
           {sinSonido !== null && (
             <ul className="lista-avisos">
@@ -78,7 +73,6 @@ export default function MisAvisos({ perfil, desplegable = false }) {
                   <li key={a.id}>
                     <span>
                       <strong>{a.texto}</strong>
-                      <small>{a.fijo ? `${a.ayuda} Siempre suena: es tu viaje.` : a.ayuda}</small>
                     </span>
                     <button type="button" className={'interruptor-aviso' + (suena ? ' suena' : '')} disabled={a.fijo}
                       onClick={() => alternar(a.id)}>

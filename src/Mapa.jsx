@@ -37,7 +37,7 @@ export default function Mapa() {
       .subscribe()
     // Las ubicaciones se piden cada 15 s (no en vivo): recibir cada movimiento de cada auto
     // gastaría el cupo gratis de mensajes en vivo de Supabase.
-    const reloj = setInterval(() => { setAhora(Date.now()); cargarUbicaciones() }, 15 * 1000)
+    const reloj = setInterval(() => { if (!document.hidden) { setAhora(Date.now()); cargarUbicaciones() } }, 15 * 1000)
     return () => { supabase.removeChannel(canal); clearInterval(reloj) }
   }, [])
 
@@ -105,8 +105,7 @@ export default function Mapa() {
       </ul>
       {sinUbicacion.length > 0 && (
         <p className="ayuda separada">
-          Sin ubicación (no aparecen en el mapa): {sinUbicacion.map((c) => c.perfiles.nombre).join(', ')}.
-          Aparecen cuando empiezan a trabajar con la app Remisería en el celular.
+          Sin ubicación: {sinUbicacion.map((c) => c.perfiles.nombre).join(', ')}
         </p>
       )}
     </main>

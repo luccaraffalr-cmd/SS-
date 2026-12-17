@@ -37,9 +37,13 @@ export default function ViajesOperador({ perfil, abrir = null }) {
     const dejarDeEscuchar = alCambiarConexion((hay) => { if (hay) cargar() })
     const alVolver = () => { if (document.visibilityState === 'visible') cargar() }
     document.addEventListener('visibilitychange', alVolver)
-    const reloj = setInterval(() => setAhora(Date.now()), 5 * 1000)
+    const reloj = setInterval(() => { if (!document.hidden) setAhora(Date.now()) }, 5 * 1000) // en segundo plano, no
     // Pasa al siguiente las ofertas vencidas, y vuelve a leer: cuando un viaje termina, la base deja de dárselo y no avisa.
-    const revisar = setInterval(async () => { await supabase.rpc('revisar_asignaciones'); cargar() }, 20 * 1000)
+    const revisar = setInterval(async () => {
+      if (document.hidden) return
+      await supabase.rpc('revisar_asignaciones')
+      cargar()
+    }, 20 * 1000)
     return () => {
       supabase.removeChannel(canal)
       dejarDeEscuchar()
@@ -75,7 +79,7 @@ export default function ViajesOperador({ perfil, abrir = null }) {
 
       <h2 className="separada">Los que cargaste</h2>
       {viajes === null && !error && <p>Cargando…</p>}
-      {viajes?.length === 0 && <p className="ayuda">No tenés viajes en marcha. Cuando uno termina, deja de aparecer acá.</p>}
+      {viajes?.length === 0 && <p className="ayuda">No tenés viajes en marcha.</p>}
       <ul className="lista">
         {viajes?.map((v) => (
           <li key={v.id}>

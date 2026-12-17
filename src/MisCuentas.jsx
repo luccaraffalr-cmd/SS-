@@ -4,6 +4,8 @@ import { useAtras } from './atras.js'
 import { textoError } from './estados.js'
 import { FORMAS_PAGO, MESES, dinero, fechaCorta, fechaLocal, hora, leerImporte } from './viajes.js'
 import { armarCuentas, textoSaldo } from './cuentas.js'
+import { subirArchivo } from './adjuntos.js'
+import { BotonAdjunto } from './Adjuntos.jsx'
 
 // "📒 Mi historial y cuentas" (pedido del 14/12/2026, SQL 063): los viajes cobrados del chofer desde el 19/10/2026 y, día por día,
 // las mismas cuentas que su hoja de la planilla (src/cuentas.js). Se abre al tocarlo, en la pantalla del chofer.
@@ -56,11 +58,9 @@ export default function MisCuentas({ choferId = null, fijo = false, titulo = 'Hi
             <span>{textoSaldo(datos.saldo, { vos })}</span>
             {Math.abs(datos.saldo) >= 0.005 && <strong>{dinero(Math.abs(datos.saldo))}</strong>}
           </div>
-          <p className="ayuda sin-margen">
-            {vos ? 'Tus viajes' : 'Sus viajes'} cobrados desde el 19/10, con las mismas cuentas que la planilla. Tocá un día para
-            ver el detalle.
-          </p>
           {admin && <NuevoAjuste choferId={choferId} alGuardar={() => setRecarga(recarga + 1)} />}
+          {/* Cargas de nafta con el ticket (17/12/2026, SQL 073): por ahora, los que manejan un auto que no es suyo. */}
+          {vos && datos.conDuenio && <NuevaCarga alGuardar={() => setRecarga(recarga + 1)} />}
           {datos.dias.length === 0 && <p className="ayuda sin-margen">Todavía no hay viajes cobrados.</p>}
           <Meses datos={datos} vos={vos} admin={admin} alCambiar={() => setRecarga(recarga + 1)} />
         </>
@@ -103,7 +103,9 @@ function Dia({ d, datos, vos, admin, alCambiar }) {
     ['Ganancia', d.ganancia],
     // Si el auto no es suyo (SQL 064): la ganancia repartida y lo del dueño, que se suma al saldo.
     datos.conDuenio ? [`${vos ? 'Tu' : 'Su'} parte (${100 - p}%)`, d.miParte] : null,
-    datos.conDuenio ? [`Para el dueño del auto (${p}%${d.peaje ? ' + peajes' : ''})`, d.paraDuenio] : null,
+    datos.conDuenio
+      ? [`Para el dueño del auto (${p}%${d.peaje ? ' + peajes' : ''})${datos.directo ? (vos ? ', se lo pagás vos' : ', se lo paga él') : ''}`, d.paraDuenio]
+      : null,
     d.peaje ? ['Peajes', d.peaje] : null,
     ['Cuenta corriente (cobra la remisería)', d.cuentaCorriente],
     ['Saldo del día anterior', d.saldoAnterior],
@@ -113,7 +115,9 @@ function Dia({ d, datos, vos, admin, alCambiar }) {
     <details className="dia-cuentas">
       <summary>
         <span>
-          <strong>{fechaCorta(fecha)}</strong> · {d.cantidad === 1 ? '1 viaje' : `${d.cantidad} viajes`}
+          <strong>{fechaCorta(fecha)}</strong>
+          {d.cantidad > 0 && (d.cantidad === 1 ? ' · 1 viaje' : ` · ${d.cantidad} viajes`)}
+          {d.cargas.length > 0 && ' · ⛽ nafta'}
           {d.ajustes.length > 0 && ' · ✏️ ajuste'}
         </span>
         <span>{dinero(d.total)}</span>
@@ -124,6 +128,7 @@ function Dia({ d, datos, vos, admin, alCambiar }) {
         ))}
       </dl>
       {d.ajustes.map((a) => <Ajuste key={a.id} a={a} admin={admin} alBorrar={alCambiar} />)}
+      {d.cargas.map((n) => <Carga key={n.id} n={n} admin={admin} alBorrar={alCambiar} />)}
       <ul className="viajes-cuentas">
         {d.viajes.map((v) => (
           <li key={v.id}>
@@ -208,6 +213,99 @@ function Ajuste({ a, admin, alBorrar }) {
   )
 }
 
+// Una carga de nafta, con su ticket. El chofer la puede borrar el mismo día (si se equivocó); después, solo el admin.
+function Carga({ n, admin, alBorrar }) {
+  const [borrando, setBorrando] = useState(false)
+  const puedeBorrar = admin || Date.now() - new Date(n.creado_en).getTime() < 23 * 60 * 60 * 1000
+  async function borrar() {
+    if (!window.confirm(`¿Borrar la carga de nafta de ${dinero(n.monto)}?`)) return
+    setBorrando(true)
+    const { error } = await supabase.from('cargas_nafta').delete().eq('id', n.id)
+    setBorrando(false)
+    if (error) window.alert('No se pudo borrar: ' + textoError(error))
+    else alBorrar()
+  }
+  const esFoto = /\.(jpe?g|png|webp|gif|heic)$/i.test(n.ticket)
+  return (
+    <div className="ajuste-cuentas carga-nafta">
+      <span>⛽ Cargó nafta: <strong>{dinero(n.monto)}</strong>{n.nota ? ` — ${n.nota}` : ''}</span>
+      <BotonAdjunto adjunto={{ tipo: esFoto ? 'foto' : 'archivo', ruta: n.ticket, nombre: 'Ver ticket' }} />
+      {puedeBorrar && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
+    </div>
+  )
+}
+
+// "⛽ Cargué nafta" (17/12/2026, SQL 073): cada vez que pone nafta, con la foto del ticket o el ticket digital, así el dueño del
+// auto puede ver en qué se fue. Cuenta el día de la carga (no hace falta que sea por un viaje).
+function NuevaCarga({ alGuardar }) {
+  const [abierto, setAbierto] = useState(false)
+  const [monto, setMonto] = useState('')
+  const [fecha, setFecha] = useState(fechaLocal())
+  const [nota, setNota] = useState('')
+  const [ticket, setTicket] = useState(null)
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  useAtras(abierto, () => setAbierto(false))
+
+  if (!abierto) {
+    return <button type="button" className="boton secundario" onClick={() => { setError(''); setAbierto(true) }}>⛽ Cargué nafta</button>
+  }
+
+  async function guardar(e) {
+    e.preventDefault()
+    setError('')
+    const importe = leerImporte(monto)
+    if (!importe) return setError('Escribí cuánto cargaste.')
+    if (!fecha) return setError('Elegí el día.')
+    if (!ticket) return setError('Sacale una foto al ticket (o subí el ticket digital).')
+    setGuardando(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const yo = session?.user?.id
+      if (!yo) throw new Error('Se cerró la sesión. Volvé a entrar.')
+      const { ruta } = await subirArchivo('nafta', ticket, `chofer/${yo}/nafta/`)
+      const { error } = await supabase.from('cargas_nafta').insert({ chofer_id: yo, fecha, monto: importe, ticket: ruta, nota: nota.trim() || null })
+      if (error) {
+        supabase.storage.from('adjuntos').remove([ruta]) // que no quede el ticket suelto
+        throw error
+      }
+    } catch (err) {
+      setGuardando(false)
+      return setError('No se pudo guardar: ' + textoError(err))
+    }
+    setGuardando(false)
+    setAbierto(false)
+    setMonto('')
+    setNota('')
+    setTicket(null)
+    setFecha(fechaLocal())
+    alGuardar()
+  }
+
+  return (
+    <form className="nuevo-ajuste" onSubmit={guardar}>
+      <h3 className="sin-margen">⛽ Cargué nafta</h3>
+      <label>Cuánto cargaste<input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="$" /></label>
+      {monto.trim() !== '' && (
+        <small className="ayuda sin-margen">
+          {leerImporte(monto) === null ? 'Escribí solo números (ej: 30000).' : <>Se va a guardar: <strong>{dinero(leerImporte(monto))}</strong></>}
+        </small>
+      )}
+      <label>Día<input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+      <label className="boton secundario boton-archivo">
+        {ticket ? '✅ Ticket listo (tocá para cambiarlo)' : '📷 Foto del ticket o ticket digital'}
+        <input type="file" accept="image/*,application/pdf" hidden onChange={(e) => setTicket(e.target.files?.[0] ?? null)} />
+      </label>
+      <label>Nota (si hace falta)<input value={nota} onChange={(e) => setNota(e.target.value)} placeholder="ej: tanque lleno, GNC" /></label>
+      {error && <p className="aviso error sin-margen">{error}</p>}
+      <div className="dos-columnas">
+        <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cancelar</button>
+        <button className="boton verde" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+      </div>
+    </form>
+  )
+}
+
 // Solo admin: lo que antes se corregía a mano en la planilla (decidido el 14/12/2026: todo se hace desde la app).
 const TIPOS_AJUSTE = {
   pago: 'El chofer pagó lo que debía (le resta)',
@@ -261,9 +359,6 @@ function NuevoAjuste({ choferId, alGuardar }) {
       <label>
         {tipo === 'cero' ? 'Desde el día' : 'Día'}
         <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
-        {tipo === 'cero' && (
-          <small className="ayuda">El saldo arranca en 0 ese día; los viajes de ese día en adelante siguen sumando.</small>
-        )}
       </label>
       <label>Motivo (lo ve el chofer)<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ej: pagó en efectivo" /></label>
       {error && <p className="aviso error sin-margen">{error}</p>}

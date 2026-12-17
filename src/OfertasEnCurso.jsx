@@ -14,7 +14,7 @@ export default function OfertasEnCurso({ yo }) {
   useEffect(() => {
     const cargar = () => supabase.rpc('ofertas_en_curso').then(({ data }) => { setOfertas(data ?? []); setAhora(Date.now()) })
     cargar()
-    const intervalo = setInterval(cargar, CADA_CUANTO)
+    const intervalo = setInterval(() => { if (!document.hidden) cargar() }, CADA_CUANTO) // en segundo plano, no
     const alVolver = () => { if (document.visibilityState === 'visible') cargar() }
     document.addEventListener('visibilitychange', alVolver)
     return () => { clearInterval(intervalo); document.removeEventListener('visibilitychange', alVolver) }
@@ -34,7 +34,6 @@ export default function OfertasEnCurso({ yo }) {
           </div>
         )
       })}
-      <small className="ayuda sin-margen">Si no lo ve, avisale.</small>
     </section>
   )
 }

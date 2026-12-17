@@ -9,7 +9,7 @@ export const textoViajes = (n) => (n === 1 ? '1 viaje' : `${n} viajes`)
 // Aviso abajo del teléfono si así no le va a llegar el WhatsApp (por ejemplo, sin código de área).
 export function AvisoTelefono({ telefono }) {
   if (!telefono?.trim() || telefonoParaWhatsApp(telefono)) return null
-  return <small className="ayuda texto-alerta">⚠️ Así no sirve para WhatsApp: escribilo con el código de área (ej: 11 5555-1234).</small>
+  return <small className="ayuda texto-alerta">⚠️ Falta el código de área (ej: 11 5555-1234).</small>
 }
 
 // Cliente de un viaje o viaje fijo (2/11/2026): buscador de los clientes guardados (por nombre o teléfono, sin importar
@@ -110,7 +110,7 @@ export default function ElegirCliente({ datos, onCambiar, puedeGuardar = true })
         </ul>
       )}
       {noEsta && (
-        <small className="ayuda">No está en Clientes: el viaje se carga igual.{puedeGuardar && ' Para guardarlo: pestaña Clientes → ➕ Nuevo cliente.'}</small>
+        <small className="ayuda">No está en Clientes.</small>
       )}
 
       <label>
