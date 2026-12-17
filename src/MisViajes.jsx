@@ -350,6 +350,6 @@ export default function MisViajes({ perfil, chofer, dosViajes = false, onSinPago
       )
 
   const arriba = <>{urgente}{asignados}</>
-  if (children) return children({ arriba })
+  if (children) return children({ arriba, paraContestar: ofertas.length })
   return arriba
 }

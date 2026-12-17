@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import ElegirFechas from './ElegirFechas.jsx'
 import ElegirHora from './ElegirHora.jsx'
-import { useAtras } from './atras.js'
+import { useArriba, useAtras } from './atras.js'
 import { CampoConAdjuntos } from './Adjuntos.jsx'
 import ElegirExcluidos from './ElegirExcluidos.jsx'
 import ElegirCliente from './ElegirCliente.jsx'
@@ -71,6 +71,7 @@ export default function ViajesFijos({ onVolver }) {
 
   const volver = () => { setEditando(null); cargar() }
   useAtras(!!editando, volver) // el botón atrás del celular hace lo mismo que "Volver"
+  useArriba(!!editando)
 
   if (editando) return <FormViajeFijo fijo={editando} choferes={choferes} onListo={volver} />
 

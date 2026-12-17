@@ -25,7 +25,7 @@ export default function MisAvisos({ perfil, desplegable = false }) {
   const [abierto, setAbierto] = useState(!desplegable)
   const [sinSonido, setSinSonido] = useState(null) // null = cargando
   const [error, setError] = useState('')
-  const avisos = AVISOS.filter((a) => a.para === perfil.rol)
+  const avisos = AVISOS.filter((a) => a.para === (perfil.rol === 'operador' ? 'admin' : perfil.rol)) // al operador, los mismos que a los admins
   useAtras(desplegable && abierto, () => setAbierto(false))
 
   // Se lee de nuevo al abrir (por si lo cambió en otro celular).

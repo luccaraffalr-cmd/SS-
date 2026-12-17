@@ -102,6 +102,7 @@ const ANTICIPACIONES_RAPIDAS = [10, 20, 30, 45]
 // si no es hoy, arranca como programado para ese día. inicial ({ origen, observaciones, adjuntos }): viaje nuevo que
 // arranca con algo compartido desde WhatsApp (2/11/2026); { cliente }: desde la ficha del cliente (2/11/2026).
 // onVolver: qué hace "Volver" (si no, lo mismo que al guardar).
+// Sin esAdmin (el operador, 17/12/2026): sin repetir, recorrido ni historial.
 export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVolver, esAdmin = false }) {
   const esNuevo = !viaje
   const [datos, setDatos] = useState(() => {
@@ -424,7 +425,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
 
         {esProgramado && (
           <div className="bloque-programado">
-            {esNuevo && (
+            {esNuevo && esAdmin && (
               <div>
                 <p className="etiqueta-campo">Repetir</p>
                 <div className="selector-tipo">
@@ -495,7 +496,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
         )}
 
         {/* El cliente va antes del origen: al elegirlo, aparecen sus viajes guardados (2/11/2026; guardados desde el 30/11). */}
-        <ElegirCliente datos={datos} onCambiar={(cambios) => setDatos((d) => ({ ...d, ...cambios }))} />
+        <ElegirCliente datos={datos} puedeGuardar={esAdmin} onCambiar={(cambios) => setDatos((d) => ({ ...d, ...cambios }))} />
         <CampoConAdjuntos etiqueta="Origen (dirección de búsqueda)" campo="origen" adjuntos={adjuntos} onCambiar={setAdjuntos}>
           <input value={datos.origen} onChange={cambiar('origen')} required />
         </CampoConAdjuntos>
@@ -636,7 +637,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
       {!esNuevo && ['sin_chofer', 'ofrecido', 'asignado'].includes(viaje.estado)
         && (viaje.chofer_id || viaje.tipo === 'programado') && <CompartirViaje viaje={viaje} />}
 
-      {!esNuevo && viaje.iniciado_en && (
+      {!esNuevo && esAdmin && viaje.iniciado_en && (
         <RecorridoViaje viajeId={viaje.id} enCurso={viaje.estado === 'asignado'} />
       )}
 
@@ -719,7 +720,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
         </div>
       )}
 
-      {!esNuevo && <HistorialViaje viajeId={viaje.id} version={JSON.stringify([viaje.estado, viaje.chofer_id, viaje.iniciado_en, viaje.aprobado_en, viaje.importe])} />}
+      {!esNuevo && esAdmin && <HistorialViaje viajeId={viaje.id} version={JSON.stringify([viaje.estado, viaje.chofer_id, viaje.iniciado_en, viaje.aprobado_en, viaje.importe])} />}
     </main>
   )
 }

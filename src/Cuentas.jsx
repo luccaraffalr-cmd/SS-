@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useArribaAlCambiar } from './atras.js'
 import CuentasCorrientes from './CuentasCorrientes.jsx'
 import SaldosChoferes from './SaldosChoferes.jsx'
 import Facturacion from './Facturacion.jsx'
@@ -9,6 +10,7 @@ const PARTES = [['clientes', 'Clientes'], ['choferes', 'Choferes'], ['facturacio
 export default function Cuentas({ onVerViaje }) {
   // "vez" cambia con cada toque: al tocar la parte en la que ya está, vuelve a su lista.
   const [{ parte, vez }, setDonde] = useState({ parte: 'clientes', vez: 0 })
+  useArribaAlCambiar(vez)
   return (
     <>
       <div className="partes-cuentas">

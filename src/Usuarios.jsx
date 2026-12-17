@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
-import { useAtras } from './atras.js'
+import { useArriba, useAtras } from './atras.js'
 import { NOMBRE_ROL, llamarFuncionUsuarios } from './usuarios.js'
 import DatosChofer from './DatosChofer.jsx'
 import MisCuentas from './MisCuentas.jsx'
@@ -23,6 +23,7 @@ export default function Usuarios({ yo }) {
 
   function volver() { setEditando(null); cargar() }
   useAtras(!!editando, volver) // el botón atrás del celular hace lo mismo que "Volver"
+  useArriba(editando?.id ?? editando)
 
   if (editando === 'nuevo') return <NuevoUsuario rolInicial="operador" onListo={volver} />
   if (editando) return <EditarUsuario perfil={editando} esYo={editando.id === yo.id} onListo={volver} />
@@ -82,6 +83,9 @@ export function NuevoUsuario({ onListo, rolInicial = 'chofer' }) {
             <option value="operador">Operador</option>
             <option value="admin">Administrador</option>
           </select>
+          {datos.rol === 'operador' && (
+            <small className="ayuda">Solo carga viajes y maneja: ve los que cargó él hasta que terminan, y nada más.</small>
+          )}
         </label>
         <label>
           Usuario para entrar
@@ -103,9 +107,15 @@ export function NuevoUsuario({ onListo, rolInicial = 'chofer' }) {
   )
 }
 
-// La ficha de cada usuario. Para los que manejan (pestaña Choferes): arriba, lo que se hace seguido (llamarlo, cambiarle el
-// estado: "arriba"), su historial y cuentas, y después sus datos.
-export function EditarUsuario({ perfil, esYo, onListo, arriba = null }) {
+// La ficha de cada usuario. Para los que manejan (pestaña Choferes), por partes (17/12/2026: era todo junto y muy largo):
+// arriba, lo que se hace seguido (llamarlo, cambiarle el estado: "arriba"), y dos botones que abren cada uno su pantalla:
+// "Historial y cuentas" y "Datos y configuración". Los que no manejan, todo junto (es poco).
+// onGuardado: al guardar los datos, vuelve a la ficha (y avisa para releer); si no, onListo.
+export function EditarUsuario({ perfil, esYo, onListo, onGuardado = null, arriba = null }) {
+  const porPartes = perfil.maneja
+  const [parte, setParte] = useState(null) // null = la ficha; 'cuentas' | 'datos'
+  useAtras(!!parte, () => setParte(null))
+  useArriba(parte)
   const [datos, setDatos] = useState({
     nombre: perfil.nombre, telefono: perfil.telefono ?? '', rol: perfil.rol, activo: perfil.activo,
     maneja: perfil.maneja,
@@ -126,6 +136,7 @@ export function EditarUsuario({ perfil, esYo, onListo, arriba = null }) {
     }).eq('id', perfil.id)
     setEnviando(false)
     if (error) setError('No se pudo guardar: ' + error.message)
+    else if (onGuardado && parte) { onGuardado(); setParte(null) }
     else onListo()
   }
 
@@ -141,11 +152,40 @@ export function EditarUsuario({ perfil, esYo, onListo, arriba = null }) {
     }
   }
 
+  if (porPartes && !parte) {
+    return (
+      <main className="pantalla">
+        <h1>{perfil.nombre}</h1>
+        {arriba}
+        <ul className="lista partes-ficha">
+          <li>
+            <button type="button" className="fila" onClick={() => setParte('cuentas')}>
+              <span><strong>📒 Historial y cuentas</strong><small>Sus viajes, su saldo y los ajustes</small></span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" className="fila" onClick={() => setParte('datos')}>
+              <span><strong>⚙️ Datos y configuración</strong><small>Nombre, rol, auto, DNI, comisión y contraseña</small></span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </li>
+        </ul>
+      </main>
+    )
+  }
+  if (parte === 'cuentas') {
+    return (
+      <main className="pantalla">
+        <p className="ayuda sin-margen">{perfil.nombre}</p>
+        <MisCuentas choferId={perfil.id} fijo titulo="Historial y cuentas" />
+      </main>
+    )
+  }
+
   return (
     <main className="pantalla">
-      <h1>{perfil.nombre}</h1>
-      {arriba}
-      {perfil.maneja && <MisCuentas choferId={perfil.id} />}
+      {porPartes ? <><p className="ayuda sin-margen">{perfil.nombre}</p><h1>Datos y configuración</h1></> : <h1>{perfil.nombre}</h1>}
       <p className="ayuda separada">Usuario para entrar: <strong>{perfil.usuario}</strong></p>
       <form className="tarjeta" onSubmit={guardar}>
         <label>Nombre<input value={datos.nombre} onChange={cambiar('nombre')} required /></label>
@@ -159,6 +199,11 @@ export function EditarUsuario({ perfil, esYo, onListo, arriba = null }) {
           </select>
           {esYo && <small className="ayuda">No podés cambiar tu propio rol.</small>}
         </label>
+        {datos.rol === 'operador' && (
+          <small className="ayuda">
+            El operador solo carga viajes: ve los que cargó él hasta que terminan, y nada más (ni plata, ni los viajes de otros).
+          </small>
+        )}
         {datos.rol !== 'chofer' && perfil.rol !== 'chofer' && (
           <label className="casilla">
             <input type="checkbox" checked={datos.maneja}

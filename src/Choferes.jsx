@@ -3,14 +3,14 @@ import { supabase } from './supabase.js'
 import { NOMBRE_ESTADO, haceCuanto, textoError } from './estados.js'
 import ColaOrdenable from './ColaOrdenable.jsx'
 import { sinSenal } from './mapa.js'
-import { useAtras } from './atras.js'
+import { useArriba, useAtras } from './atras.js'
 import { EditarUsuario, NuevoUsuario } from './Usuarios.jsx'
 
 const ORDEN_ESTADO = { en_viaje: 0, en_cola: 1, libre: 2, fuera_de_servicio: 3 }
 
 // Gestión: la cola (ordenable) y todos los choferes con su estado, en tiempo real.
 // Admin (14/12/2026, antes estaba repartido con Usuarios): tocando un chofer se abre toda su ficha (llamar, estado, historial
-// y cuentas, datos, contraseña); "+ Nuevo chofer" y los desactivados, abajo. Los operadores, como antes: llamar y estado.
+// y cuentas, datos, contraseña); "+ Nuevo chofer" y los desactivados, abajo. (Desde el 17/12/2026 la ven solo los admins.)
 export default function Choferes({ esAdmin = false, yo = null }) {
   const [ficha, setFicha] = useState(null) // id del chofer abierto, o 'nuevo'
   const [verDesactivados, setVerDesactivados] = useState(false)
@@ -59,6 +59,7 @@ export default function Choferes({ esAdmin = false, yo = null }) {
   useEffect(() => { if (cola.length === 0) setEditandoCola(false) }, [cola.length])
   const cerrarFicha = () => { setFicha(null); cargar() }
   useAtras(!!ficha, cerrarFicha)
+  useArriba(ficha)
 
   const acciones = (c) => (
     <div className="acciones">
@@ -76,13 +77,10 @@ export default function Choferes({ esAdmin = false, yo = null }) {
   if (abiertaFicha) {
     const c = abiertaFicha
     return (
-      <EditarUsuario key={c.id} perfil={{ ...c.perfiles, id: c.id }} esYo={c.id === yo?.id} onListo={cerrarFicha} arriba={
-        <section className="tarjeta">
-          <p className="sin-margen"><span className={'etiqueta estado ' + c.estado}>{NOMBRE_ESTADO[c.estado]}</span>
-            {' '}<small className="ayuda">Último reporte: {haceCuanto(c.ultimo_reporte, ahora)}</small></p>
-          {error && <p className="aviso error sin-margen">{error}</p>}
-          {acciones(c)}
-        </section>
+      <EditarUsuario key={c.id} perfil={{ ...c.perfiles, id: c.id }} esYo={c.id === yo?.id} onListo={cerrarFicha}
+        onGuardado={cargar} arriba={
+        <EstadoChofer chofer={c} ahora={ahora} error={error}
+          onCambiar={(nuevo) => llamar('cambiar_estado_chofer', { chofer: c.id, nuevo })} />
       } />
     )
   }
@@ -177,5 +175,38 @@ export default function Choferes({ esAdmin = false, yo = null }) {
         </section>
       )}
     </main>
+  )
+}
+
+// Arriba de la ficha del chofer (17/12/2026): su estado, "Llamar" y "Cambiar estado", que abre los botones de cada estado
+// con su color (amarillo Libre, gris Fuera de servicio). En viaje no se le puede cambiar.
+function EstadoChofer({ chofer: c, ahora, error, onCambiar }) {
+  const [cambiando, setCambiando] = useState(false)
+  useAtras(cambiando, () => setCambiando(false))
+  useEffect(() => { setCambiando(false) }, [c.estado]) // ya cambió: se cierra
+  const opciones = ['libre', 'fuera_de_servicio'].filter((e) => e !== c.estado)
+  return (
+    <section className="tarjeta estado-chofer">
+      <p className="sin-margen"><span className={'etiqueta estado ' + c.estado}>{NOMBRE_ESTADO[c.estado]}</span>
+        {' '}<small className="ayuda">Último reporte: {haceCuanto(c.ultimo_reporte, ahora)}</small></p>
+      {error && <p className="aviso error sin-margen">{error}</p>}
+      <div className="dos-columnas">
+        {c.perfiles.telefono
+          ? <a className="boton secundario" href={'tel:' + c.perfiles.telefono}>📞 Llamar</a>
+          : <span />}
+        {c.estado !== 'en_viaje' && (
+          <button type="button" className={'boton secundario' + (cambiando ? ' activo' : '')} aria-expanded={cambiando}
+            onClick={() => setCambiando(!cambiando)}>Cambiar estado</button>
+        )}
+      </div>
+      {c.estado === 'en_viaje' && <small className="ayuda">Está en viaje: el estado cambia solo cuando termina.</small>}
+      {cambiando && (
+        <div className="botones-estado">
+          {opciones.map((e) => (
+            <button key={e} type="button" className={'boton boton-estado ' + e} onClick={() => onCambiar(e)}>{NOMBRE_ESTADO[e]}</button>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }

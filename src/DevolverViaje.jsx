@@ -39,8 +39,8 @@ export default function DevolverViaje({ viaje, perfilId, otroEnCurso = false, on
     <div className="devolver-viaje">
       <p className="sin-margen"><strong>↩️ Devolver el viaje</strong></p>
       <small className="ayuda sin-margen">
-        El viaje vuelve a la cola para otro chofer, {otroEnCurso ? 'vos seguís con tu otro viaje' : 'vos quedás Libre'} y
-        a gestión le llega un aviso.
+        <strong>Todavía lo tenés vos.</strong> Recién cuando toques "Enviar y devolver", el viaje vuelve a la cola para otro
+        chofer, {otroEnCurso ? 'vos seguís con tu otro viaje' : 'vos quedás Libre'} y a gestión le llega un aviso.
       </small>
       <label>
         ¿Qué pasó?
@@ -60,7 +60,11 @@ export default function DevolverViaje({ viaje, perfilId, otroEnCurso = false, on
       )}
       {error && <p className="aviso error sin-margen">{error}</p>}
       <button type="button" className="boton peligro" disabled={enviando} onClick={devolver}>
-        {enviando ? 'Devolviendo…' : 'Devolver el viaje'}
+        {enviando ? 'Devolviendo…' : 'Enviar y devolver'}
+      </button>
+      {/* Para arrepentirse (17/12/2026): antes solo se salía con el botón atrás del celular y parecía que no había vuelta. */}
+      <button type="button" className="boton secundario sin-margen-arriba" disabled={enviando} onClick={onCancelar}>
+        No, me quedo con el viaje
       </button>
     </div>
   )

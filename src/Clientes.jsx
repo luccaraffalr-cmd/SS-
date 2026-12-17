@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
-import { useAtras } from './atras.js'
+import { useArriba, useAtras } from './atras.js'
 import { CONSULTA_CLIENTES, buscarClientes, cantidadDeViajes, normalizar } from './clientes.js'
 import { AvisoTelefono, textoViajes } from './ElegirCliente.jsx'
 import { NOMBRE_ESTADO_VIAJE, fechaCorta, hora } from './viajes.js'
@@ -28,6 +28,8 @@ export default function Clientes({ esAdmin }) {
   // El botón atrás del celular hace lo mismo que "Volver".
   useAtras(!!abierto && !viajePara, volver)
   useAtras(!!viajePara, () => setViajePara(null))
+  useArriba(!!abierto)
+  useArriba(!!viajePara)
 
   if (viajePara) {
     return <FormViaje inicial={{ cliente: viajePara }} esAdmin={esAdmin}

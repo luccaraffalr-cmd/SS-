@@ -13,6 +13,7 @@ import ActivarNotificaciones from './ActivarNotificaciones.jsx'
 import ProximosViajes, { AlertaSinChoferChofer } from './ViajesEsperando.jsx'
 import UbicacionApp from './UbicacionApp.jsx'
 import { esAppAndroid } from './ubicacionApp.js'
+import { useArribaAlCambiar } from './atras.js'
 import BotonSalir from './BotonSalir.jsx'
 import { alTocarAviso, avisoAtendido } from './avisoTocado.js'
 
@@ -29,6 +30,7 @@ const AYUDA_ESTADO = {
 // En "Manejar" no hay barra: el historial va como desplegable abajo de todo.
 export default function Chofer({ perfil, enGestion = false }) {
   const [seccion, setSeccion] = useState('inicio')
+  useArribaAlCambiar(seccion)
   const [chofer, setChofer] = useState(null)
   const [companeros, setCompaneros] = useState([])
   const [error, setError] = useState('')
@@ -132,7 +134,7 @@ export default function Chofer({ perfil, enGestion = false }) {
   // del 23/11/2026).
   return (
     <MisViajes perfil={perfil} chofer={chofer} dosViajes={!!chofer.dos_viajes} onSinPago={setSinPago}>
-      {({ arriba }) => (
+      {({ arriba, paraContestar }) => (
     <>
     {!enGestion && (
       <nav className="pestanas">
@@ -141,19 +143,25 @@ export default function Chofer({ perfil, enGestion = false }) {
         ))}
       </nav>
     )}
-    {/* Las ofertas y avisos van arriba de todo también en "Historial", para no perderse un viaje. */}
+    {/* En "Historial" no van sus viajes en grande (17/12/2026): quedan escondidos, no se sacan, así no se pierde lo que
+        estaba escribiendo. Si hay uno para contestar, un renglón que lleva a "Inicio" (tiene poco tiempo para aceptarlo). */}
     {seccion === 'historial' ? (
     <main className="pantalla">
       <AlertaSinChoferChofer chofer={chofer} />
       <AvisosNuevos perfil={perfil} />
-      {arriba}
+      <div className="mis-viajes-arriba" hidden>{arriba}</div>
+      {paraContestar > 0 && (
+        <button className="aviso-pagos" onClick={() => setSeccion('inicio')}>
+          🔔 Tenés {paraContestar === 1 ? 'un viaje' : `${paraContestar} viajes`} para contestar — tocá para verlo{paraContestar > 1 && 's'}
+        </button>
+      )}
       <MisCuentas fijo />
     </main>
     ) : (
     <main className="pantalla">
       <AlertaSinChoferChofer chofer={chofer} />
       <AvisosNuevos perfil={perfil} />
-      {arriba}
+      <div className="mis-viajes-arriba">{arriba}</div>
       <h1>Hola, {perfil.nombre}</h1>
       {!enGestion && <ActivarNotificaciones />}
 

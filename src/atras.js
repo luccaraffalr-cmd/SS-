@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 // Botón "atrás" del celular o del navegador (pedido del 19/10/2026): hace lo mismo que los botones "Volver".
 // Cada cosa que se abre "encima" (un viaje, viajes fijos, la ficha de un usuario, cargar el pago…) agrega un paso al
@@ -46,4 +46,30 @@ export function useAtras(abierta, cerrar) {
       }
     }
   }, [abierta])
+}
+
+// Dónde queda parada la pantalla (17/12/2026: al tocar un chofer de la lista, su ficha abría a la altura donde se había
+// tocado). Lo que se abre desde una lista arranca siempre arriba de todo, y al volver la lista queda donde estaba.
+// clave: null/false = la lista; algo fijo (el id, no el objeto, que cambia al actualizarse) = lo que está abierto.
+// El navegador no la mueve por su cuenta al volver atrás.
+window.history.scrollRestoration = 'manual'
+export function useArriba(clave) {
+  const anterior = useRef(clave)
+  const dondeEstaba = useRef(0)
+  if (clave && !anterior.current) dondeEstaba.current = window.scrollY // todavía se ve la lista
+  useLayoutEffect(() => {
+    if (anterior.current === clave) return
+    anterior.current = clave
+    window.scrollTo(0, clave ? 0 : dondeEstaba.current)
+  }, [clave])
+}
+
+// Al cambiar de pestaña, también desde arriba.
+export function useArribaAlCambiar(pestana) {
+  const anterior = useRef(pestana)
+  useLayoutEffect(() => {
+    if (anterior.current === pestana) return
+    anterior.current = pestana
+    window.scrollTo(0, 0)
+  }, [pestana])
 }

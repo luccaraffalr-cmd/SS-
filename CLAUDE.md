@@ -168,6 +168,9 @@
 - **Publicado el 17/12/2026** (SQL 069, 070 y 071 aplicados): los fallidos también se aprueban (SQL 069, aplicado); buscador de viajes (SQL 070, aplicado); WhatsApp y mensajes rápidos del chofer al cliente (`ContactoCliente.jsx`);
   el chofer corrige el destino de sus viajes terminados desde el Historial (SQL 071, aplicado);
   al tocar el WhatsApp de una tarjeta ya no se pinta toda de azul (falta verlo en un celular).
+- **Publicado el 17/12/2026, más tarde** (SQL 072 aplicado): al devolver un viaje el chofer se puede arrepentir (`DevolverViaje.jsx`); el Historial del chofer ya no
+  muestra sus viajes en grande; **operador solo para tirar viajes** (SQL 072, aplicado; `ViajesOperador.jsx`: ve solo los que
+  cargó él hasta que terminan, más "Manejar"; hoy no hay ningún operador cargado). Reglas en "10 bis". Lo que se abre desde una lista arranca arriba de todo (`useArriba` en `atras.js`). Viajes sin título ni "Lista / Calendario": Calendario es pestaña propia (`<Viajes calendario />`) y los carteles van en un botón chico "Pendientes". Ficha del chofer por partes (estado con botones de colores; "Historial y cuentas" y "Datos y configuración" en su pantalla; `EditarUsuario` en `Usuarios.jsx`).
 - La consulta de solo lectura a la base anda sin que el usuario pegue nada:
   `npx.cmd supabase db query --linked --project-ref yomjqdbaatydpvazkvvg "select …"` (para verificar SQL aplicados).
 - **26/10: app Android "Senda Segura" 1.2 (código 3) armada y subida** (`config_app` en versión 3, archivo en Storage

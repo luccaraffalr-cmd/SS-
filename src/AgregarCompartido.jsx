@@ -96,16 +96,17 @@ export default function AgregarCompartido({ compartido, perfil, onListo }) {
 
   useEffect(() => {
     if (!esGestion || compartido.error) return
-    supabase.from('viajes')
+    const consulta = supabase.from('viajes')
       .select('id, tipo, estado, origen, destino, cliente_nombre, hora_presentacion, hora_asignacion, chofer:perfiles!viajes_chofer_id_fkey(nombre)')
       .in('estado', ['sin_chofer', 'ofrecido', 'asignado'])
-      .order('hora_asignacion').limit(500)
+    const suyos = perfil.rol === 'operador' ? consulta.eq('creado_por', perfil.id) : consulta // el operador, solo los que cargó él
+    suyos.order('hora_asignacion').limit(500)
       .then(({ data, error }) => {
         if (error) setError('No se pudieron cargar los viajes: ' + error.message)
         setViajes((data ?? []).sort((a, b) =>
           new Date(a.hora_presentacion ?? a.hora_asignacion) - new Date(b.hora_presentacion ?? b.hora_asignacion)))
       })
-  }, [esGestion, compartido.error])
+  }, [esGestion, compartido.error, perfil.id, perfil.rol])
 
   // Buscador (14/12/2026): por cliente, dirección de búsqueda, destino o chofer, sin importar tildes ni mayúsculas.
   const filtrados = useMemo(() => {

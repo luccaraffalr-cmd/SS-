@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { supabase } from './supabase.js'
+import { useArribaAlCambiar } from './atras.js'
 import BotonSalir from './BotonSalir.jsx'
 import ActivarNotificaciones from './ActivarNotificaciones.jsx'
 import MisAvisos from './MisAvisos.jsx'
@@ -9,6 +10,7 @@ import Usuarios from './Usuarios.jsx'
 import Choferes from './Choferes.jsx'
 import Chofer from './Chofer.jsx'
 import Viajes from './Viajes.jsx'
+import ViajesOperador from './ViajesOperador.jsx'
 import Cuentas from './Cuentas.jsx'
 import Clientes from './Clientes.jsx'
 import Mapa from './Mapa.jsx'
@@ -16,7 +18,8 @@ import AlertaSinChofer from './AlertaSinChofer.jsx'
 import { NOMBRE_ROL } from './usuarios.js'
 import { alTocarAviso, avisoAtendido, destinoDelAviso } from './avisoTocado.js'
 
-// Panel de gestión (admin y operadores). El que también maneja (SQL 058, 2/12/2026) tiene además la pestaña "Manejar": la
+// Panel de gestión. Los admins, todo; el operador (17/12/2026: quien queda de noche), solo "Viajes" (los que carga él,
+// ViajesOperador) y "Manejar". El que también maneja (SQL 058, 2/12/2026) tiene además la pestaña "Manejar": la
 // misma pantalla que los choferes.
 export default function Gestion({ perfil }) {
   const esAdmin = perfil.rol === 'admin'
@@ -25,24 +28,33 @@ export default function Gestion({ perfil }) {
   // Mapa va siempre al final de todo (pedido del 21/10/2026; para todos desde el 5/12/2026). Clientes, al lado de Viajes
   // (2/11/2026). "Manejar", justo antes de Mapa (5/12/2026).
   const pestanas = esAdmin
-    ? [['viajes', 'Viajes'], ['choferes', 'Choferes'], ['clientes', 'Clientes'], ['cuentas', 'Cuentas'],
+    ? [['viajes', 'Viajes'], ['choferes', 'Choferes'], ['calendario', 'Calendario'], ['clientes', 'Clientes'], ['cuentas', 'Cuentas'],
         ['usuarios', 'Usuarios'], ['cuenta', 'Mi cuenta'], ['mapa', 'Mapa']]
-    : [['viajes', 'Viajes'], ['choferes', 'Choferes'], ['clientes', 'Clientes'], ['cuenta', 'Mi cuenta'], ['mapa', 'Mapa']]
+    : [['viajes', 'Viajes']]
 
-  if (perfil.maneja) pestanas.splice(pestanas.length - 1, 0, ['manejar', '🚗 Manejar'])
+  if (perfil.maneja) pestanas.splice(esAdmin ? pestanas.length - 1 : 1, 0, ['manejar', '🚗 Manejar'])
   // La pestaña abierta siempre a la vista (la barra se desliza de costado y "Manejar" quedó al final).
   const barra = useRef(null)
   useEffect(() => {
     barra.current?.querySelector('.activa')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [seccion])
+  useArribaAlCambiar(seccion)
   const comoChofer = useMemo(() => ({ ...perfil, rol: 'chofer' }), [perfil])
   // Al tocar un aviso del celular, a donde corresponde (11/12/2026): los de gestión ("Nadie tomó el viaje"…) abren ese
   // viaje en Viajes; los de manejar (viaje para vos, gestión te asignó, es hora de salir…), la pestaña "Manejar".
   const [viajeParaAbrir, setViajeParaAbrir] = useState(null) // { id } (objeto nuevo cada vez, así abre aunque se repita)
   const porAviso = useRef(false)
-  useEffect(() => alTocarAviso((etiqueta) => {
+  useEffect(() => alTocarAviso(async (etiqueta) => {
     avisoAtendido()
-    const { deGestion, viaje } = destinoDelAviso(etiqueta)
+    let { deGestion, viaje } = destinoDelAviso(etiqueta)
+    // Al operador le suenan los de todos los viajes, pero abre solo los que cargó él: los demás van a "Manejar", donde los
+    // puede tomar (17/12/2026).
+    if (deGestion && viaje && !esAdmin && perfil.maneja) {
+      porAviso.current = true
+      const { data } = await supabase.from('viajes').select('id').eq('id', viaje).eq('creado_por', perfil.id)
+        .in('estado', ['sin_chofer', 'ofrecido', 'asignado']).maybeSingle()
+      if (!data) deGestion = false
+    }
     if (deGestion) {
       porAviso.current = true
       setSeccion('viajes')
@@ -51,7 +63,7 @@ export default function Gestion({ perfil }) {
       porAviso.current = true
       setSeccion('manejar')
     }
-  }), [perfil.maneja])
+  }), [perfil.id, perfil.maneja, esAdmin])
   // Si está trabajando (abrió la app en medio de un viaje, por ejemplo), arranca en "Manejar" (salvo que la haya abierto
   // un aviso, que ya eligió a dónde ir).
   useEffect(() => {
@@ -62,12 +74,13 @@ export default function Gestion({ perfil }) {
     })
   }, [perfil.id, perfil.maneja])
 
-  // Los admins reciben avisos (21/10/2026; desde el 24/10, solo cuando nadie toma un viaje).
+  // Gestión recibe avisos (los admins desde el 21/10/2026; desde el 24/10, solo cuando nadie toma un viaje; el operador,
+  // los mismos desde el 17/12/2026).
   useEffect(() => {
-    if (!esAdmin || !esAppAndroid) return
+    if (!esAppAndroid) return
     const escucha = sonarConLaAppAbierta()
     return () => { escucha.then((e) => e.remove()) }
-  }, [esAdmin])
+  }, [])
 
   return (
     <>
@@ -77,20 +90,20 @@ export default function Gestion({ perfil }) {
         ))}
       </nav>
       {/* En "Manejar" está el cartel del chofer, que además deja tomarlos. */}
-      {seccion !== 'manejar' && <AlertaSinChofer onVer={() => setSeccion('viajes')} />}
-      {(esAdmin || perfil.maneja) && (
-        <div className="avisos-gestion">
-          <ActivarNotificaciones discreto explicacion={perfil.maneja
-            ? 'Así te suena el celular con tus viajes (y cuando nadie toma uno), aunque tengas la app cerrada.'
-            : 'Así te suena el celular cuando nadie toma un viaje, aunque tengas la app cerrada.'} />
-        </div>
-      )}
+      {seccion !== 'manejar' && <AlertaSinChofer soloDe={esAdmin ? null : perfil.id} onVer={() => setSeccion('viajes')} />}
+      <div className="avisos-gestion">
+        <ActivarNotificaciones discreto explicacion={perfil.maneja
+          ? 'Así te suena el celular con tus viajes (y cuando nadie toma uno), aunque tengas la app cerrada.'
+          : 'Así te suena el celular cuando nadie toma un viaje, aunque tengas la app cerrada.'} />
+      </div>
 
-      {seccion === 'viajes' && <Viajes esAdmin={esAdmin} abrir={viajeParaAbrir} />}
+      {seccion === 'viajes' && (esAdmin ? <Viajes esAdmin abrir={viajeParaAbrir} />
+        : <ViajesOperador perfil={perfil} abrir={viajeParaAbrir} />)}
+      {seccion === 'calendario' && esAdmin && <Viajes esAdmin calendario />}
       {seccion === 'manejar' && <Chofer perfil={comoChofer} enGestion />}
-      {seccion === 'clientes' && <Clientes esAdmin={esAdmin} />}
-      {seccion === 'choferes' && <Choferes esAdmin={esAdmin} yo={perfil} />}
-      {seccion === 'mapa' && <Mapa />}
+      {seccion === 'clientes' && esAdmin && <Clientes esAdmin />}
+      {seccion === 'choferes' && esAdmin && <Choferes esAdmin yo={perfil} />}
+      {seccion === 'mapa' && esAdmin && <Mapa />}
       {seccion === 'cuentas' && esAdmin && <Cuentas onVerViaje={(id) => { setSeccion('viajes'); setViajeParaAbrir({ id }) }} />}
       {seccion === 'usuarios' && esAdmin && <Usuarios yo={perfil} />}
       {seccion === 'cuenta' && (

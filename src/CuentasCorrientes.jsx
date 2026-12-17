@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
-import { useAtras } from './atras.js'
+import { useArriba, useAtras } from './atras.js'
 import { textoError } from './estados.js'
 import { normalizar } from './clientes.js'
 import { MESES, dinero, fechaCorta, fechaLocal, leerImporte } from './viajes.js'
@@ -33,6 +33,7 @@ export default function CuentasCorrientes({ onVerViaje }) {
   useEffect(() => { cargar() }, [])
   const volver = () => { setAbierta(null); cargar() }
   useAtras(!!abierta, volver)
+  useArriba(abierta)
 
   if (abierta === 'nueva') {
     return (

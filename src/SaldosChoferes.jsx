@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
-import { useAtras } from './atras.js'
+import { useArriba, useAtras } from './atras.js'
 import { textoError } from './estados.js'
 import { dinero } from './viajes.js'
 import { armarCuentas, textoSaldo } from './cuentas.js'
@@ -24,6 +24,7 @@ export default function SaldosChoferes() {
   }
   useEffect(() => { cargar() }, [])
   useAtras(!!abierto, () => { setAbierto(null); cargar() })
+  useArriba(abierto?.id)
 
   if (abierto) {
     return <main className="pantalla"><MisCuentas choferId={abierto.id} fijo titulo={abierto.nombre} /></main>

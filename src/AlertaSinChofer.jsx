@@ -11,15 +11,18 @@ const CONSULTA = 'id, estado, tipo, origen, destino, cliente_nombre, hora_presen
 // Cartel rojo arriba de todo el panel de gestión con los viajes que ya llegaron a su hora y:
 // no tienen chofer, el chofer no aceptó la asignación, o la aceptó pero no salió a hacerlo.
 // Al tocarlo se abre la lista para llamar al chofer o asignárselo a otro ahí mismo.
-export default function AlertaSinChofer({ onVer }) {
+// soloDe: solo los viajes que cargó esa persona (el operador; 17/12/2026).
+export default function AlertaSinChofer({ onVer, soloDe = null }) {
   const [viajes, setViajes] = useState([])
   const [ahora, setAhora] = useState(Date.now())
 
   useEffect(() => {
-    const cargar = () => supabase.from('viajes').select(CONSULTA)
-      .in('estado', ['sin_chofer', 'ofrecido', 'asignado']).is('iniciado_en', null)
-      .lte('hora_asignacion', new Date().toISOString())
-      .then(({ data }) => setViajes(data ?? []))
+    const cargar = () => {
+      const consulta = supabase.from('viajes').select(CONSULTA)
+        .in('estado', ['sin_chofer', 'ofrecido', 'asignado']).is('iniciado_en', null)
+        .lte('hora_asignacion', new Date().toISOString())
+      return (soloDe ? consulta.eq('creado_por', soloDe) : consulta).then(({ data }) => setViajes(data ?? []))
+    }
     cargar()
     const canal = supabase.channel('alerta-sin-chofer')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'viajes' }, cargar)
@@ -27,7 +30,7 @@ export default function AlertaSinChofer({ onVer }) {
     // Cada 30 segundos: los programados que llegan a su hora de asignación.
     const reloj = setInterval(() => { setAhora(Date.now()); cargar() }, 30 * 1000)
     return () => { supabase.removeChannel(canal); clearInterval(reloj) }
-  }, [])
+  }, [soloDe])
 
   return <CartelAlertas viajes={viajes} ahora={ahora} onVer={onVer} />
 }

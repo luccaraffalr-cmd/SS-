@@ -715,6 +715,18 @@ textarea {
   text-align: left;
 }
 .aviso-planilla { background: #dc2626; }
+/* "Pendientes" en Viajes (17/12/2026): un botón chico, naranja apagado; abierto, los carteles de siempre abajo */
+.boton-pendientes {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 7px 14px;
+  border: 1px solid #e2bf9c; border-radius: 999px; background: #f5e6d6; color: #8a4a1c;
+  font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+}
+.boton-pendientes:active, .boton-pendientes.abierto { background: #ecd5bd; }
+.boton-pendientes.abierto { margin-bottom: 8px; }
+.lista-pendientes-viajes { padding-left: 12px; border-left: 3px solid #e2bf9c; margin-bottom: 12px; }
+.lista-pendientes-viajes .aviso-pagos { margin-bottom: 8px; padding: 11px 14px; border: 1px solid #e2bf9c; background: #f5e6d6; color: #8a4a1c; font-weight: 600; }
+.lista-pendientes-viajes .aviso-pagos:active { background: #ecd5bd; }
+.lista-pendientes-viajes .aviso-planilla { border-color: #e8b4b0; background: #f8e1df; color: #8f2a24; }
 .viaje-arriba, .viaje-abajo { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .viaje-hora { font-size: 1.3rem; font-weight: 700; }
 .viaje-hora small { font-size: 0.85rem; font-weight: 400; color: #6b7280; }
@@ -822,8 +834,6 @@ textarea {
 .pasos-config .boton-chico { flex-shrink: 0; background: #dbeafe; color: #1e40af; }
 
 /* Viajes: lista / calendario y viajes fijos */
-.selector-vista { margin-bottom: 12px; }
-.selector-vista button { padding: 10px; }
 .boton.secundario.sin-margen-arriba { margin-top: 0; }
 .boton-chico.gris { background: #e5e7eb; color: #111827; }
 .calendario-arriba { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 8px; font-size: 1.15rem; }
@@ -1061,3 +1071,16 @@ body.sin-senal .pestanas { top: 40px; }
 .elegir-mes button:disabled { opacity: 0.35; cursor: default; }
 .filas-cuentas.sueltas { margin: 10px 0 0; }
 .movimientos-cuenta li small.ayuda { margin: 2px 0 0; }
+/* Sus viajes, arriba de todo (chofer): el recuadro no ocupa lugar; en "Historial" se esconden (17/12/2026) */
+.mis-viajes-arriba { display: contents; }
+.mis-viajes-arriba[hidden] { display: none; }
+/* Ficha del chofer por partes (17/12/2026) */
+.estado-chofer { display: flex; flex-direction: column; gap: 12px; }
+.estado-chofer .dos-columnas .boton { margin-top: 0; }
+.estado-chofer .boton.secundario.activo { background: #e5e7eb; }
+.botones-estado { display: flex; flex-direction: column; gap: 8px; }
+.boton.boton-estado { margin-top: 0; font-weight: 700; }
+.boton.boton-estado.libre { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.boton.boton-estado.fuera_de_servicio { background: #e5e7eb; color: #4b5563; border: 1px solid #d1d5db; }
+.partes-ficha { margin-top: 16px; }
+.partes-ficha .fila > span:last-child { font-size: 1.6rem; color: #9ca3af; line-height: 1; }

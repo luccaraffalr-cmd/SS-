@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { alCambiarConexion, supabase, traerTodo } from './supabase.js'
 import { textoError } from './estados.js'
-import { useAtras } from './atras.js'
+import { useArriba, useAtras } from './atras.js'
 import FormViaje from './FormViaje.jsx'
 import TarjetaViaje, { CONSULTA_VIAJES, paraAprobar } from './TarjetaViaje.jsx'
 import Calendario from './Calendario.jsx'
@@ -33,11 +33,14 @@ const MAXIMO_BUSCADOS = 100 // el buscador trae los más nuevos
 
 // Gestión: todos los viajes con su estado, con filtros por fecha, estado y chofer. Los admins aprueban los pagos y
 // los fallidos (16/12/2026): tickean los viajes y confirman con la burbuja verde de abajo.
-export default function Viajes({ esAdmin, abrir = null }) {
+// calendario: la pestaña "Calendario" (17/12/2026: antes era "📋 Lista / 📅 Calendario" adentro de Viajes); hace lo mismo
+// que antes, y abre y carga los viajes igual que la lista.
+export default function Viajes({ esAdmin, abrir = null, calendario = false }) {
   const [viajes, setViajes] = useState(null)
   const [choferes, setChoferes] = useState([])
   const [editando, setEditando] = useState(null) // null = lista; 'nuevo' = alta; objeto = edición
-  const [vista, setVista] = useState('lista') // 'lista' | 'calendario' | 'fijos'
+  const [vista, setVista] = useState(calendario ? 'calendario' : 'lista') // 'lista' | 'calendario' | 'fijos'
+  const [verPendientes, setVerPendientes] = useState(false) // el botón "Pendientes" abierto (17/12/2026)
   const [filtroFecha, setFiltroFecha] = useState(fechaLocal())
   const [filtroEstado, setFiltroEstado] = useState('')
   const [filtroChofer, setFiltroChofer] = useState('')
@@ -134,13 +137,14 @@ export default function Viajes({ esAdmin, abrir = null }) {
   useEffect(() => { setCuantosCerrados(POR_TANDA) }, [filtroFecha, filtroEstado, filtroChofer])
 
   useEffect(() => {
+    if (calendario) return // el calendario lee sus viajes solo
     cargar()
     const canal = supabase.channel('gestion-viajes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'viajes' }, cargar)
       .subscribe()
     const dejarDeEscuchar = alCambiarConexion((hay) => { if (hay) cargar() }) // al volver la señal
     return () => { supabase.removeChannel(canal); dejarDeEscuchar() }
-  }, [cargar])
+  }, [cargar, calendario])
 
   useEffect(() => {
     supabase.from('perfiles').select('id, nombre').eq('maneja', true).eq('activo', true).order('nombre')
@@ -179,7 +183,10 @@ export default function Viajes({ esAdmin, abrir = null }) {
   // El botón atrás del celular hace lo mismo que "Volver" (con viajes tickeados, los destickea; y buscando, borra la búsqueda).
   useAtras(!!texto, () => setTexto(''))
   useAtras(!!editando, () => { setEditando(null); cargar() })
-  useAtras(vista === 'fijos', () => setVista('lista'))
+  useAtras(vista === 'fijos', () => setVista(calendario ? 'calendario' : 'lista'))
+  useAtras(verPendientes, () => setVerPendientes(false))
+  useArriba(editando?.id ?? editando)
+  useArriba(vista === 'fijos')
   useAtras(elegidos.length > 0 && !editando, () => setElegidos([]))
 
   const alternarElegido = (id) => {
@@ -211,21 +218,16 @@ export default function Viajes({ esAdmin, abrir = null }) {
     + (cuantosFallidos > 0 && cuantosFallidos < elegidos.length ? ` · ${cuantosFallidos} ${cuantosFallidos === 1 ? 'fallido' : 'fallidos'}` : '')
 
   // Los carteles de arriba: todas las fechas, con ese estado (y sin la búsqueda).
-  const verTodos = (estado) => { setTexto(''); setFiltroFecha(''); setFiltroEstado(estado); setFiltroChofer('') }
+  const verTodos = (estado) => {
+    setVerPendientes(false); setTexto(''); setFiltroFecha(''); setFiltroEstado(estado); setFiltroChofer('')
+  }
 
   if (editando) {
     return <FormViaje viaje={editando === 'nuevo' ? null : editando} fechaInicial={editando === 'nuevo' ? fechaNueva : null}
       esAdmin={esAdmin}
       onListo={() => { setEditando(null); cargar() }} />
   }
-  if (vista === 'fijos') return <ViajesFijos onVolver={() => setVista('lista')} />
-
-  const selectorVista = (
-    <div className="selector-tipo selector-vista">
-      <button type="button" className={vista === 'lista' ? 'activo' : ''} onClick={() => setVista('lista')}>📋 Lista</button>
-      <button type="button" className={vista === 'calendario' ? 'activo' : ''} onClick={() => setVista('calendario')}>📅 Calendario</button>
-    </div>
-  )
+  if (vista === 'fijos') return <ViajesFijos onVolver={() => setVista(calendario ? 'calendario' : 'lista')} />
   const botones = (
     <div className="dos-columnas">
       <button className="boton" onClick={() => { setFechaNueva(null); setEditando('nuevo') }}>+ Nuevo viaje</button>
@@ -233,11 +235,20 @@ export default function Viajes({ esAdmin, abrir = null }) {
     </div>
   )
 
+  // Qué hay en "Pendientes", en corto ("12 pagos · 3 fallidos"). Lo que ya se está mirando con su filtro, no.
+  const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+  const pendientes = [
+    esAdmin && paraAprobarTotal > 0 && !(filtroEstado === 'finalizado' && !filtroFecha && !busqueda)
+      && cuantos(paraAprobarTotal, 'pago para aprobar', 'pagos para aprobar'),
+    esAdmin && fallidosTotal > 0 && !(filtroEstado === 'fallido' && !filtroFecha && !busqueda)
+      && cuantos(fallidosTotal, 'fallido', 'fallidos'),
+    pagosPendientes > 0 && cuantos(pagosPendientes, 'sin cargar el pago', 'sin cargar el pago'),
+    sinPlanilla.length > 0 && cuantos(sinPlanilla.length, 'sin pasar a la planilla', 'sin pasar a la planilla'),
+  ].filter(Boolean)
+
   if (vista === 'calendario') {
     return (
       <main className="pantalla">
-        <h1>Viajes</h1>
-        {selectorVista}
         {botones}
         <Calendario ahora={ahora} onAbrir={setEditando} elegido={diaCalendario} onElegir={setDiaCalendario}
           onNuevo={(fecha) => { setFechaNueva(fecha); setEditando('nuevo') }} />
@@ -247,9 +258,17 @@ export default function Viajes({ esAdmin, abrir = null }) {
 
   return (
     <main className={'pantalla' + (elegidos.length > 0 ? ' con-burbuja' : '')}>
-      <h1>Viajes</h1>
-      {selectorVista}
       {errorAprobar && <p className="aviso error">{errorAprobar}</p>}
+      {/* Todo lo que está esperando algo, en un solo botón (17/12/2026: la pantalla estaba muy cargada). Al tocarlo se ven
+          los carteles de siempre; cada uno lleva a esos viajes. */}
+      {pendientes.length > 0 && (
+        <button type="button" className={'boton-pendientes' + (verPendientes ? ' abierto' : '')} title={pendientes.join(' · ')}
+          aria-label={'Pendientes: ' + pendientes.join(', ')} aria-expanded={verPendientes}
+          onClick={() => setVerPendientes(!verPendientes)}>
+          Pendientes <span aria-hidden="true">{verPendientes ? '▴' : '▾'}</span>
+        </button>
+      )}
+      {verPendientes && <div className="lista-pendientes-viajes">
       {esAdmin && paraAprobarTotal > 0 && !(filtroEstado === 'finalizado' && !filtroFecha && !busqueda) && (
         <button className="aviso-pagos aviso-aprobar"
           onClick={() => verTodos('finalizado')}>
@@ -268,11 +287,12 @@ export default function Viajes({ esAdmin, abrir = null }) {
         </button>
       )}
       {sinPlanilla.length > 0 && (
-        <button className="aviso-pagos aviso-planilla" onClick={() => abrirViaje(sinPlanilla[0])}>
+        <button className="aviso-pagos aviso-planilla" onClick={() => { setVerPendientes(false); abrirViaje(sinPlanilla[0]) }}>
           ⚠️ {sinPlanilla.length === 1 ? 'El viaje' : `${sinPlanilla.length} viajes`} #{sinPlanilla.slice(0, 5).join(', #')}
           {sinPlanilla.length > 5 && '…'} no se {sinPlanilla.length === 1 ? 'pudo' : 'pudieron'} pasar a la planilla — tocá para ver
         </button>
       )}
+      </div>}
       {botones}
 
       <input type="search" className="buscador-viajes separada" value={texto} onChange={(e) => setTexto(e.target.value)}

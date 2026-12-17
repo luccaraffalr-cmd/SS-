@@ -17,7 +17,8 @@ export function AvisoTelefono({ telefono }) {
 // 30/11/2026: al tocar uno se llenan origen, destino, observaciones y precio; nada se completa sin tocarlo). Si no está
 // guardado, el viaje se carga igual con el nombre escrito.
 // datos: { cliente_id, cliente_nombre, cliente_telefono, origen, destino, observaciones, precio }; onCambiar(cambios).
-export default function ElegirCliente({ datos, onCambiar }) {
+// puedeGuardar: tiene la pestaña Clientes (los admins).
+export default function ElegirCliente({ datos, onCambiar, puedeGuardar = true }) {
   const [clientes, setClientes] = useState(null)
   const [guardados, setGuardados] = useState([]) // viajes guardados del cliente elegido
   const [usado, setUsado] = useState(null) // el viaje guardado que se tocó (para cambiar sus observaciones si se toca otro)
@@ -101,7 +102,7 @@ export default function ElegirCliente({ datos, onCambiar }) {
               <button type="button" className="opcion-viaje" onClick={() => elegir(c)}>
                 <strong>👤 {c.nombre}</strong>
                 <small>
-                  {[c.telefono, textoViajes(cantidadDeViajes(c)), c.cuenta && `💳 ${c.cuenta.nombre}`].filter(Boolean).join(' · ')}
+                  {[c.telefono, puedeGuardar && textoViajes(cantidadDeViajes(c)), c.cuenta && `💳 ${c.cuenta.nombre}`].filter(Boolean).join(' · ')}
                 </small>
               </button>
             </li>
@@ -109,7 +110,7 @@ export default function ElegirCliente({ datos, onCambiar }) {
         </ul>
       )}
       {noEsta && (
-        <small className="ayuda">No está en Clientes: el viaje se carga igual. Para guardarlo: pestaña Clientes → ➕ Nuevo cliente.</small>
+        <small className="ayuda">No está en Clientes: el viaje se carga igual.{puedeGuardar && ' Para guardarlo: pestaña Clientes → ➕ Nuevo cliente.'}</small>
       )}
 
       <label>

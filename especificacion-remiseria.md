@@ -26,7 +26,7 @@
 | Rol | Puede |
 |---|---|
 | **Admin (dueño)** | Todo: usuarios, roles, comisiones, cuentas corrientes, reportes, configuración. |
-| **Operador** | Cargar, editar, asignar y anular viajes; gestionar la cola; compartir seguimiento. **No ve plata** (comisiones, saldos, cuentas). |
+| **Operador** | Desde el 17/12/2026, **solo carga viajes**: ve, corrige, asigna o elimina los que cargó él hasta que terminan, y además maneja. No ve nada más (ver 10 bis). |
 | **Chofer** | Anunciarse o darse de baja de la cola, ver su viaje asignado, finalizarlo y cargar el pago, ver su propio saldo. |
 
 - Los usuarios y roles se crean desde gestión.
@@ -608,6 +608,8 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
     observaciones del viaje.
   - Si ya estaba con el pasajero, dice **dónde está**: escribiéndolo y/o con **"📍 Está donde estoy yo"** (la última
     ubicación de su auto). Eso pasa a ser el nuevo "Buscar en" (el anterior queda anotado en las observaciones).
+  - **(2026-12-17) Se puede arrepentir:** tocar "devolver" solo abre el formulario; el viaje sigue siendo suyo hasta que toca
+    **"Enviar y devolver"**. Abajo tiene **"No, me quedo con el viaje"** (o el botón atrás del celular).
   - El viaje **vuelve a la cola solo, como ⭐ prioritario**. Al que lo devolvió no se le vuelve a ofrecer y **queda Libre**.
   - A los admins les suena **"⚠️ Juan devolvió el viaje"** con lo que pasó (SQL 042).
 - **(2026-10-26) Destino al cargar el pago:** si el viaje se cargó **sin destino**, cuando el chofer carga el pago (al
@@ -786,12 +788,34 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
 - **(2026-12-16) El chofer puede corregir el destino de un viaje terminado**, también después de cargar el pago: en su
   "📒 Historial", tocando el día, cada viaje tiene "✏️ Cambiar destino" (SQL 071). Solo sus viajes. No cambia la plata ni quita la
   aprobación; en el historial del viaje quedan el de antes y el nuevo, y la planilla se corrige sola. (El pago no lo puede cambiar.)
+- **(2026-12-17) El operador, solo para tirar viajes** (para quien queda de noche; SQL 072, `ViajesOperador.jsx`). Reemplaza lo que
+  digan las reglas de antes sobre los operadores:
+  - Tiene **dos pestañas: "Viajes" y "🚗 Manejar"** (igual a la de un admin que maneja). En "Viajes": "+ Nuevo viaje" y **solo los
+    que cargó él, hasta que terminan**: los puede corregir, pasar a otro chofer, mandar a la cola, eliminar y mandarle el link al
+    pasajero. Abajo, "Mis avisos" y "Cerrar sesión".
+  - **No ve** plata, viajes de otros ni terminados, buscador, calendario, viajes fijos ni "Repetir", recorrido, historial del viaje,
+    choferes, clientes, cuentas ni mapa. Está cerrado también en la base. Los clientes guardados los puede elegir al cargar un viaje.
+  - **Le suena** "Nadie tomó el viaje", "Viaje sin chofer" y "devolvió el viaje" de **todos** los viajes (a cualquier hora; los
+    puede callar en "Mis avisos"). Si el viaje no lo cargó él, el aviso va **sin el cliente ni el nombre del chofer** y al tocarlo
+    va a "Manejar", donde lo puede tomar.
+  - El operador nuevo arranca manejando y Oculto (no entra en la cola); un chofer que pasa a operador sigue manejando como estaba.
+- **(2026-12-17) Viajes más limpio** (pedido del usuario): sin el título "Viajes" ni el selector "📋 Lista / 📅 Calendario"; el
+  **Calendario pasa a ser una pestaña de la barra de arriba** (después de Choferes, solo admins), con lo mismo de siempre. Los carteles
+  de lo que está esperando algo (pagos y fallidos para aprobar, viajes sin cargar el pago, viajes que no pasaron a la planilla) van
+  juntos en **un solo botón chico "Pendientes"**, naranja apagado; al tocarlo se ven los carteles de siempre, y cada uno lleva
+  a esos viajes. La pestaña Calendario va después de Choferes.
+- **(2026-12-17) La ficha del chofer, por partes** (pestaña Choferes → tocar uno): arriba su estado, "📞 Llamar" y **"Cambiar estado"**,
+  que abre los botones de cada estado con su color (**Libre** en amarillo, **Fuera de servicio** en gris; el que ya tiene no aparece;
+  en viaje no se puede). Abajo, dos botones que abren cada uno su pantalla: **"📒 Historial y cuentas"** y **"⚙️ Datos y
+  configuración"** (nombre, rol, auto, DNI, comisión, contraseña). Al guardar los datos vuelve a la ficha.
+- **(2026-12-17) En "📒 Historial" del chofer no se muestran sus viajes en grande** (en curso, asignados ni ofertas). Si tiene uno para
+  contestar, aparece un renglón "🔔 Tenés un viaje para contestar" que lleva a "Inicio".
 - **(2026-09-29) Viajes fijos** (se repiten todas las semanas, ej. "todos los lunes a las 12"):
   - Se cargan en Viajes → "🔁 Viajes fijos" (admin y operadores): días de la semana (uno o varios), hora de presentación, minutos de anticipación para asignar, datos del viaje y **chofer fijo opcional**.
   - El servidor crea solo los viajes programados de las **próximas 4 semanas**. Cada uno es un viaje normal: se puede cambiar o anular un día suelto (feriado, el cliente avisa que no va) sin tocar el viaje fijo.
   - Si se cambia el viaje fijo, se **actualizan los viajes futuros**, salvo los que se cambiaron o anularon a mano. Pausar o borrar el viaje fijo borra los viajes futuros que todavía no se ofrecieron a nadie (los ya ofrecidos quedan anulados).
   - Sin chofer fijo: van por la cola como cualquier programado. Con chofer fijo: a cada viaje se lo **ofrece al chofer 7 días antes** de su hora de asignación y lo tiene que aceptar (como una asignación a mano; si lo rechaza, vuelve a gestión). Se ven en naranja.
-  - **Calendario** en Viajes (📋 Lista / 📅 Calendario): el mes entero con la cantidad de viajes de cada día (en rojo si alguno está sin chofer); al tocar un día se ven sus viajes.
+  - **Calendario** (desde el 17/12/2026, pestaña propia arriba, después de Choferes; antes "📋 Lista / 📅 Calendario" en Viajes): el mes entero con la cantidad de viajes de cada día (en rojo si alguno está sin chofer); al tocar un día se ven sus viajes.
 - **Ubicación (Etapa 2):** integrar a esta app el sistema de ubicación que hoy se usa para mandar a los clientes (Traccar), y a futuro que la app del chofer reporte la ubicación sola.
 - **(2026-09-29, tarde) Se deja Traccar y se arranca de cero.** Todos los choferes pasan directo a la app Android (sin prueba en paralelo con Traccar). Se sacó de la app todo lo de Traccar (N.º de Traccar, reenvío desde Render); la ubicación queda guardada por chofer. Se borraron todos los viajes de prueba, los viajes fijos y los usuarios `prueba1`/`prueba2`; los números de viaje vuelven a empezar desde 1. Lo de abajo sobre Traccar y Render queda como historia.
 - **(2026-09-29) Etapa 2, parte 1 — ubicación desde Traccar Client** (reemplazado por lo de arriba):
