@@ -828,6 +828,12 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   Cuentas → Dueños → el dueño → "🔧 Anotar un gasto", con de qué es, cuánto y el día. Son del auto: **se reparten en partes iguales**
   entre sus dueños (decisión de Claude, a confirmar si no es así) y les bajan lo que les falta cobrar ese día. Si les tocan más gastos
   de lo que tenían para cobrar, el saldo dice **"Debe"** (antes "Cobró de más").
+  - **(2026-12-18, SQL 078) Para todos o para uno:** al anotar el gasto se elige "Los 3" (se reparte) o "Solo <dueño>" (lo paga
+    entero ese dueño). En la lista de Dueños, al lado del chofer, **el total de todos sus dueños juntos** ("Les falta cobrar").
+- **(2026-12-18) Préstamos con vencimiento** (pedido del dueño: a un chofer le presta la tarjeta y se lo tiene que devolver en un
+  mes). En la ficha del chofer → Historial y cuentas → "✏️ Ajustar el saldo" → "Préstamo con vencimiento": monto, "Vence el" (por
+  defecto en un mes) y motivo. Va mezclado con el saldo del chofer: **hasta que vence no cuenta** (se ve en "Por vencer", también el
+  chofer) y **el día que vence se le suma solo** a lo que debe. Es un ajuste común con el día del vencimiento: sin SQL.
 - **(2026-12-17) Cuentas, por partes** (como la ficha del chofer): la pestaña arranca con la lista (Clientes, Choferes, Dueños de los
   autos, Facturación) y se entra a cada una; se vuelve con el botón atrás. Antes eran cuatro botones arriba, siempre a la vista.
   - **Nafta por carga, con el ticket**: el chofer con auto de otro dueño carga cada vez que pone nafta (📒 Historial → "⛽ Cargué

@@ -59,6 +59,12 @@ export default function MisCuentas({ choferId = null, fijo = false, titulo = 'Hi
             {Math.abs(datos.saldo) >= 0.005 && <strong>{dinero(Math.abs(datos.saldo))}</strong>}
           </div>
           {admin && <NuevoAjuste choferId={choferId} alGuardar={() => setRecarga(recarga + 1)} />}
+          {datos.porVencer.length > 0 && (
+            <div className="por-vencer">
+              <strong>Por vencer</strong>
+              {datos.porVencer.map((a) => <Ajuste key={a.id} a={a} admin={admin} alBorrar={() => setRecarga(recarga + 1)} />)}
+            </div>
+          )}
           {/* Cargas de nafta con el ticket (17/12/2026, SQL 073): por ahora, los que manejan un auto que no es suyo. */}
           {vos && datos.conDuenio && <NuevaCarga alGuardar={() => setRecarga(recarga + 1)} />}
           {datos.dias.length === 0 && <p className="ayuda sin-margen">Todavía no hay viajes cobrados.</p>}
@@ -202,12 +208,17 @@ function Ajuste({ a, admin, alBorrar }) {
     if (error) window.alert('No se pudo borrar: ' + textoError(error))
     else alBorrar()
   }
+  // Préstamo con vencimiento (18/12/2026): se anotó antes del día en que cuenta.
+  const anotado = a.creado_en ? fechaLocal(a.creado_en) : a.dia
+  const vence = a.dia > fechaLocal(), vencio = !vence && anotado < a.dia
   const texto = a.tipo === 'fijar'
     ? `Saldo puesto en ${dinero(a.monto)} desde este día`
+    : vence ? `${dinero(a.monto)}, vence el ${fechaCorta(new Date(a.dia + 'T12:00'))}`
+    : vencio ? `Venció: se sumaron ${dinero(a.monto)}`
     : Number(a.monto) < 0 ? `Se restaron ${dinero(-a.monto)}` : `Se sumaron ${dinero(a.monto)}`
   return (
     <div className="ajuste-cuentas">
-      <span>✏️ {texto}{a.motivo ? ` — ${a.motivo}` : ''}</span>
+      <span>{vence || vencio ? '⏳' : '✏️'} {texto}{a.motivo ? ` — ${a.motivo}` : ''}</span>
       {admin && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
     </div>
   )
@@ -310,6 +321,7 @@ function NuevaCarga({ alGuardar }) {
 const TIPOS_AJUSTE = {
   pago: 'El chofer pagó lo que debía (le resta)',
   cobro: 'La remisería le pagó al chofer (le suma)',
+  prestamo: 'Préstamo con vencimiento',
   cero: 'Poner el saldo en 0',
 }
 function NuevoAjuste({ choferId, alGuardar }) {
@@ -324,12 +336,22 @@ function NuevoAjuste({ choferId, alGuardar }) {
   if (!abierto) {
     return <button type="button" className="boton secundario" onClick={() => setAbierto(true)}>✏️ Ajustar el saldo</button>
   }
+  // El préstamo cuenta (se le suma a lo que debe) el día que vence: por defecto, dentro de un mes.
+  function elegirTipo(nuevo) {
+    if (nuevo === 'prestamo' && fecha <= fechaLocal()) {
+      const d = new Date()
+      d.setMonth(d.getMonth() + 1)
+      setFecha(fechaLocal(d))
+    } else if (tipo === 'prestamo' && nuevo !== 'prestamo') setFecha(fechaLocal())
+    setTipo(nuevo)
+  }
 
   async function guardar() {
     setError('')
     const importe = tipo === 'cero' ? 0 : leerImporte(monto)
     if (importe === null || (tipo !== 'cero' && importe === 0)) { setError('Escribí el monto.'); return }
     if (!fecha) { setError('Elegí el día.'); return }
+    if (tipo === 'prestamo' && fecha <= fechaLocal()) { setError('El vencimiento tiene que ser después de hoy.'); return }
     setGuardando(true)
     const { error } = await supabase.from('ajustes_saldo').insert({
       chofer_id: choferId, fecha,
@@ -349,7 +371,7 @@ function NuevoAjuste({ choferId, alGuardar }) {
     <div className="nuevo-ajuste">
       <label>
         Qué pasó
-        <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+        <select value={tipo} onChange={(e) => elegirTipo(e.target.value)}>
           {Object.entries(TIPOS_AJUSTE).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
         </select>
       </label>
@@ -357,10 +379,10 @@ function NuevoAjuste({ choferId, alGuardar }) {
         <label>Monto<input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="ej: 50.000" /></label>
       )}
       <label>
-        {tipo === 'cero' ? 'Desde el día' : 'Día'}
+        {tipo === 'cero' ? 'Desde el día' : tipo === 'prestamo' ? 'Vence el' : 'Día'}
         <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
       </label>
-      <label>Motivo (lo ve el chofer)<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ej: pagó en efectivo" /></label>
+      <label>Motivo (lo ve el chofer)<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={tipo === 'prestamo' ? 'ej: tarjeta' : 'ej: pagó en efectivo'} /></label>
       {error && <p className="aviso error sin-margen">{error}</p>}
       <button type="button" className="boton" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar ajuste'}</button>
       <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cancelar</button>

@@ -1,6 +1,8 @@
 # Pendientes — Senda Segura (actualizado el 17/12/2026)
 
 ## 1. Hecho pero sin publicar (en esta compu, sin commit)
+- Gastos de un solo dueño y el total de los dueños de un auto (SQL 078, 18/12): corrido y publicado.
+- Préstamos con vencimiento en la cuenta del chofer (18/12): "Por vencer" y se suman solos el día que vencen. Publicado.
 - Gastos de los autos con dueño (SQL 076, 18/12): "🔧 Anotar un gasto" en la cuenta de cada dueño; se reparte entre los dueños del
   auto. SQL 076 corrido; publicado.
 - SQL 077 (18/12, corrido): el registro de las tareas automáticas (cron.job_run_details, 72 MB y casi 1 MB por día) se borra solo

@@ -1095,3 +1095,6 @@ body.sin-senal .pestanas { top: 40px; }
 .auto-duenio { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
 .titulo-auto-duenio { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .titulo-auto-duenio h2 { margin: 0; }
+
+/* Cuenta del chofer: préstamos que todavía no vencieron (18/12/2026) */
+.por-vencer { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: #fef9c3; }

@@ -24,7 +24,9 @@ export function cuentasDelViaje(v) {
 
 // { viajes, ajustes, cargas } (lo que devuelve cuentas_chofer) → los días con viajes, cargas de nafta o ajustes, del más viejo al
 // más nuevo, y el saldo de hoy.
-export function armarCuentas({ viajes = [], ajustes = [], cargas = [], parte_duenio: parteDuenio = null, duenio_directo: directo = false }) {
+// Los ajustes con un día que todavía no llegó (préstamos con vencimiento, 18/12/2026) no cuentan en el saldo: van en porVencer y
+// se suman solos el día que vencen.
+export function armarCuentas({ viajes = [], ajustes = [], cargas = [], parte_duenio: parteDuenio = null, duenio_directo: directo = false }, hoy = hoyLocal()) {
   const conDuenio = parteDuenio !== null && parteDuenio !== undefined
   const porDia = new Map()
   const delDia = (dia) => {
@@ -52,7 +54,8 @@ export function armarCuentas({ viajes = [], ajustes = [], cargas = [], parte_due
     d.nafta += num(n.monto)
     d.ganancia -= num(n.monto)
   }
-  for (const a of ajustes) delDia(a.dia).ajustes.push(a)
+  const porVencer = ajustes.filter((a) => a.dia > hoy)
+  for (const a of ajustes) if (a.dia <= hoy) delDia(a.dia).ajustes.push(a)
 
   const dias = [...porDia.values()].sort((a, b) => a.dia.localeCompare(b.dia))
   let saldo = 0
@@ -68,7 +71,7 @@ export function armarCuentas({ viajes = [], ajustes = [], cargas = [], parte_due
     d.saldo = saldo
     for (const k of ['total', 'comision', 'nafta', 'peaje', 'cuentaCorriente', 'ganancia', 'paraDuenio', 'miParte']) d[k] = redondo(d[k])
   }
-  return { dias, saldo, conDuenio, directo: conDuenio && !!directo, parteDuenio: num(parteDuenio) }
+  return { dias, saldo, porVencer, conDuenio, directo: conDuenio && !!directo, parteDuenio: num(parteDuenio) }
 }
 
 // "Le debés a la remisería" / "La remisería te debe" (para el chofer) o "Le debe a la remisería" / "La remisería le debe" (gestión).
@@ -83,8 +86,9 @@ export const DUENIOS_DESDE = '2026-12-15'
 
 // La cuenta de cada dueño de un auto (SQL 073, 17/12/2026): lo del dueño de cada día (cuentas del chofer, armarCuentas) se reparte en
 // partes iguales entre los dueños, en el día del viaje. Le resta lo que se le dio (o le pagó directo el chofer) y su parte de los
-// gastos del auto (seguro, arreglos: SQL 076, 18/12/2026, también en partes iguales). "fijar": lo que le faltaba cobrar al empezar
-// ese día. Saldo positivo = le falta cobrar.
+// gastos del auto (seguro, arreglos: SQL 076, 18/12/2026, también en partes iguales; o entero, si es solo de él: SQL 078, con
+// duenio_id). Se le pasan solo los gastos del auto que son de todos o de él. "fijar": lo que le faltaba cobrar al empezar ese día.
+// Saldo positivo = le falta cobrar.
 export function cuentaDelDuenio(diasDelChofer, cantidadDuenios, movimientos, gastos = []) {
   const fijado = movimientos.filter((m) => m.tipo === 'fijar').sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id).at(-1)
   const desde = fijado?.fecha ?? DUENIOS_DESDE
@@ -107,10 +111,16 @@ export function cuentaDelDuenio(diasDelChofer, cantidadDuenios, movimientos, gas
     const f = d.movimientos.filter((m) => m.tipo === 'fijar').at(-1)
     if (f) saldo = num(f.monto)
     d.cobro = d.movimientos.filter((m) => m.tipo !== 'fijar').reduce((s, m) => s + num(m.monto), 0)
-    d.gasto = redondo(d.gastos.reduce((s, g) => s + num(g.monto), 0) / cantidadDuenios) // su parte
+    d.gasto = redondo(d.gastos.reduce((s, g) => s + num(g.monto) / (g.duenio_id ? 1 : cantidadDuenios), 0)) // su parte
     saldo = redondo(saldo + d.leToca - d.gasto - d.cobro)
     d.leToca = redondo(d.leToca)
     d.saldo = saldo
   }
   return { dias, saldo, desde }
+}
+
+// Hoy, en la hora de la compu o el celular (como fechaLocal de viajes.js).
+function hoyLocal() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
