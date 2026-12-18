@@ -824,6 +824,10 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
     cuenta muestra el saldo total y cada chofer por separado (su saldo, lo anotado y cada día). En Cuentas → Dueños van agrupados
     por los choferes (solo el nombre, sin "auto que maneja"): arriba los que pasan por la remisería, abajo los que le pagan directo.
     Con los que le pagan directo se anota "Le pagó <chofer>" (no se le descuenta nada al chofer) o un saldo inicial.
+- **(2026-12-18) Gastos de los autos con dueño** (SQL 076, `gastos_auto`): seguro, arreglos o lo que sea. Los cargan los admins en
+  Cuentas → Dueños → el dueño → "🔧 Anotar un gasto", con de qué es, cuánto y el día. Son del auto: **se reparten en partes iguales**
+  entre sus dueños (decisión de Claude, a confirmar si no es así) y les bajan lo que les falta cobrar ese día. Si les tocan más gastos
+  de lo que tenían para cobrar, el saldo dice **"Debe"** (antes "Cobró de más").
 - **(2026-12-17) Cuentas, por partes** (como la ficha del chofer): la pestaña arranca con la lista (Clientes, Choferes, Dueños de los
   autos, Facturación) y se entra a cada una; se vuelve con el botón atrás. Antes eran cuatro botones arriba, siempre a la vista.
   - **Nafta por carga, con el ticket**: el chofer con auto de otro dueño carga cada vez que pone nafta (📒 Historial → "⛽ Cargué

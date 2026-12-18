@@ -1,6 +1,10 @@
 # Pendientes — Senda Segura (actualizado el 17/12/2026)
 
 ## 1. Hecho pero sin publicar (en esta compu, sin commit)
+- Gastos de los autos con dueño (SQL 076, 18/12): "🔧 Anotar un gasto" en la cuenta de cada dueño; se reparte entre los dueños del
+  auto. SQL 076 corrido; publicado.
+- SQL 077 (18/12, corrido): el registro de las tareas automáticas (cron.job_run_details, 72 MB y casi 1 MB por día) se borra solo
+  y deja 3 días.
 - Un dueño con varios autos (SQL 075, 17/12): Cuentas → Dueños agrupado por chofer, cada chofer por separado y el total del dueño.
   SQL 075 corrido y verificado; publicado.
 - Cuentas por partes (17/12): arranca con la lista de las 4 y se entra a cada una. Publicado.
@@ -35,7 +39,6 @@
 - Auditoría UX del 17/11, crítico 2: sin señal, el chofer pierde la pantalla del viaje. Confirmar si sigue pasando.
 
 ## 4. Próximos cambios pedidos
-- **Gastos del auto** (service, arreglos, seguro, patente) a cargo de los dueños: el usuario lo tiene que charlar.
 - **A futuro**: un usuario para el dueño del auto, que vea sus cuentas (cada chofer por separado y el total, como en Cuentas →
   Dueños) y los tickets de nafta.
 - **Pedidos de Fernando**: no hay ninguno anotado en el repo ni en las conversaciones con Claude. Anotarlos acá.

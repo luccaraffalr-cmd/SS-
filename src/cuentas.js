@@ -82,14 +82,15 @@ export function textoSaldo(saldo, { vos = true } = {}) {
 export const DUENIOS_DESDE = '2026-12-15'
 
 // La cuenta de cada dueño de un auto (SQL 073, 17/12/2026): lo del dueño de cada día (cuentas del chofer, armarCuentas) se reparte en
-// partes iguales entre los dueños, en el día del viaje. Le resta lo que se le dio (o le pagó directo el chofer). "fijar": lo que le
-// faltaba cobrar al empezar ese día. Saldo positivo = le falta cobrar.
-export function cuentaDelDuenio(diasDelChofer, cantidadDuenios, movimientos) {
+// partes iguales entre los dueños, en el día del viaje. Le resta lo que se le dio (o le pagó directo el chofer) y su parte de los
+// gastos del auto (seguro, arreglos: SQL 076, 18/12/2026, también en partes iguales). "fijar": lo que le faltaba cobrar al empezar
+// ese día. Saldo positivo = le falta cobrar.
+export function cuentaDelDuenio(diasDelChofer, cantidadDuenios, movimientos, gastos = []) {
   const fijado = movimientos.filter((m) => m.tipo === 'fijar').sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id).at(-1)
   const desde = fijado?.fecha ?? DUENIOS_DESDE
   const porDia = new Map()
   const delDia = (dia) => {
-    if (!porDia.has(dia)) porDia.set(dia, { dia, leToca: 0, viajes: 0, movimientos: [] })
+    if (!porDia.has(dia)) porDia.set(dia, { dia, leToca: 0, viajes: 0, movimientos: [], gastos: [] })
     return porDia.get(dia)
   }
   for (const d of diasDelChofer) {
@@ -99,13 +100,15 @@ export function cuentaDelDuenio(diasDelChofer, cantidadDuenios, movimientos) {
     e.viajes += d.cantidad
   }
   for (const m of movimientos) if (m.fecha >= desde) delDia(m.fecha).movimientos.push(m)
+  for (const g of gastos) if (g.fecha >= desde) delDia(g.fecha).gastos.push(g)
   const dias = [...porDia.values()].sort((a, b) => a.dia.localeCompare(b.dia))
   let saldo = 0
   for (const d of dias) {
     const f = d.movimientos.filter((m) => m.tipo === 'fijar').at(-1)
     if (f) saldo = num(f.monto)
     d.cobro = d.movimientos.filter((m) => m.tipo !== 'fijar').reduce((s, m) => s + num(m.monto), 0)
-    saldo = redondo(saldo + d.leToca - d.cobro)
+    d.gasto = redondo(d.gastos.reduce((s, g) => s + num(g.monto), 0) / cantidadDuenios) // su parte
+    saldo = redondo(saldo + d.leToca - d.gasto - d.cobro)
     d.leToca = redondo(d.leToca)
     d.saldo = saldo
   }

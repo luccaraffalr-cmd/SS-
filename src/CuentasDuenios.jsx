@@ -8,18 +8,19 @@ import { armarCuentas, cuentaDelDuenio } from './cuentas.js'
 // "Cuentas → Dueños" (solo admin, 17/12/2026, SQL 073 y 075): la cuenta de cada dueño de un auto que maneja otro. Un dueño puede
 // tener varios autos: se ve cada chofer por separado y el saldo es la suma.
 // Lo del dueño de cada día (su % de la ganancia + los peajes) se reparte en partes iguales entre los dueños de ese auto, el día del viaje.
-// Saldo positivo = le falta cobrar (en rojo). Arriba los autos donde lo del dueño pasa por la remisería; abajo los que le pagan directo.
+// Saldo positivo = le falta cobrar (en rojo); negativo = debe (cobró de más o le tocan gastos: 18/12/2026). Arriba los autos donde lo del dueño pasa por la remisería; abajo los que le pagan directo.
 export default function CuentasDuenios() {
   const [duenios, setDuenios] = useState(null) // [{ id, nombre, directo, autos: [{ id, chofer, directo, otros, cuenta }], saldo }]
   const [error, setError] = useState('')
   const [abierto, setAbierto] = useState(null) // id del dueño
 
   async function cargar() {
-    const [d, m] = await Promise.all([
+    const [d, m, g] = await Promise.all([
       supabase.from('duenios_auto').select('id, chofer_id, duenio_id, duenios(nombre), perfiles(nombre)').order('id'),
       supabase.from('movimientos_duenio').select('id, duenio_id, fecha, tipo, monto, motivo, creado_en').order('fecha').order('id'),
+      supabase.from('gastos_auto').select('id, chofer_id, fecha, monto, motivo').order('fecha').order('id'),
     ])
-    const err = d.error || m.error
+    const err = d.error || m.error || g.error
     if (err) return setError('No se pudieron cargar las cuentas: ' + textoError(err))
     const choferes = [...new Set(d.data.map((x) => x.chofer_id))]
     const respuestas = await Promise.all(choferes.map((id) => supabase.rpc('cuentas_chofer', { p_chofer: id })))
@@ -35,7 +36,8 @@ export default function CuentasDuenios() {
       porDuenio.get(x.duenio_id).autos.push({
         id: x.id, chofer: { id: x.chofer_id, nombre: x.perfiles?.nombre ?? '?' }, conDuenio: c.conDuenio, directo: c.directo,
         otros: delAuto.filter((y) => y.id !== x.id).map((y) => y.duenios?.nombre),
-        cuenta: cuentaDelDuenio(c.dias, delAuto.length, m.data.filter((mv) => mv.duenio_id === x.id)),
+        cuenta: cuentaDelDuenio(c.dias, delAuto.length, m.data.filter((mv) => mv.duenio_id === x.id),
+          g.data.filter((gasto) => gasto.chofer_id === x.chofer_id)),
       })
     }
     const lista = [...porDuenio.values()].map((x) => {
@@ -91,7 +93,7 @@ export default function CuentasDuenios() {
 }
 
 const redondo = (n) => Math.round(n * 100) / 100
-const textoSaldoDuenio = (saldo) => (Math.abs(saldo) < 0.005 ? 'Está al día' : saldo > 0 ? 'Le falta cobrar' : 'Cobró de más')
+const textoSaldoDuenio = (saldo) => (Math.abs(saldo) < 0.005 ? 'Está al día' : saldo > 0 ? 'Le falta cobrar' : 'Debe')
 
 function SaldoFila({ saldo }) {
   return (
@@ -121,7 +123,7 @@ function Duenio({ duenio, alCambiar }) {
           </div>
           {a.otros.length > 0 && <small className="ayuda">Con {a.otros.join(' y ')}</small>}
           {!a.conDuenio && <p className="aviso error sin-margen">Falta la parte del dueño en la ficha de {a.chofer.nombre}.</p>}
-          <NuevoMovimiento auto={a} alGuardar={alCambiar} />
+          <AnotarEnAuto auto={a} alGuardar={alCambiar} />
           {[...a.cuenta.dias].reverse().map((d) => <DiaDuenio key={d.dia} d={d} auto={a} alCambiar={alCambiar} />)}
         </div>
       ))}
@@ -137,14 +139,17 @@ function DiaDuenio({ d, auto, alCambiar }) {
           <strong>{fechaCorta(new Date(d.dia + 'T12:00'))}</strong>
           {d.viajes > 0 && (d.viajes === 1 ? ' · 1 viaje' : ` · ${d.viajes} viajes`)}
           {d.movimientos.length > 0 && ' · 💵'}
+          {d.gastos.length > 0 && ' · 🔧'}
         </span>
         <span>{dinero(d.saldo)}</span>
       </summary>
       <dl className="filas-cuentas">
         <div><dt>Le toca de ese día</dt><dd>{dinero(d.leToca)}</dd></div>
+        {d.gasto > 0 && <div><dt>{auto.otros.length > 0 ? 'Su parte de los gastos' : 'Gastos'}</dt><dd>{dinero(d.gasto)}</dd></div>}
         {d.cobro > 0 && <div><dt>Cobró</dt><dd>{dinero(d.cobro)}</dd></div>}
-        <div><dt>Le falta cobrar al terminar el día</dt><dd>{dinero(d.saldo)}</dd></div>
+        <div><dt>{d.saldo < -0.005 ? 'Debe' : 'Le falta cobrar'} al terminar el día</dt><dd>{dinero(Math.abs(d.saldo))}</dd></div>
       </dl>
+      {d.gastos.map((g) => <Gasto key={'g' + g.id} g={g} alBorrar={alCambiar} />)}
       {d.movimientos.map((m) => <Movimiento key={m.id} m={m} auto={auto} alBorrar={alCambiar} />)}
     </details>
   )
@@ -172,8 +177,21 @@ function Movimiento({ m, auto, alBorrar }) {
   )
 }
 
-function NuevoMovimiento({ auto, alGuardar }) {
-  const [abierto, setAbierto] = useState(false)
+// "💵 Anotar un pago" y "🔧 Anotar un gasto" de cada auto: uno solo abierto a la vez.
+function AnotarEnAuto({ auto, alGuardar }) {
+  const [abierto, setAbierto] = useState(null) // null | 'pago' | 'gasto'
+  const listo = () => { setAbierto(null); alGuardar() }
+  if (abierto === 'pago') return <NuevoMovimiento auto={auto} alCerrar={() => setAbierto(null)} alGuardar={listo} />
+  if (abierto === 'gasto') return <NuevoGasto auto={auto} alCerrar={() => setAbierto(null)} alGuardar={listo} />
+  return (
+    <div className="dos-columnas">
+      <button type="button" className="boton secundario" onClick={() => setAbierto('pago')}>💵 Anotar un pago</button>
+      <button type="button" className="boton secundario" onClick={() => setAbierto('gasto')}>🔧 Anotar un gasto</button>
+    </div>
+  )
+}
+
+function NuevoMovimiento({ auto, alCerrar, alGuardar }) {
   const [tipo, setTipo] = useState(auto.directo ? 'pago_chofer' : 'pago')
   const [monto, setMonto] = useState('')
   const [fecha, setFecha] = useState(fechaLocal())
@@ -181,9 +199,6 @@ function NuevoMovimiento({ auto, alGuardar }) {
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
 
-  if (!abierto) {
-    return <button type="button" className="boton secundario" onClick={() => { setError(''); setAbierto(true) }}>💵 Anotar un pago</button>
-  }
   // Si el chofer le paga directo al dueño, lo único que se anota es lo que le pagó (no se le descuenta nada al chofer: SQL 075).
   const tipos = auto.directo
     ? { pago_chofer: `Le pagó ${auto.chofer.nombre}`, fijar: 'Saldo inicial: lo que le faltaba cobrar ese día' }
@@ -204,9 +219,6 @@ function NuevoMovimiento({ auto, alGuardar }) {
     })
     setGuardando(false)
     if (error) return setError('No se pudo guardar: ' + textoError(error))
-    setAbierto(false)
-    setMonto('')
-    setMotivo('')
     alGuardar()
   }
   return (
@@ -224,7 +236,60 @@ function NuevoMovimiento({ auto, alGuardar }) {
       <label>Motivo (si hace falta)<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ej: transferencia" /></label>
       {error && <p className="aviso error sin-margen">{error}</p>}
       <div className="dos-columnas">
-        <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cancelar</button>
+        <button type="button" className="boton secundario" onClick={alCerrar}>Cancelar</button>
+        <button className="boton verde" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+      </div>
+    </form>
+  )
+}
+
+// Un gasto del auto (seguro, arreglos…; SQL 076, 18/12/2026): se reparte en partes iguales entre los dueños del auto.
+function Gasto({ g, alBorrar }) {
+  const [borrando, setBorrando] = useState(false)
+  async function borrar() {
+    if (!window.confirm(`¿Borrar el gasto "${g.motivo}"?`)) return
+    setBorrando(true)
+    const { error } = await supabase.from('gastos_auto').delete().eq('id', g.id)
+    setBorrando(false)
+    if (error) window.alert('No se pudo borrar: ' + textoError(error))
+    else alBorrar()
+  }
+  return (
+    <div className="ajuste-cuentas">
+      <span>🔧 {g.motivo}: {dinero(g.monto)}</span>
+      <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>
+    </div>
+  )
+}
+
+function NuevoGasto({ auto, alCerrar, alGuardar }) {
+  const [motivo, setMotivo] = useState('')
+  const [monto, setMonto] = useState('')
+  const [fecha, setFecha] = useState(fechaLocal())
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+
+  async function guardar(e) {
+    e.preventDefault()
+    setError('')
+    if (!motivo.trim()) return setError('Escribí de qué es el gasto.')
+    const importe = leerImporte(monto)
+    if (!importe) return setError('Escribí el monto.')
+    if (!fecha) return setError('Elegí el día.')
+    setGuardando(true)
+    const { error } = await supabase.from('gastos_auto').insert({ chofer_id: auto.chofer.id, fecha, monto: importe, motivo: motivo.trim() })
+    setGuardando(false)
+    if (error) return setError('No se pudo guardar: ' + textoError(error))
+    alGuardar()
+  }
+  return (
+    <form className="nuevo-ajuste" onSubmit={guardar}>
+      <label>De qué es<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ej: seguro" /></label>
+      <label>Monto<input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="ej: 50.000" /></label>
+      <label>Día<input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+      {error && <p className="aviso error sin-margen">{error}</p>}
+      <div className="dos-columnas">
+        <button type="button" className="boton secundario" onClick={alCerrar}>Cancelar</button>
         <button className="boton verde" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
       </div>
     </form>
