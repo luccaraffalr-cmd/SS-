@@ -4,11 +4,12 @@ import { useArriba, useAtras } from './atras.js'
 import { textoError } from './estados.js'
 import { dinero, fechaCorta, fechaLocal, leerImporte } from './viajes.js'
 import { armarCuentas, cuentaDelDuenio } from './cuentas.js'
+import { BotonAdjunto } from './Adjuntos.jsx'
 
 // "Cuentas → Dueños" (solo admin, 17/12/2026, SQL 073 y 075): la cuenta de cada dueño de un auto que maneja otro. Un dueño puede
 // tener varios autos: se ve cada chofer por separado y el saldo es la suma.
-// Lo del dueño de cada día (su % de la ganancia + los peajes) se reparte en partes iguales entre los dueños de ese auto, el día del viaje.
-// Saldo positivo = le falta cobrar (en rojo); negativo = debe (cobró de más o le tocan gastos: 18/12/2026). Arriba los autos donde lo del dueño pasa por la remisería; abajo los que le pagan directo.
+// Lo del dueño de cada día (su % de la ganancia, más los peajes solo si el chofer le paga directo: 21/12/2026) se reparte en partes iguales entre los dueños de ese auto, el día del viaje.
+// Saldo positivo = le falta cobrar (en rojo); negativo = debe (cobró de más: 18/12/2026; los gastos le suman desde el 21/12/2026). Arriba los autos donde lo del dueño pasa por la remisería; abajo los que le pagan directo.
 export default function CuentasDuenios() {
   const [duenios, setDuenios] = useState(null) // [{ id, nombre, directo, autos: [{ id, chofer, directo, otros, cuenta }], saldo }]
   const [error, setError] = useState('')
@@ -113,7 +114,8 @@ function SaldoFila({ saldo, varios = false }) {
 }
 
 // Un dueño: el saldo total y cada auto por separado (su saldo, lo anotado y el detalle de cada día).
-function Duenio({ duenio, alCambiar }) {
+// soloVer: lo que ve el mismo dueño con su usuario (CuentaDuenio.jsx, SQL 079): sin anotar ni borrar nada.
+export function Duenio({ duenio, alCambiar, soloVer = false }) {
   const { saldo } = duenio
   const varios = duenio.autos.length > 1
   return (
@@ -130,16 +132,16 @@ function Duenio({ duenio, alCambiar }) {
             {varios && <SaldoFila saldo={a.cuenta.saldo} />}
           </div>
           {a.otros.length > 0 && <small className="ayuda">Con {a.otros.join(' y ')}</small>}
-          {!a.conDuenio && <p className="aviso error sin-margen">Falta la parte del dueño en la ficha de {a.chofer.nombre}.</p>}
-          <AnotarEnAuto auto={a} alGuardar={alCambiar} />
-          {[...a.cuenta.dias].reverse().map((d) => <DiaDuenio key={d.dia} d={d} auto={a} alCambiar={alCambiar} />)}
+          {!a.conDuenio && !soloVer && <p className="aviso error sin-margen">Falta la parte del dueño en la ficha de {a.chofer.nombre}.</p>}
+          {!soloVer && <AnotarEnAuto auto={a} alGuardar={alCambiar} />}
+          {[...a.cuenta.dias].reverse().map((d) => <DiaDuenio key={d.dia} d={d} auto={a} soloVer={soloVer} alCambiar={alCambiar} />)}
         </div>
       ))}
     </section>
   )
 }
 
-function DiaDuenio({ d, auto, alCambiar }) {
+function DiaDuenio({ d, auto, soloVer, alCambiar }) {
   return (
     <details className="dia-cuentas">
       <summary>
@@ -148,6 +150,7 @@ function DiaDuenio({ d, auto, alCambiar }) {
           {d.viajes > 0 && (d.viajes === 1 ? ' · 1 viaje' : ` · ${d.viajes} viajes`)}
           {d.movimientos.length > 0 && ' · 💵'}
           {d.gastos.length > 0 && ' · 🔧'}
+          {d.cargas.length > 0 && ' · ⛽'}
         </span>
         <span>{dinero(d.saldo)}</span>
       </summary>
@@ -157,13 +160,14 @@ function DiaDuenio({ d, auto, alCambiar }) {
         {d.cobro > 0 && <div><dt>Cobró</dt><dd>{dinero(d.cobro)}</dd></div>}
         <div><dt>{d.saldo < -0.005 ? 'Debe' : 'Le falta cobrar'} al terminar el día</dt><dd>{dinero(Math.abs(d.saldo))}</dd></div>
       </dl>
-      {d.gastos.map((g) => <Gasto key={'g' + g.id} g={g} auto={auto} alBorrar={alCambiar} />)}
-      {d.movimientos.map((m) => <Movimiento key={m.id} m={m} auto={auto} alBorrar={alCambiar} />)}
+      {d.cargas.map((n) => <CargaNafta key={'n' + n.id} n={n} />)}
+      {d.gastos.map((g) => <Gasto key={'g' + g.id} g={g} auto={auto} soloVer={soloVer} alBorrar={alCambiar} />)}
+      {d.movimientos.map((m) => <Movimiento key={m.id} m={m} auto={auto} soloVer={soloVer} alBorrar={alCambiar} />)}
     </details>
   )
 }
 
-function Movimiento({ m, auto, alBorrar }) {
+function Movimiento({ m, auto, soloVer, alBorrar }) {
   const [borrando, setBorrando] = useState(false)
   async function borrar() {
     const aviso = m.tipo === 'pago_chofer' && !auto.directo ? ' También se borra el descuento que se le hizo al chofer.' : ''
@@ -180,7 +184,7 @@ function Movimiento({ m, auto, alBorrar }) {
   return (
     <div className="ajuste-cuentas">
       <span>💵 {texto}{m.motivo ? ` — ${m.motivo}` : ''}</span>
-      <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>
+      {!soloVer && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
     </div>
   )
 }
@@ -252,7 +256,7 @@ function NuevoMovimiento({ auto, alCerrar, alGuardar }) {
 }
 
 // Un gasto del auto (seguro, arreglos…; SQL 076, 18/12/2026): se reparte en partes iguales entre los dueños del auto.
-function Gasto({ g, auto, alBorrar }) {
+function Gasto({ g, auto, soloVer, alBorrar }) {
   const [borrando, setBorrando] = useState(false)
   async function borrar() {
     if (!window.confirm(`¿Borrar el gasto "${g.motivo}"?`)) return
@@ -268,9 +272,32 @@ function Gasto({ g, auto, alBorrar }) {
         🔧 {g.motivo}: {dinero(g.monto)}
         {auto.otros.length > 0 && (g.duenio_id ? ` (solo ${auto.duenio})` : ` (entre los ${auto.otros.length + 1})`)}
       </span>
-      <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>
+      {!soloVer && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
     </div>
   )
+}
+
+// Una carga de nafta del chofer, con su ticket (18/12/2026: el dueño ve los tickets de su auto).
+function CargaNafta({ n }) {
+  const esFoto = /\.(jpe?g|png|webp|gif|heic)$/i.test(n.ticket)
+  return (
+    <div className="ajuste-cuentas carga-nafta">
+      <span>⛽ Nafta: <strong>{dinero(n.monto)}</strong>{n.nota ? ` — ${n.nota}` : ''}</span>
+      <BotonAdjunto adjunto={{ tipo: esFoto ? 'foto' : 'archivo', ruta: n.ticket, nombre: 'Ver ticket' }} />
+    </div>
+  )
+}
+
+// La cuenta que manda la base al dueño (cuenta_de_duenio, SQL 079) → lo mismo que arma la pestaña Dueños para cada uno.
+export function armarCuentaDeDuenio(datos) {
+  const autos = datos.autos.map((a) => {
+    const c = armarCuentas({ viajes: a.viajes, cargas: a.cargas, parte_duenio: a.parte_duenio, duenio_directo: a.duenio_directo })
+    return {
+      id: a.id, duenio: datos.nombre, chofer: { id: a.chofer_id, nombre: a.chofer }, conDuenio: c.conDuenio, directo: c.directo,
+      otros: a.otros, cuenta: cuentaDelDuenio(c.dias, a.otros.length + 1, a.movimientos, a.gastos),
+    }
+  }).sort((a, b) => a.directo - b.directo || a.chofer.nombre.localeCompare(b.chofer.nombre))
+  return { nombre: datos.nombre, autos, saldo: redondo(autos.reduce((s, a) => s + a.cuenta.saldo, 0)) }
 }
 
 function NuevoGasto({ auto, alCerrar, alGuardar }) {

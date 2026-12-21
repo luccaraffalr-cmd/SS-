@@ -110,9 +110,9 @@ function Dia({ d, datos, vos, admin, alCambiar }) {
     // Si el auto no es suyo (SQL 064): la ganancia repartida y lo del dueño, que se suma al saldo.
     datos.conDuenio ? [`${vos ? 'Tu' : 'Su'} parte (${100 - p}%)`, d.miParte] : null,
     datos.conDuenio
-      ? [`Para el dueño del auto (${p}%${d.peaje ? ' + peajes' : ''})${datos.directo ? (vos ? ', se lo pagás vos' : ', se lo paga él') : ''}`, d.paraDuenio]
+      ? [`Para el dueño del auto (${p}%${d.peajeDuenio ? ' + peajes' : ''})${datos.directo ? (vos ? ', se lo pagás vos' : ', se lo paga él') : ''}`, d.paraDuenio]
       : null,
-    d.peaje ? ['Peajes', d.peaje] : null,
+    d.peaje ? [datos.conDuenio && !datos.directo && !d.peajeDuenio ? 'Peajes (para la remisería)' : 'Peajes', d.peaje] : null,
     ['Cuenta corriente (cobra la remisería)', d.cuentaCorriente],
     ['Saldo del día anterior', d.saldoAnterior],
     ['Saldo del día', d.saldo],

@@ -12,7 +12,7 @@ const CORS = {
 // Los choferes pueden entrar con un "usuario" en vez de email.
 // Por dentro se guarda como <usuario>@DOMINIO_USUARIOS (no recibe mails).
 const DOMINIO_USUARIOS = 'usuarios.remiseria.app'
-const ROLES = ['admin', 'operador', 'chofer']
+const ROLES = ['admin', 'operador', 'chofer', 'duenio'] // duenio: dueño de un auto, solo ve su cuenta (SQL 079)
 
 function respuesta(cuerpo: unknown, estado = 200) {
   return new Response(JSON.stringify(cuerpo), {

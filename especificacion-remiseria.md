@@ -830,6 +830,19 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   de lo que tenían para cobrar, el saldo dice **"Debe"** (antes "Cobró de más").
   - **(2026-12-18, SQL 078) Para todos o para uno:** al anotar el gasto se elige "Los 3" (se reparte) o "Solo <dueño>" (lo paga
     entero ese dueño). En la lista de Dueños, al lado del chofer, **el total de todos sus dueños juntos** ("Les falta cobrar").
+- **(2026-12-21) Los peajes de los autos de gestión son de la remisería, desde el 19/12/2026**: si el chofer de un auto con dueño
+  le rinde a gestión, los peajes los cobra gestión y **no** se suman a lo que les toca a los dueños; el chofer
+  los rinde igual (su saldo no cambia). Lo de antes del 19/12 queda como estaba. Si el chofer le paga directo al dueño, los
+  peajes siguen siendo del dueño.
+- **(2026-12-21) Los gastos del auto le suman al dueño**: los paga el dueño y la remisería se los devuelve, así que suman a lo que
+  le falta cobrar (antes restaban). Si la remisería paga algo por el dueño, se anota como "💵 Anotar un pago".
+- **(2026-12-18) Usuario para los dueños de los autos** (SQL 079, `CuentaDuenio.jsx`): rol nuevo **"Dueño de auto"** (`duenio`).
+  Entra a la misma página web (sin instalar nada; la app Android es para los choferes) y ve solo su cuenta, igual que en Cuentas →
+  Dueños pero sin poder anotar ni borrar: el saldo, cada chofer por separado, **los totales de cada día** (cuántos viajes y cuánto le
+  toca; **sin clientes, direcciones ni horarios**), los pagos, los gastos y **los tickets de nafta**. Se crea en Usuarios → "+ Nuevo
+  usuario" → Rol "Dueño de auto" → "Es el dueño" (cuál). La base solo le da su cuenta (`cuenta_de_duenio()`, de cada viaje solo los
+  números) y los tickets de sus autos; las cuentas corrientes, los viajes sin chofer y "Salió un viaje" pasaron a ser solo para
+  admin, operador y chofer (antes, "cualquiera con rol").
 - **(2026-12-18) Préstamos con vencimiento** (pedido del dueño: a un chofer le presta la tarjeta y se lo tiene que devolver en un
   mes). En la ficha del chofer → Historial y cuentas → "✏️ Ajustar el saldo" → "Préstamo con vencimiento": monto, "Vence el" (por
   defecto en un mes) y motivo. Va mezclado con el saldo del chofer: **hasta que vence no cuenta** (se ve en "Por vencer", también el

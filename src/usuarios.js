@@ -9,7 +9,7 @@ export function aEmail(usuario) {
   return u.includes('@') ? u : `${u}@${DOMINIO_USUARIOS}`
 }
 
-export const NOMBRE_ROL = { admin: 'Administrador', operador: 'Operador', chofer: 'Chofer' }
+export const NOMBRE_ROL = { admin: 'Administrador', operador: 'Operador', chofer: 'Chofer', duenio: 'Dueño de auto' }
 
 // Llama a la función del servidor que crea usuarios y cambia contraseñas.
 export async function llamarFuncionUsuarios(datos) {

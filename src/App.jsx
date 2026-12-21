@@ -12,6 +12,7 @@ import SinConexion from './SinConexion.jsx'
 // Cada uno baja solo su parte (17/12/2026): el chofer no baja las pantallas de gestión.
 const Gestion = cargarPantalla(() => import('./Gestion.jsx'))
 const Chofer = cargarPantalla(() => import('./Chofer.jsx'))
+const CuentaDuenio = cargarPantalla(() => import('./CuentaDuenio.jsx')) // el dueño de un auto: solo su cuenta (18/12/2026)
 
 // Toda la app, con el cartel de "Sin señal" arriba (auditoría del 17/11/2026).
 export default function App() {
@@ -52,7 +53,7 @@ function Pantallas() {
   const [compartido, setCompartido] = useState(null)
   // Solo en esta compu (npm run dev), para probar "Compartir desde WhatsApp" sin el celular.
   if (import.meta.env.DEV) window.simularCompartido = setCompartido
-  const conPerfil = !!perfil && !perfil.debe_cambiar_clave
+  const conPerfil = !!perfil && !perfil.debe_cambiar_clave && perfil.rol !== 'duenio'
   useEffect(() => {
     if (!conPerfil) return
     const revisar = () => leerCompartido().then((c) => { if (c) setCompartido(c) })
@@ -95,7 +96,9 @@ function Pantallas() {
     <>
       <div hidden={!!compartido}>
         <Suspense fallback={<main className="pantalla"><p>Cargando…</p></main>}>
-          {perfil.rol === 'chofer' ? <Chofer perfil={perfil} /> : <Gestion perfil={perfil} />}
+          {perfil.rol === 'chofer' ? <Chofer perfil={perfil} />
+            : perfil.rol === 'duenio' ? <CuentaDuenio />
+            : <Gestion perfil={perfil} />}
         </Suspense>
       </div>
       {compartido && <AgregarCompartido compartido={compartido} perfil={perfil} onListo={() => setCompartido(null)} />}

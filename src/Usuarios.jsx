@@ -5,7 +5,7 @@ import { NOMBRE_ROL, llamarFuncionUsuarios } from './usuarios.js'
 import DatosChofer from './DatosChofer.jsx'
 import MisCuentas from './MisCuentas.jsx'
 
-const ORDEN_ROL = { admin: 0, operador: 1, chofer: 2 }
+const ORDEN_ROL = { admin: 0, operador: 1, chofer: 2, duenio: 3 }
 
 // Lista de usuarios (solo admin): crear, editar datos, rol, activar/desactivar y contraseña.
 // Desde el 14/12/2026 los choferes están en la pestaña Choferes (tocando uno se abre toda su ficha): acá queda la gente de
@@ -52,6 +52,7 @@ export default function Usuarios({ yo }) {
 
 export function NuevoUsuario({ onListo, rolInicial = 'chofer' }) {
   const [datos, setDatos] = useState({ nombre: '', telefono: '', usuario: '', clave: '', rol: rolInicial })
+  const [duenio, setDuenio] = useState('') // si es dueño de un auto: cuál (SQL 079)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const cambiar = (campo) => (e) => setDatos({ ...datos, [campo]: e.target.value })
@@ -60,8 +61,13 @@ export function NuevoUsuario({ onListo, rolInicial = 'chofer' }) {
     e.preventDefault()
     setError('')
     setEnviando(true)
+    if (datos.rol === 'duenio' && !duenio) { setError('Elegí de qué dueño es.'); setEnviando(false); return }
     try {
-      await llamarFuncionUsuarios({ accion: 'crear', ...datos })
+      const { id } = await llamarFuncionUsuarios({ accion: 'crear', ...datos })
+      if (datos.rol === 'duenio') {
+        const { error } = await supabase.rpc('vincular_duenio', { p_duenio: Number(duenio), p_perfil: id })
+        if (error) throw new Error('Se creó el usuario, pero no se pudo unir al dueño: ' + error.message)
+      }
       onListo()
     } catch (err) {
       setError(err.message)
@@ -81,8 +87,13 @@ export function NuevoUsuario({ onListo, rolInicial = 'chofer' }) {
             <option value="chofer">Chofer</option>
             <option value="operador">Operador</option>
             <option value="admin">Administrador</option>
+            <option value="duenio">Dueño de auto</option>
           </select>
         </label>
+        {datos.rol === 'duenio' && (
+          <ElegirDuenio valor={duenio} perfilId={null}
+            onChange={(id, nombre) => { setDuenio(id); if (!datos.nombre.trim()) setDatos({ ...datos, nombre }) }} />
+        )}
         <label>
           Usuario para entrar
           <input value={datos.usuario} onChange={cambiar('usuario')} required
@@ -118,12 +129,19 @@ export function EditarUsuario({ perfil, esYo, onListo, onGuardado = null, arriba
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [duenio, setDuenio] = useState(null) // de qué dueño es (SQL 079): '' = ninguno; null = todavía no se sabe
+  const [duenioAntes, setDuenioAntes] = useState(null)
   const cambiar = (campo) => (e) => setDatos({ ...datos, [campo]: e.target.value })
 
   async function guardar(e) {
     e.preventDefault()
     setError('')
+    if (datos.rol === 'duenio' && !duenio) { setError('Elegí de qué dueño es.'); return }
     setEnviando(true)
+    if (datos.rol === 'duenio' && duenio !== duenioAntes) {
+      const { error } = await supabase.rpc('vincular_duenio', { p_duenio: Number(duenio), p_perfil: perfil.id })
+      if (error) { setEnviando(false); setError('No se pudo unir al dueño: ' + error.message); return }
+    }
     const { error } = await supabase.from('perfiles').update({
       nombre: datos.nombre.trim(), telefono: datos.telefono.trim() || null, rol: datos.rol, activo: datos.activo,
       maneja: datos.maneja,
@@ -190,9 +208,14 @@ export function EditarUsuario({ perfil, esYo, onListo, onGuardado = null, arriba
             <option value="chofer">Chofer</option>
             <option value="operador">Operador</option>
             <option value="admin">Administrador</option>
+            <option value="duenio">Dueño de auto</option>
           </select>
         </label>
-        {datos.rol !== 'chofer' && perfil.rol !== 'chofer' && (
+        {datos.rol === 'duenio' && (
+          <ElegirDuenio valor={duenio ?? ''} perfilId={perfil.id}
+            alCargar={(id) => { setDuenio(id); setDuenioAntes(id) }} onChange={(id) => setDuenio(id)} />
+        )}
+        {datos.rol !== 'chofer' && datos.rol !== 'duenio' && perfil.rol !== 'chofer' && (
           <label className="casilla">
             <input type="checkbox" checked={datos.maneja}
               onChange={(e) => setDatos({ ...datos, maneja: e.target.checked })} />
@@ -224,5 +247,27 @@ export function EditarUsuario({ perfil, esYo, onListo, onGuardado = null, arriba
         </button>
       </div>
     </main>
+  )
+}
+
+// De qué dueño de auto es el usuario (SQL 079): los dueños sin usuario, y el suyo. alCargar: el que ya tenía.
+function ElegirDuenio({ valor, perfilId, onChange, alCargar }) {
+  const [duenios, setDuenios] = useState(null)
+  useEffect(() => {
+    supabase.from('duenios').select('id, nombre, perfil_id').order('nombre').then(({ data }) => {
+      const lista = (data ?? []).filter((d) => !d.perfil_id || d.perfil_id === perfilId)
+      setDuenios(lista)
+      const suyo = lista.find((d) => perfilId && d.perfil_id === perfilId)
+      alCargar?.(suyo ? String(suyo.id) : '')
+    })
+  }, [perfilId]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <label>
+      Es el dueño
+      <select value={valor} onChange={(e) => onChange(e.target.value, e.target.selectedOptions[0]?.text ?? '')}>
+        <option value="">{duenios === null ? 'Cargando…' : 'Elegí uno'}</option>
+        {duenios?.map((d) => <option key={d.id} value={String(d.id)}>{d.nombre}</option>)}
+      </select>
+    </label>
   )
 }

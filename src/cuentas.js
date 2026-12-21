@@ -63,16 +63,23 @@ export function armarCuentas({ viajes = [], ajustes = [], cargas = [], parte_due
     // "Poner en 0" (fijar): el saldo con el que empieza ese día.
     const fijado = d.ajustes.filter((a) => a.tipo === 'fijar').at(-1)
     d.saldoAnterior = redondo(fijado ? num(fijado.monto) : saldo)
-    // Lo del dueño del auto: su parte de la ganancia más los peajes. Al chofer le queda el resto de la ganancia.
-    d.paraDuenio = conDuenio ? d.ganancia * num(parteDuenio) / 100 + d.peaje : 0
-    d.miParte = conDuenio ? d.ganancia - (d.paraDuenio - d.peaje) : d.ganancia
+    // Lo del dueño del auto: su parte de la ganancia. Al chofer le queda el resto de la ganancia.
+    // Los peajes: si el chofer le paga directo al dueño, son del dueño. Si no, desde el 19/12/2026 son de la remisería (21/12/2026:
+    // los cobra gestión, no se les pasan a los dueños; lo de antes queda como estaba). El chofer los rinde igual: su saldo no cambia.
+    const parte = conDuenio ? d.ganancia * num(parteDuenio) / 100 : 0
+    d.peajeDuenio = conDuenio && (directo || d.dia < PEAJES_PARA_GESTION_DESDE) ? d.peaje : 0
+    d.paraDuenio = conDuenio ? parte + d.peajeDuenio : 0
+    d.miParte = d.ganancia - parte
     d.ajustado = d.ajustes.filter((a) => a.tipo === 'sumar').reduce((s, a) => s + num(a.monto), 0)
-    saldo = redondo(d.saldoAnterior + d.comision - d.cuentaCorriente + (directo ? 0 : d.paraDuenio) + d.ajustado)
+    saldo = redondo(d.saldoAnterior + d.comision - d.cuentaCorriente + (conDuenio && !directo ? parte + d.peaje : 0) + d.ajustado)
     d.saldo = saldo
-    for (const k of ['total', 'comision', 'nafta', 'peaje', 'cuentaCorriente', 'ganancia', 'paraDuenio', 'miParte']) d[k] = redondo(d[k])
+    for (const k of ['total', 'comision', 'nafta', 'peaje', 'peajeDuenio', 'cuentaCorriente', 'ganancia', 'paraDuenio', 'miParte']) d[k] = redondo(d[k])
   }
   return { dias, saldo, porVencer, conDuenio, directo: conDuenio && !!directo, parteDuenio: num(parteDuenio) }
 }
+
+// Desde cuándo los peajes de los autos con dueño que le rinden a gestión son de la remisería (21/12/2026).
+export const PEAJES_PARA_GESTION_DESDE = '2026-12-19'
 
 // "Le debés a la remisería" / "La remisería te debe" (para el chofer) o "Le debe a la remisería" / "La remisería le debe" (gestión).
 export function textoSaldo(saldo, { vos = true } = {}) {
@@ -85,16 +92,16 @@ export function textoSaldo(saldo, { vos = true } = {}) {
 export const DUENIOS_DESDE = '2026-12-15'
 
 // La cuenta de cada dueño de un auto (SQL 073, 17/12/2026): lo del dueño de cada día (cuentas del chofer, armarCuentas) se reparte en
-// partes iguales entre los dueños, en el día del viaje. Le resta lo que se le dio (o le pagó directo el chofer) y su parte de los
-// gastos del auto (seguro, arreglos: SQL 076, 18/12/2026, también en partes iguales; o entero, si es solo de él: SQL 078, con
-// duenio_id). Se le pasan solo los gastos del auto que son de todos o de él. "fijar": lo que le faltaba cobrar al empezar ese día.
+// partes iguales entre los dueños, en el día del viaje. Le resta lo que se le dio (o le pagó directo el chofer) y le suma su parte
+// de los gastos del auto (seguro, arreglos: SQL 076, 18/12/2026, también en partes iguales; o entero, si es solo de él: SQL 078, con
+// duenio_id). Los gastos los pagan los dueños y la remisería se los devuelve (21/12/2026: antes restaban). Se le pasan solo los gastos del auto que son de todos o de él. "fijar": lo que le faltaba cobrar al empezar ese día.
 // Saldo positivo = le falta cobrar.
 export function cuentaDelDuenio(diasDelChofer, cantidadDuenios, movimientos, gastos = []) {
   const fijado = movimientos.filter((m) => m.tipo === 'fijar').sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id).at(-1)
   const desde = fijado?.fecha ?? DUENIOS_DESDE
   const porDia = new Map()
   const delDia = (dia) => {
-    if (!porDia.has(dia)) porDia.set(dia, { dia, leToca: 0, viajes: 0, movimientos: [], gastos: [] })
+    if (!porDia.has(dia)) porDia.set(dia, { dia, leToca: 0, viajes: 0, movimientos: [], gastos: [], cargas: [] })
     return porDia.get(dia)
   }
   for (const d of diasDelChofer) {
@@ -102,6 +109,7 @@ export function cuentaDelDuenio(diasDelChofer, cantidadDuenios, movimientos, gas
     const e = delDia(d.dia)
     e.leToca += d.paraDuenio / cantidadDuenios
     e.viajes += d.cantidad
+    e.cargas.push(...(d.cargas ?? [])) // las cargas de nafta del chofer, con el ticket (para que el dueño las vea)
   }
   for (const m of movimientos) if (m.fecha >= desde) delDia(m.fecha).movimientos.push(m)
   for (const g of gastos) if (g.fecha >= desde) delDia(g.fecha).gastos.push(g)
@@ -112,7 +120,7 @@ export function cuentaDelDuenio(diasDelChofer, cantidadDuenios, movimientos, gas
     if (f) saldo = num(f.monto)
     d.cobro = d.movimientos.filter((m) => m.tipo !== 'fijar').reduce((s, m) => s + num(m.monto), 0)
     d.gasto = redondo(d.gastos.reduce((s, g) => s + num(g.monto) / (g.duenio_id ? 1 : cantidadDuenios), 0)) // su parte
-    saldo = redondo(saldo + d.leToca - d.gasto - d.cobro)
+    saldo = redondo(saldo + d.leToca + d.gasto - d.cobro)
     d.leToca = redondo(d.leToca)
     d.saldo = saldo
   }

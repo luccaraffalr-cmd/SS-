@@ -32,7 +32,7 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   (login y elige la pantalla por rol) → `Gestion.jsx` (admin/operador, barra de pestañas) o `Chofer.jsx`.
   - Lógica sin pantalla: `estados.js` (nombres y tiempos), `viajes.js`, `cuentas.js` (cuentas del chofer),
     `atras.js` (botón atrás del celular: `useAtras`; scroll: `useArriba`), `notificaciones*.js`, `adjuntos.js`, `fotos.js`.
-- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 078).
+- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 079).
 - `supabase/functions/`: `usuarios` (crear usuarios, contraseñas), `notificar` (push web + Firebase), `planilla`
   (Google Sheets) y `arreglar-planilla` (de una sola vez; no está subida).
 - `public/`: `sw.js` (web push), `sin-internet.html` (lo muestra la app sin conexión), íconos y logo.
@@ -68,14 +68,17 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   desinstalar en cada celular). Versión actual: **1.4 (código 5)**, en `Descargas\Remiseria.apk`.
 
 ## Tablas principales (Supabase)
-- `perfiles`: cada usuario (`rol`: admin | operador | chofer; `maneja`: también hace viajes; `activo`).
+- `perfiles`: cada usuario (`rol`: admin | operador | chofer | duenio; `maneja`: también hace viajes; `activo`).
 - `choferes`: estado (fuera_de_servicio | libre | en_cola | en_viaje), puesto en la cola, `oculto`, `dos_viajes`, auto.
   `choferes_privado`: DNI y alias. `comisiones`: % de cada chofer y `parte_duenio` (si el auto no es suyo).
 - `viajes`: el viaje (cliente, origen, destino, horas, estado, chofer, pago: importe, demora, peaje, nafta, forma de
   pago, cuenta, `comision_porcentaje` guardado, aprobación). `ofertas`: a quién se le ofreció y qué contestó.
   `viajes_fijos`: series que se repiten. `viajes_sacados`, `registro` (historial de cada viaje), `cambios_pago`.
 - `clientes`, `viajes_guardados` (con precio recomendado), `cuentas_corrientes` + `movimientos_cuenta` (saldos de clientes).
-- `ajustes_saldo`: pagos y arreglos del saldo de cada chofer (un "fijar" = saldo de arranque). `dolar_blue`: cotización.
+- `ajustes_saldo`: pagos y arreglos del saldo de cada chofer (un "fijar" = saldo de arranque; con fecha futura = préstamo por
+  vencer). `dolar_blue`: cotización.
+- Dueños de los autos: `duenios` (con `perfil_id` si tiene usuario), `duenios_auto` (qué autos), `movimientos_duenio`, `gastos_auto`,
+  `cargas_nafta` (con ticket).
 - `avisos` (todas las notificaciones; `crear_aviso()` → función `notificar`), `tokens_app`, `push_suscripciones`.
 - `ubicaciones`, `historial_ubicacion` (7 días), `claves_ubicacion`, `recorridos`. `planilla_envios`, `config_app`.
 - Funciones clave: `mi_rol()`, `soy_chofer()`, `puede_gestionar()`, `asignar_pendientes()` (cron cada minuto),
@@ -93,7 +96,8 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   La oferta de la cola no muestra destino ni dirección hasta aceptar. El chofer puede devolver un viaje (vuelve prioritario).
 - **Privacidad**: ningún chofer puede saber quién hizo un viaje. El operador no ve plata ni viajes ajenos.
 - **Roles**: admin ve todo. **Operador**: solo carga viajes y ve los suyos hasta que terminan, más "Manejar". Chofer:
-  Inicio + Historial. Gestión que maneja tiene la pestaña "🚗 Manejar".
+  Inicio + Historial. Gestión que maneja tiene la pestaña "🚗 Manejar". **Dueño de auto** (`duenio`): solo su cuenta
+  (`CuentaDuenio.jsx`, `cuenta_de_duenio()`), sin datos de clientes. Un permiso nuevo nunca puede ser "cualquiera con rol".
 - **Pago**: al terminar, el chofer carga importe, demora, peaje, nafta y forma de pago (efectivo, transferencia al chofer,
   transferencia al dueño, cuenta corriente). Los pagos y los fallidos los **aprueba** un admin.
 - **Comisiones**: % por chofer (20% por defecto), guardado en cada viaje. **Comisión = (importe + demora) × %; el peaje no
