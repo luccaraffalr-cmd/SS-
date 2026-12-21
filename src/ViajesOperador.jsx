@@ -4,8 +4,6 @@ import { textoError } from './estados.js'
 import { useArriba, useAtras } from './atras.js'
 import FormViaje from './FormViaje.jsx'
 import TarjetaViaje, { CONSULTA_VIAJES } from './TarjetaViaje.jsx'
-import MisAvisos from './MisAvisos.jsx'
-import BotonSalir from './BotonSalir.jsx'
 
 // Pantalla "Viajes" del operador (17/12/2026: quien queda de noche, solo para cargar viajes): "+ Nuevo viaje" y los que
 // cargó él mientras están en marcha, para corregirlos, pasarlos a otro chofer o eliminarlos. Sin plata, filtros ni viajes
@@ -88,8 +86,6 @@ export default function ViajesOperador({ perfil, abrir = null }) {
         ))}
       </ul>
 
-      <MisAvisos perfil={perfil} desplegable />
-      <div className="separada"><BotonSalir /></div>
     </main>
   )
 }

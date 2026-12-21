@@ -12,6 +12,12 @@
       h1 { font-size: 1.4rem; }
       button { width: 100%; margin-top: 16px; padding: 16px; border: none; border-radius: 10px;
                background: #1f2937; color: #fff; font: inherit; font-weight: 600; font-size: 1.1rem; }
+      /* Modo oscuro (21/12/2026): esta página viene adentro de la app y no sabe qué eligió cada uno; va como el celular. */
+      @media (prefers-color-scheme: dark) {
+        :root { color-scheme: dark; }
+        body { background: #0e1116; color: #e6e8eb; }
+        button { background: #e6e8eb; color: #111827; }
+      }
     </style>
   </head>
   <body>

@@ -1,10 +1,88 @@
 * { box-sizing: border-box; }
 
+/* Modo claro y oscuro (21/12/2026): cada dispositivo elige Claro, Oscuro o Automático (como el celular) en ⚙️ Ajustes;
+   tema.js pone data-tema="oscuro" en <html>. Los colores de los estados (rojo, verde, amarillo…) tienen su versión oscura. */
+:root {
+  color-scheme: light;
+  --fondo: #f3f4f6;
+  --superficie: #fff;
+  --superficie-2: #f3f4f6;
+  --superficie-3: #f9fafb;
+  --campo: #fff;
+  --gris: #e5e7eb;
+  --borde: #d1d5db;
+  --borde-suave: #e5e7eb;
+  --texto: #111827;
+  --texto-medio: #374151;
+  --texto-gris: #4b5563;
+  --texto-suave: #6b7280;
+  --texto-tenue: #9ca3af;
+  --primario: #1f2937;
+  --primario-texto: #fff;
+  --barra: #1f2937;
+  --barra-texto: #d1d5db;
+  --barra-activa: #fff;
+  --barra-activa-texto: #111827;
+  --segmento-activo: #fff;
+  --link: #1d4ed8;
+  --toque: 0.95;
+  --verde-fondo: #dcfce7; --verde-texto: #166534; --verde-suave: #f0fdf4; --verde-borde-suave: #bbf7d0;
+  --rojo-fondo: #fee2e2; --rojo-texto: #991b1b; --rojo-suave: #fef2f2; --rojo-borde: #fecaca; --rojo-fuerte: #b91c1c; --rojo-vivo: #dc2626;
+  --ambar-fondo: #fef3c7; --ambar-texto: #92400e; --ambar-suave: #fffbeb; --ambar-borde: #fcd34d;
+  --amarillo: #fef9c3; --amarillo-suave: #fefce8;
+  --naranja-suave: #fff7ed; --naranja-texto: #b45309;
+  --violeta-fondo: #ede9fe; --violeta-texto: #5b21b6;
+  --azul-fondo: #dbeafe; --azul-texto: #1e40af; --azul-suave: #eff6ff;
+  --indigo-fondo: #e0e7ff; --indigo-texto: #3730a3; --indigo-suave: #eef2ff; --indigo-borde: #c7d2fe;
+  --menta-fondo: #ecfdf5; --menta-texto: #065f46;
+  --teal-suave: #f0fdf9; --teal-texto: #0f5f56; --teal-activo: #ccfbf1;
+  --pend-fondo: #f5e6d6; --pend-texto: #8a4a1c; --pend-borde: #e2bf9c; --pend-activo: #ecd5bd;
+  --plan-fondo: #f8e1df; --plan-texto: #8f2a24; --plan-borde: #e8b4b0;
+}
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #0e1116;
+  --superficie: #1a1f26;
+  --superficie-2: #242a33;
+  --superficie-3: #20262e;
+  --campo: #11151b;
+  --gris: #2d343e;
+  --borde: #3d4652;
+  --borde-suave: #2d343e;
+  --texto: #e6e8eb;
+  --texto-medio: #c0c6ce;
+  --texto-gris: #b5bdc7;
+  --texto-suave: #9199a4;
+  --texto-tenue: #6f7884;
+  --primario: #e6e8eb;
+  --primario-texto: #111827;
+  --barra: #1a1f26;
+  --barra-texto: #aab2bd;
+  --barra-activa: #3a424e;
+  --barra-activa-texto: #fff;
+  --segmento-activo: #47505d;
+  --link: #93c5fd;
+  --toque: 1.2;
+  --verde-fondo: #173d28; --verde-texto: #86efac; --verde-suave: #14261c; --verde-borde-suave: #1f5134;
+  --rojo-fondo: #4c1f22; --rojo-texto: #fca5a5; --rojo-suave: #2a171a; --rojo-borde: #5e2a2d; --rojo-fuerte: #f87171; --rojo-vivo: #f87171;
+  --ambar-fondo: #46340f; --ambar-texto: #fcd34d; --ambar-suave: #2a2314; --ambar-borde: #7a5a12;
+  --amarillo: #3e3812; --amarillo-suave: #2a2713;
+  --naranja-suave: #2d2016; --naranja-texto: #fdba74;
+  --violeta-fondo: #352a5e; --violeta-texto: #c4b5fd;
+  --azul-fondo: #1d3354; --azul-texto: #93c5fd; --azul-suave: #172338;
+  --indigo-fondo: #2a2f5e; --indigo-texto: #a5b4fc; --indigo-suave: #1e2240; --indigo-borde: #3e4690;
+  --menta-fondo: #12291f; --menta-texto: #6ee7b7;
+  --teal-suave: #102a29; --teal-texto: #5eead4; --teal-activo: #134e4a;
+  --pend-fondo: #3a2a1c; --pend-texto: #f0c9a0; --pend-borde: #6b4a2c; --pend-activo: #4a3524;
+  --plan-fondo: #3d1f1d; --plan-texto: #f4b4ae; --plan-borde: #7a3a35;
+}
+
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  background: #f3f4f6;
-  color: #111827;
+  background: var(--fondo);
+  color: var(--texto);
 }
 
 .pantalla {
@@ -18,12 +96,12 @@ h1 { font-size: 1.6rem; margin: 0 0 16px; }
 .aviso {
   padding: 16px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--superficie);
   font-size: 1.1rem;
 }
 .aviso + .aviso { margin-top: 12px; }
-.aviso.ok { background: #dcfce7; color: #166534; }
-.aviso.error { background: #fee2e2; color: #991b1b; font-size: 1rem; }
+.aviso.ok { background: var(--verde-fondo); color: var(--verde-texto); }
+.aviso.error { background: var(--rojo-fondo); color: var(--rojo-texto); font-size: 1rem; }
 
 .tarjeta {
   display: flex;
@@ -31,7 +109,7 @@ h1 { font-size: 1.6rem; margin: 0 0 16px; }
   gap: 16px;
   padding: 20px 16px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--superficie);
 }
 
 label {
@@ -42,10 +120,12 @@ label {
 }
 
 input {
+  background: var(--campo);
+  color: var(--texto);
   font: inherit;
   font-weight: 400;
   padding: 12px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--borde);
   border-radius: 8px;
   font-size: 1rem; /* 16px evita que el celular haga zoom al escribir */
 }
@@ -56,12 +136,12 @@ input {
   padding: 14px;
   border: none;
   border-radius: 10px;
-  background: #1f2937;
-  color: #fff;
+  background: var(--primario);
+  color: var(--primario-texto);
   font-size: 1.05rem;
 }
 .boton:disabled { opacity: 0.6; }
-.boton.secundario { margin-top: 16px; width: 100%; background: #e5e7eb; color: #111827; }
+.boton.secundario { margin-top: 16px; width: 100%; background: var(--gris); color: var(--texto); }
 .tarjeta .boton.secundario { margin-top: 0; }
 main > .boton { width: 100%; }
 
@@ -77,12 +157,13 @@ select {
   font-weight: 400;
   font-size: 1rem;
   padding: 12px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--borde);
   border-radius: 8px;
-  background: #fff;
+  background: var(--campo);
+  color: var(--texto);
 }
 
-.ayuda { font-weight: 400; color: #6b7280; font-size: 0.9rem; margin: 0 0 12px; }
+.ayuda { font-weight: 400; color: var(--texto-suave); font-size: 0.9rem; margin: 0 0 12px; }
 label .ayuda { margin: 0; }
 
 .casilla { flex-direction: row; align-items: center; gap: 10px; font-weight: 400; }
@@ -98,8 +179,8 @@ h2 { font-size: 1.2rem; margin: 0; }
   justify-content: center;
   aspect-ratio: 4 / 3;
   border-radius: 10px;
-  background: #f3f4f6;
-  color: #6b7280;
+  background: var(--superficie-2);
+  color: var(--texto-suave);
   overflow: hidden;
 }
 .foto-auto img { width: 100%; height: 100%; object-fit: cover; }
@@ -113,7 +194,7 @@ h2 { font-size: 1.2rem; margin: 0; }
   display: flex;
   gap: 4px;
   padding: 8px 16px;
-  background: #1f2937;
+  background: var(--barra);
   overflow-x: auto;
 }
 .pestanas button {
@@ -122,10 +203,10 @@ h2 { font-size: 1.2rem; margin: 0; }
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #d1d5db;
+  color: var(--barra-texto);
   white-space: nowrap;
 }
-.pestanas button.activa { background: #fff; color: #111827; font-weight: 600; }
+.pestanas button.activa { background: var(--barra-activa); color: var(--barra-activa-texto); font-weight: 600; }
 
 /* Listas */
 .lista { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; gap: 8px; }
@@ -138,13 +219,13 @@ h2 { font-size: 1.2rem; margin: 0; }
   padding: 14px 16px;
   border: none;
   border-radius: 12px;
-  background: #fff;
+  background: var(--superficie);
   font: inherit;
   text-align: left;
   color: inherit;
 }
 .fila > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.fila small { color: #6b7280; overflow-wrap: anywhere; }
+.fila small { color: var(--texto-suave); overflow-wrap: anywhere; }
 .fila.inactivo { opacity: 0.5; }
 
 .etiqueta {
@@ -153,19 +234,19 @@ h2 { font-size: 1.2rem; margin: 0; }
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 600;
-  background: #e5e7eb;
+  background: var(--gris);
 }
-.etiqueta.admin { background: #ede9fe; color: #5b21b6; }
-.etiqueta.operador { background: #dbeafe; color: #1e40af; }
-.etiqueta.chofer { background: #dcfce7; color: #166534; }
-.etiqueta.duenio { background: #fef3c7; color: #92400e; }
-.etiqueta.oculto { margin-left: 8px; background: #fef3c7; color: #92400e; }
+.etiqueta.admin { background: var(--violeta-fondo); color: var(--violeta-texto); }
+.etiqueta.operador { background: var(--azul-fondo); color: var(--azul-texto); }
+.etiqueta.chofer { background: var(--verde-fondo); color: var(--verde-texto); }
+.etiqueta.duenio { background: var(--ambar-fondo); color: var(--ambar-texto); }
+.etiqueta.oculto { margin-left: 8px; background: var(--ambar-fondo); color: var(--ambar-texto); }
 
 /* Colores de los estados del chofer */
-.estado.fuera_de_servicio { background: #e5e7eb; color: #4b5563; }
-.estado.libre { background: #fef3c7; color: #92400e; }
-.estado.en_cola { background: #dcfce7; color: #166534; }
-.estado.en_viaje { background: #ede9fe; color: #5b21b6; }
+.estado.fuera_de_servicio { background: var(--gris); color: var(--texto-gris); }
+.estado.libre { background: var(--ambar-fondo); color: var(--ambar-texto); }
+.estado.en_cola { background: var(--verde-fondo); color: var(--verde-texto); }
+.estado.en_viaje { background: var(--violeta-fondo); color: var(--violeta-texto); }
 
 .estado-grande {
   padding: 20px;
@@ -174,40 +255,40 @@ h2 { font-size: 1.2rem; margin: 0; }
   font-size: 1.6rem;
   font-weight: 700;
 }
-.estado-grande.fuera_de_servicio { background: #e5e7eb; color: #4b5563; }
-.estado-grande.libre { background: #fef3c7; color: #92400e; }
-.estado-grande.en_cola { background: #dcfce7; color: #166534; }
-.estado-grande.en_viaje { background: #ede9fe; color: #5b21b6; }
+.estado-grande.fuera_de_servicio { background: var(--gris); color: var(--texto-gris); }
+.estado-grande.libre { background: var(--ambar-fondo); color: var(--ambar-texto); }
+.estado-grande.en_cola { background: var(--verde-fondo); color: var(--verde-texto); }
+.estado-grande.en_viaje { background: var(--violeta-fondo); color: var(--violeta-texto); }
 
 .centrada { text-align: center; margin-top: 8px; }
 .botonera { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 .botonera .boton.secundario { margin-top: 0; }
 .boton.grande { padding: 20px; font-size: 1.25rem; }
 
-.tarjeta-chofer { background: #fff; border-radius: 12px; }
+.tarjeta-chofer { background: var(--superficie); border-radius: 12px; }
 .acciones { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px; }
 .acciones .boton.secundario { margin-top: 0; }
 .acciones .ayuda { margin: 4px 0 0; }
 a.boton { display: block; text-align: center; text-decoration: none; }
 
-.boton.verde { background: #15803d; } /* más oscuro: se lee mejor el texto blanco (auditoría 17/11) */
-.boton.azul-oscuro { background: #1e3a8a; }
-.boton.peligro { width: 100%; background: #dc2626; }
+.boton.verde { background: #15803d; color: #fff; } /* más oscuro: se lee mejor el texto blanco (auditoría 17/11) */
+.boton.azul-oscuro { background: #1e3a8a; color: #fff; }
+.boton.peligro { width: 100%; background: #dc2626; color: #fff; }
 
 .mi-viaje { border: 3px solid #7c3aed; }
 .dato { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
-.dato small { color: #6b7280; }
+.dato small { color: var(--texto-suave); }
 /* Lo escrito (origen, destino…) se ve más que los botoncitos de adjuntos que tiene abajo (22/10/2026). */
-.dato strong { font-size: 1.25rem; color: #111827; }
+.dato strong { font-size: 1.25rem; color: var(--texto); }
 .dato .viaje-titulo { font-size: 1.4rem; }
-.dato .texto-dato { font-size: 1.1rem; color: #111827; }
+.dato .texto-dato { font-size: 1.1rem; color: var(--texto); }
 .salio-viaje .dato strong { font-size: 1.1rem; }
 /* Chofer: el origen en un recuadro verde y el destino abajo, más chico (22/10/2026: se confundían). */
-.buscar-en { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 2px solid #16a34a; border-radius: 12px; background: #dcfce7; overflow-wrap: anywhere; }
-.buscar-en small { color: #166534; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
-.buscar-en .viaje-titulo { font-size: 1.45rem; color: #111827; }
-.llevar-a { color: #4b5563; font-size: 0.95rem; overflow-wrap: anywhere; }
-.llevar-a strong { color: #374151; font-weight: 600; }
+.buscar-en { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 2px solid #16a34a; border-radius: 12px; background: var(--verde-fondo); overflow-wrap: anywhere; }
+.buscar-en small { color: var(--verde-texto); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.buscar-en .viaje-titulo { font-size: 1.45rem; color: var(--texto); }
+.llevar-a { color: var(--texto-gris); font-size: 0.95rem; overflow-wrap: anywhere; }
+.llevar-a strong { color: var(--texto-medio); font-weight: 600; }
 .proximo .buscar-en { margin-bottom: 4px; }
 /* Adjuntos de un viaje (links, ubicaciones, fotos, audios y archivos): botoncitos chicos debajo de cada dato. */
 .campo-con-adjuntos { display: flex; flex-direction: column; gap: 6px; }
@@ -220,8 +301,8 @@ a.boton { display: block; text-align: center; text-decoration: none; }
   padding: 5px 11px;
   border: none;
   border-radius: 999px;
-  background: #e0e7ff;
-  color: #3730a3;
+  background: var(--indigo-fondo);
+  color: var(--indigo-texto);
   font: inherit;
   font-size: 0.88rem;
   font-weight: 500;
@@ -230,10 +311,10 @@ a.boton { display: block; text-align: center; text-decoration: none; }
 }
 .adjunto span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adjunto.sonando { background: #3730a3; color: #fff; }
-.adjunto.con-error { background: #fee2e2; color: #991b1b; }
-.adjunto-con-sacar { display: inline-flex; align-items: center; max-width: 100%; border-radius: 999px; background: #e0e7ff; }
+.adjunto.con-error { background: var(--rojo-fondo); color: var(--rojo-texto); }
+.adjunto-con-sacar { display: inline-flex; align-items: center; max-width: 100%; border-radius: 999px; background: var(--indigo-fondo); }
 .adjunto-con-sacar .adjunto { padding-right: 4px; }
-.sacar-adjunto { border: none; background: none; color: #3730a3; font: inherit; padding: 6px 12px 6px 6px; cursor: pointer; }
+.sacar-adjunto { border: none; background: none; color: var(--indigo-texto); font: inherit; padding: 6px 12px 6px 6px; cursor: pointer; }
 /* Clip para agregar adjuntos, adentro del campo a la derecha (2/11/2026: antes era un renglón "Agregar" abajo). */
 .con-clip { position: relative; display: flex; }
 .con-clip > input, .con-clip > textarea { flex: 1; min-width: 0; padding-right: 48px; }
@@ -248,72 +329,72 @@ a.boton { display: block; text-align: center; text-decoration: none; }
   border: none;
   border-radius: 7px;
   background: none;
-  color: #6b7280;
+  color: var(--texto-suave);
   cursor: pointer;
 }
 .clip-en-campo .icono-clip { width: 22px; height: 22px; }
-.clip-en-campo.abierto { background: #e0e7ff; color: #3730a3; }
+.clip-en-campo.abierto { background: var(--indigo-fondo); color: var(--indigo-texto); }
 .campo-con-adjuntos .adjuntos { margin-top: 0; }
 /* Formulario del viaje más apretado (pedido del dueño, 2/11/2026). */
 .formulario-apretado { gap: 10px; }
 .formulario-apretado label:not(.casilla) { gap: 4px; }
 .formulario-apretado .campo-con-adjuntos { gap: 6px; }
 .icono-clip { width: 1.05em; height: 1.05em; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.panel-adjunto { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: #f3f4f6; }
+.panel-adjunto { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--superficie-2); }
 .panel-adjunto label.boton { display: block; text-align: center; cursor: pointer; }
 .panel-adjunto label.boton.deshabilitado { opacity: 0.6; cursor: default; }
 /* Chofer de un viaje ya cargado, dentro del formulario (26/10/2026) */
-.chofer-del-viaje { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: #f3f4f6; }
+.chofer-del-viaje { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: var(--superficie-2); }
 .chofer-del-viaje .boton.secundario { margin-top: 0; }
 /* Llamar o escribirle al cliente, y los mensajes rápidos (chofer, 16/12/2026) */
 .contacto-cliente { display: flex; flex-direction: column; gap: 10px; }
-a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: center; gap: 8px; background: #128c7e; }
-.titulo-mensajes { color: #6b7280; }
+a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: center; gap: 8px; background: #128c7e; color: #fff; }
+.titulo-mensajes { color: var(--texto-suave); }
 .mensajes-rapidos { display: flex; flex-direction: column; gap: 8px; }
 .mensajes-rapidos a {
   padding: 12px 14px;
   border: 2px solid #128c7e;
   border-radius: 10px;
-  background: #f0fdf9;
-  color: #0f5f56;
+  background: var(--teal-suave);
+  color: var(--teal-texto);
   font-weight: 600;
   text-decoration: none;
 }
-.mensajes-rapidos a:active { background: #ccfbf1; }
+.mensajes-rapidos a:active { background: var(--teal-activo); }
 /* Devolver un viaje (chofer, 26/10/2026) */
 .boton-devolver {
   align-self: center;
   padding: 8px 4px;
   border: none;
   background: none;
-  color: #b91c1c;
+  color: var(--rojo-fuerte);
   font: inherit;
   font-size: 0.95rem;
   text-decoration: underline;
   cursor: pointer;
 }
-.devolver-viaje { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2px solid #fca5a5; border-radius: 12px; background: #fff; }
+.devolver-viaje { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2px solid #fca5a5; border-radius: 12px; background: var(--superficie); }
 .grabar-audio { display: flex; flex-direction: column; gap: 6px; }
 .grabar-audio audio { width: 100%; }
-.chip-chofer.elegido-aca { border-color: #16a34a; background: #dcfce7; color: #166534; font-weight: 600; }
+.chip-chofer.elegido-aca { border-color: #16a34a; background: var(--verde-fondo); color: var(--verde-texto); font-weight: 600; }
 /* "No ofrecer a": choferes a los que no se les ofrece el viaje (26/10/2026) */
 /* Mis avisos: cuáles suenan (3/11/2026) */
 .lista-avisos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .lista-avisos li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lista-avisos li > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.lista-avisos small { color: #6b7280; }
+.lista-avisos small { color: var(--texto-suave); }
 .interruptor-aviso {
   flex-shrink: 0;
   padding: 8px 10px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--borde);
   border-radius: 10px;
-  background: #f3f4f6;
-  color: #6b7280;
+  background: var(--superficie-2);
+  color: var(--texto-suave);
   font: inherit;
   font-size: 0.9rem;
   white-space: nowrap;
 }
-.interruptor-aviso.suena { border-color: #16a34a; background: #dcfce7; color: #166534; }
+.interruptor-aviso.suena { border-color: #16a34a; background: var(--verde-fondo); color: var(--verde-texto); }
 .interruptor-aviso:disabled { opacity: 0.6; }
 .campo-excluidos { display: flex; flex-direction: column; gap: 8px; }
 .boton-desplegar {
@@ -323,9 +404,9 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
   gap: 10px;
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
+  background: var(--superficie);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -334,18 +415,18 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
 .chips-choferes { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-chofer {
   padding: 6px 12px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--borde);
   border-radius: 999px;
-  background: #f3f4f6;
-  color: #111827;
+  background: var(--superficie-2);
+  color: var(--texto);
   font: inherit;
   font-size: 0.95rem;
   cursor: pointer;
 }
-.chip-chofer.excluido { border-color: #dc2626; background: #fee2e2; color: #991b1b; font-weight: 600; }
+.chip-chofer.excluido { border-color: #dc2626; background: var(--rojo-fondo); color: var(--rojo-texto); font-weight: 600; }
 /* "Compartir desde WhatsApp": elegir el viaje al que va lo compartido */
 .foto-compartida { max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 8px; align-self: flex-start; }
-.texto-compartido { padding: 8px 10px; border-radius: 8px; background: #f3f4f6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.texto-compartido { padding: 8px 10px; border-radius: 8px; background: var(--superficie-2); overflow-wrap: anywhere; white-space: pre-wrap; }
 .lista-elegir { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .opcion-viaje {
   display: flex;
@@ -355,15 +436,15 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
   padding: 10px 12px;
   border: 2px solid transparent;
   border-radius: 10px;
-  background: #f3f4f6;
+  background: var(--superficie-2);
   color: inherit;
   font: inherit;
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.opcion-viaje small { color: #6b7280; }
-.opcion-viaje.elegida { border-color: #16a34a; background: #dcfce7; cursor: default; }
+.opcion-viaje small { color: var(--texto-suave); }
+.opcion-viaje.elegida { border-color: #16a34a; background: var(--verde-fondo); cursor: default; }
 /* Clientes guardados (2/11/2026): buscador en el viaje, cliente elegido y su ficha */
 .elegir-cliente { display: flex; flex-direction: column; gap: 10px; }
 .cliente-elegido {
@@ -372,10 +453,10 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
   justify-content: space-between;
   gap: 8px;
   padding: 4px 4px 4px 12px;
-  border: 1px solid #c7d2fe;
+  border: 1px solid var(--indigo-borde);
   border-radius: 8px;
-  background: #eef2ff;
-  color: #1e3a8a;
+  background: var(--indigo-suave);
+  color: var(--azul-texto);
   overflow-wrap: anywhere;
 }
 .cliente-elegido button {
@@ -385,35 +466,35 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
   border: none;
   border-radius: 8px;
   background: none;
-  color: #3730a3;
+  color: var(--indigo-texto);
   font: inherit;
   font-size: 1.1rem;
   cursor: pointer;
 }
-.nota-cliente { margin: 0; padding: 10px 12px; border-radius: 10px; background: #ecfdf5; color: #065f46; }
+.nota-cliente { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--menta-fondo); color: var(--menta-texto); }
 .buscador-clientes { width: 100%; box-sizing: border-box; }
-.proximo { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: #f3f4f6; overflow-wrap: anywhere; }
-.proximo small { color: #6b7280; }
-.proximo.es-hora { background: #dcfce7; }
+.proximo { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--superficie-2); overflow-wrap: anywhere; }
+.proximo small { color: var(--texto-suave); }
+.proximo.es-hora { background: var(--verde-fondo); }
 .proximo .boton { margin-top: 8px; }
-.proximo small.limite-salida { color: #b91c1c; font-weight: 600; } /* hora límite para salir (2/11/2026) */
+.proximo small.limite-salida { color: var(--rojo-fuerte); font-weight: 600; } /* hora límite para salir (2/11/2026) */
 
 .oferta { border: 3px solid #f59e0b; }
-.tiempo-oferta { margin: 0; padding: 8px 12px; border-radius: 10px; background: #fef3c7; color: #92400e; font-size: 1rem; }
+.tiempo-oferta { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--ambar-fondo); color: var(--ambar-texto); font-size: 1rem; }
 .tiempo-oferta strong { font-variant-numeric: tabular-nums; }
-.tiempo-oferta.poco { background: #fee2e2; color: #991b1b; }
+.tiempo-oferta.poco { background: var(--rojo-fondo); color: var(--rojo-texto); }
 .sin-pago { border: 3px solid #f59e0b; }
 .esperando { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .esperando:empty { display: none; }
-.esperando li { display: flex; align-items: baseline; gap: 8px; padding: 8px 12px; border-radius: 10px; background: #f3f4f6; }
+.esperando li { display: flex; align-items: baseline; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--superficie-2); }
 .esperando strong { font-size: 1.2rem; }
-.esperando small { color: #6b7280; }
+.esperando small { color: var(--texto-suave); }
 
 /* Historial de un viaje */
 .historial { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .historial li { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; font-size: 0.95rem; }
-.historial .cuando { color: #6b7280; white-space: nowrap; }
-.historial small { grid-column: 2; color: #6b7280; }
+.historial .cuando { color: var(--texto-suave); white-space: nowrap; }
+.historial small { grid-column: 2; color: var(--texto-suave); }
 
 /* Cartel de viajes sin chofer, arriba de todo el panel */
 .alerta-sin-chofer {
@@ -440,37 +521,37 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
   max-width: 480px;
   margin: 0 auto;
   padding: 12px 16px 16px;
-  background: #fef2f2;
+  background: var(--rojo-suave);
   border-bottom: 3px solid #dc2626;
 }
 .panel-alerta .boton.secundario { margin-top: 0; }
-.viaje-alerta { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; background: #fff; overflow-wrap: anywhere; }
-.viaje-alerta small { color: #6b7280; }
-.viaje-alerta .rechazado { color: #b91c1c; font-weight: 600; }
+.viaje-alerta { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; background: var(--superficie); overflow-wrap: anywhere; }
+.viaje-alerta small { color: var(--texto-suave); }
+.viaje-alerta .rechazado { color: var(--rojo-fuerte); font-weight: 600; }
 .asignar-rapido { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 4px; }
 .asignar-rapido select { min-width: 0; }
 .asignar-rapido .boton { padding: 10px 14px; }
 
 /* "Salió un viaje para Juan" (chofer) */
-.salio-viaje { border: 3px solid #2563eb; background: #eff6ff; gap: 10px; }
+.salio-viaje { border: 3px solid #2563eb; background: var(--azul-suave); gap: 10px; }
 .salio-viaje strong { font-size: 1.05rem; }
 
 /* Viajes sin cargar el pago (chofer): cartel naranja que se despliega, abajo de todo */
 .desplegable-sin-cargar { margin-top: 16px; border-radius: 12px; overflow: hidden; }
 .desplegable-sin-cargar .alerta-sin-chofer { background: #b45309; animation: none; }
-.lista-sin-cargar { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #fffbeb; }
-.lista-sin-cargar .proximo { background: #fff; }
+.lista-sin-cargar { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--ambar-suave); }
+.lista-sin-cargar .proximo { background: var(--superficie); }
 
 /* Cartel para los choferes */
 .alerta-chofer { margin: -8px 0 16px; border-radius: 12px; overflow: hidden; }
-.lista-alerta { list-style: none; margin: 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; background: #fef2f2; }
+.lista-alerta { list-style: none; margin: 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; background: var(--rojo-suave); }
 .lista-alerta li { display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .lista-alerta .ayuda { margin: 0; }
 .lista-alerta .tomar-viaje { margin-top: 12px; }
 .lista-alerta { padding-top: 14px; }
-.lista-alerta .botonera.tomar-viaje { padding: 10px; border-radius: 10px; background: #fff; }
+.lista-alerta .botonera.tomar-viaje { padding: 10px; border-radius: 10px; background: var(--superficie); }
 
-.aviso-notificaciones { border: 3px solid #facc15; background: #fefce8; }
+.aviso-notificaciones { border: 3px solid #facc15; background: var(--amarillo-suave); }
 /* Gestión (admin): "Activá las notificaciones" arriba de todo; si ya están activadas no ocupa lugar. */
 .avisos-gestion { max-width: 480px; margin: 0 auto; padding: 0 16px; }
 .avisos-gestion:empty { display: none; }
@@ -485,12 +566,12 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
 .formas-pago button {
   font: inherit;
   padding: 12px 8px;
-  border: 2px solid #d1d5db;
+  border: 2px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
-  color: #111827;
+  background: var(--superficie);
+  color: var(--texto);
 }
-.formas-pago button.activo { border-color: #16a34a; background: #dcfce7; font-weight: 700; }
+.formas-pago button.activo { border-color: #16a34a; background: var(--verde-fondo); font-weight: 700; }
 .dos-columnas .boton { width: 100%; }
 .puesto { font-size: 1.1rem; font-weight: 600; margin-top: 4px; }
 .titulo-seccion { margin-top: 28px; }
@@ -505,13 +586,13 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
   padding: 6px 12px;
   border: none;
   border-radius: 8px;
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--rojo-fondo);
+  color: var(--rojo-texto);
 }
 /* Título con un botón al costado (ej. "Cola" + "Editar cola") */
 .titulo-con-boton { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .titulo-con-boton h1 { margin: 0; }
-.boton-chico.editar { background: #e0e7ff; color: #3730a3; padding: 8px 14px; font-size: 1rem; }
+.boton-chico.editar { background: var(--indigo-fondo); color: var(--indigo-texto); padding: 8px 14px; font-size: 1rem; }
 .boton-chico.listo { background: #15803d; color: #fff; padding: 8px 14px; font-size: 1rem; }
 
 /* Cola ordenable (gestión) */
@@ -523,11 +604,11 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
   gap: 10px;
   padding: 8px 8px 8px 12px;
   border-radius: 10px;
-  background: #f3f4f6;
+  background: var(--superficie-2);
   font-size: 1.05rem;
   position: relative;
 }
-.fila-cola.arrastrando { z-index: 2; background: #e0e7ff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2); }
+.fila-cola.arrastrando { z-index: 2; background: var(--indigo-fondo); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2); }
 .fila-cola .numero { font-weight: 700; min-width: 1.5em; }
 .fila-cola .nombre { flex: 1; min-width: 0; }
 .manija {
@@ -538,7 +619,7 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #6b7280;
+  color: var(--texto-suave);
   cursor: grab;
   touch-action: none; /* para poder arrastrar con el dedo sin que se mueva la página */
 }
@@ -562,11 +643,13 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
 .aviso-app .boton { margin-top: 4px; }
 
 textarea {
+  background: var(--campo);
+  color: var(--texto);
   font: inherit;
   font-weight: 400;
   font-size: 1rem;
   padding: 12px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--borde);
   border-radius: 8px;
   resize: vertical;
 }
@@ -579,7 +662,7 @@ textarea {
   margin-top: 16px;
   padding: 14px 16px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--superficie);
 }
 .filtros > label:first-child, .filtros .botones-rapidos { grid-column: 1 / -1; }
 .filtros label { font-size: 0.9rem; min-width: 0; }
@@ -590,26 +673,26 @@ textarea {
   font: inherit;
   font-size: 0.95rem;
   padding: 8px 14px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--borde);
   border-radius: 999px;
-  background: #fff;
-  color: #111827;
+  background: var(--superficie);
+  color: var(--texto);
 }
-.botones-rapidos button.activo { background: #1f2937; border-color: #1f2937; color: #fff; }
+.botones-rapidos button.activo { background: var(--primario); border-color: var(--primario); color: var(--primario-texto); }
 
 .selector-tipo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .selector-tipo button {
   font: inherit;
   font-weight: 600;
   padding: 14px;
-  border: 2px solid #d1d5db;
+  border: 2px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
-  color: #111827;
+  background: var(--superficie);
+  color: var(--texto);
 }
-.selector-tipo button.activo { border-color: #1f2937; background: #1f2937; color: #fff; }
+.selector-tipo button.activo { border-color: var(--primario); background: var(--primario); color: var(--primario-texto); }
 
-.bloque-programado { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 10px; background: #f3f4f6; }
+.bloque-programado { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 10px; background: var(--superficie-2); }
 /* minmax(0, 1fr): cada columna mide la mitad aunque el campo (fecha u hora en el celular) quiera ser más ancho;
    con 1fr solo, el campo de fecha empujaba al de la hora fuera de la pantalla (21/10/2026). */
 .dos-columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -625,7 +708,7 @@ textarea {
   border: none;
   border-left: 6px solid transparent;
   border-radius: 12px;
-  background: #fff;
+  background: var(--superficie);
   font: inherit;
   text-align: left;
   color: inherit;
@@ -633,14 +716,14 @@ textarea {
 /* Al tocar (16/12/2026): Android pintaba de azul toda la tarjeta aunque se tocara el botón de WhatsApp. Ahora se oscurece apenas lo
    que se toca: la tarjeta o el botón. */
 .tarjeta-viaje { -webkit-tap-highlight-color: transparent; }
-.tarjeta-viaje:active:not(:has(.whatsapp-tarjeta:active)) { filter: brightness(0.95); }
+.tarjeta-viaje:active:not(:has(.whatsapp-tarjeta:active)) { filter: brightness(var(--toque)); }
 .whatsapp-tarjeta:active { filter: brightness(0.8); }
-.tarjeta-viaje.urgente { border-left-color: #dc2626; background: #fef2f2; }
-.tarjeta-viaje.fijo { border-left-color: #f97316; background: #fff7ed; }
-.tarjeta-viaje.pago-pendiente { border-left-color: #f59e0b; background: #fffbeb; }
+.tarjeta-viaje.urgente { border-left-color: #dc2626; background: var(--rojo-suave); }
+.tarjeta-viaje.fijo { border-left-color: #f97316; background: var(--naranja-suave); }
+.tarjeta-viaje.pago-pendiente { border-left-color: #f59e0b; background: var(--ambar-suave); }
 /* Aprobar pagos (24/10/2026): tick a la derecha de los finalizados sin aprobar; tickeado = verde. */
 .tarjeta-con-tick { position: relative; }
-.tarjeta-viaje.elegido { border-left-color: #16a34a; background: #f0fdf4; }
+.tarjeta-viaje.elegido { border-left-color: #16a34a; background: var(--verde-suave); }
 .lugar-tick { flex-shrink: 0; width: 44px; height: 30px; }
 .tick-aprobar {
   position: absolute;
@@ -648,10 +731,10 @@ textarea {
   right: 10px;
   width: 44px;
   height: 44px;
-  border: 2px solid #9ca3af;
+  border: 2px solid var(--texto-tenue);
   border-radius: 50%;
-  background: #fff;
-  color: #d1d5db;
+  background: var(--superficie);
+  color: var(--borde);
   font: inherit;
   font-size: 1.4rem;
   font-weight: 700;
@@ -700,8 +783,38 @@ textarea {
 .burbuja-aprobar .cancelar-burbuja { border: none; background: none; color: #fff; font: inherit; font-weight: 600; padding: 8px 12px; cursor: pointer; }
 .aviso-aprobar { background: #15803d; }
 .pantalla.con-burbuja { padding-bottom: 96px; } /* que la burbuja no tape el último viaje */
-.importe { color: #166534; font-weight: 700; }
-.viaje-fallido { color: #b91c1c; font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
+.importe { color: var(--verde-texto); font-weight: 700; }
+.viaje-fallido { color: var(--rojo-fuerte); font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
+/* Pagos y fallidos para aprobar (21/12/2026): día, hora y chofer arriba; la plata estilo ticket, cada número en su renglón,
+   alineado a la derecha, con el total destacado. La nafta (del chofer) va aparte, abajo. El fallido, con el motivo en rojo. */
+.por-aprobar-cuando { align-items: baseline; color: var(--texto-medio); }
+.por-aprobar-cuando > span:first-child { flex-shrink: 0; white-space: nowrap; }
+.por-aprobar-chofer { color: var(--texto); font-size: 1rem; text-align: right; overflow-wrap: anywhere; }
+.ticket {
+  margin-top: 6px;
+  padding: 10px 12px 8px;
+  border: 1px dashed var(--borde);
+  border-radius: 8px;
+  background: var(--superficie-3);
+  font-variant-numeric: tabular-nums;
+}
+.ticket-renglon { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 1rem; line-height: 1.5; }
+.ticket-renglon > span:first-child { color: var(--texto-gris); }
+.ticket-renglon > span:last-child { font-weight: 600; text-align: right; white-space: nowrap; }
+.ticket-total { margin-top: 6px; padding-top: 6px; border-top: 2px solid var(--texto-tenue); font-size: 1.25rem; }
+.ticket-total > span:first-child { color: var(--texto); font-weight: 700; }
+.ticket-total > span:last-child { color: var(--verde-texto); font-weight: 800; }
+.ticket-pago { margin-top: 4px; font-size: 0.9rem; }
+.ticket-pago > span:last-child { font-weight: 500; color: var(--texto-medio); white-space: normal; overflow-wrap: anywhere; }
+.ticket-nafta { padding: 2px 13px 0; font-size: 0.9rem; }
+.ticket-nafta > span { color: var(--texto-suave) !important; font-weight: 500 !important; }
+.tarjeta-viaje.por-aprobar.fallido:not(.elegido) { border-left-color: var(--rojo-vivo); }
+.ticket-fallido {
+  display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding: 10px 12px;
+  border: 1px dashed var(--rojo-borde); border-radius: 8px; background: var(--rojo-suave); color: var(--rojo-texto);
+  overflow-wrap: anywhere;
+}
+.ticket-fallido strong { font-size: 1.1rem; color: var(--rojo-fuerte); }
 .aviso-pagos {
   display: block;
   width: 100%;
@@ -719,56 +832,56 @@ textarea {
 /* "Pendientes" en Viajes (17/12/2026): un botón chico, naranja apagado; abierto, los carteles de siempre abajo */
 .boton-pendientes {
   display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 7px 14px;
-  border: 1px solid #e2bf9c; border-radius: 999px; background: #f5e6d6; color: #8a4a1c;
+  border: 1px solid var(--pend-borde); border-radius: 999px; background: var(--pend-fondo); color: var(--pend-texto);
   font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer;
 }
-.boton-pendientes:active, .boton-pendientes.abierto { background: #ecd5bd; }
-.lista-pendientes-viajes { padding-left: 12px; border-left: 3px solid #e2bf9c; margin: 8px 0 0; }
-.lista-pendientes-viajes .aviso-pagos { margin-bottom: 8px; padding: 11px 14px; border: 1px solid #e2bf9c; background: #f5e6d6; color: #8a4a1c; font-weight: 600; }
-.lista-pendientes-viajes .aviso-pagos:active { background: #ecd5bd; }
-.lista-pendientes-viajes .aviso-planilla { border-color: #e8b4b0; background: #f8e1df; color: #8f2a24; }
+.boton-pendientes:active, .boton-pendientes.abierto { background: var(--pend-activo); }
+.lista-pendientes-viajes { padding-left: 12px; border-left: 3px solid var(--pend-borde); margin: 8px 0 0; }
+.lista-pendientes-viajes .aviso-pagos { margin-bottom: 8px; padding: 11px 14px; border: 1px solid var(--pend-borde); background: var(--pend-fondo); color: var(--pend-texto); font-weight: 600; }
+.lista-pendientes-viajes .aviso-pagos:active { background: var(--pend-activo); }
+.lista-pendientes-viajes .aviso-planilla { border-color: var(--plan-borde); background: var(--plan-fondo); color: var(--plan-texto); }
 .viaje-arriba, .viaje-abajo { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .viaje-hora { font-size: 1.3rem; font-weight: 700; }
-.viaje-hora small { font-size: 0.85rem; font-weight: 400; color: #6b7280; }
+.viaje-hora small { font-size: 0.85rem; font-weight: 400; color: var(--texto-suave); }
 /* Lo más grande de cada viaje: el cliente o el origen (19/10/2026); el horario va abajo, más chico. */
 .viaje-titulo { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
-.viaje-hora-chica { color: #111827; font-size: 1rem; }
-.viaje-cuando { font-size: 0.95rem; color: #374151; }
-.viaje-cuando.grande { font-size: 1.15rem; font-weight: 700; color: #111827; }
-.viaje-cuando.grande small { font-weight: 400; color: #6b7280; font-size: 0.85rem; }
+.viaje-hora-chica { color: var(--texto); font-size: 1rem; }
+.viaje-cuando { font-size: 0.95rem; color: var(--texto-medio); }
+.viaje-cuando.grande { font-size: 1.15rem; font-weight: 700; color: var(--texto); }
+.viaje-cuando.grande small { font-weight: 400; color: var(--texto-suave); font-size: 0.85rem; }
 /* Hasta qué hora puede salir el chofer a hacer el viaje (auditoría del 17/11/2026: era letra chica gris). */
-.regla-salida { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: #fef3c7; color: #78350f; font-size: 0.95rem; }
+.regla-salida { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--ambar-fondo); color: var(--ambar-texto); font-size: 0.95rem; }
 .viaje-ruta { font-size: 1.05rem; overflow-wrap: anywhere; }
 /* Compartir desde WhatsApp (14/12/2026): el viaje a medio cargar, arriba y marcado; y el buscador de viajes. */
-.opcion-viaje.viaje-abierto { border: 2px solid #16a34a; background: #f0fdf4; }
+.opcion-viaje.viaje-abierto { border: 2px solid #16a34a; background: var(--verde-suave); }
 .buscador-viajes { width: 100%; }
 /* Número del viaje arriba del formulario, más chico (14/12/2026). */
-.numero-viaje { font-size: 0.6em; font-weight: 600; color: #6b7280; }
-.viaje-abajo, .viaje-cliente { font-size: 0.9rem; color: #6b7280; }
-.tarjeta-viaje.urgente .viaje-abajo span:last-child { color: #dc2626; font-weight: 700; }
+.numero-viaje { font-size: 0.6em; font-weight: 600; color: var(--texto-suave); }
+.viaje-abajo, .viaje-cliente { font-size: 0.9rem; color: var(--texto-suave); }
+.tarjeta-viaje.urgente .viaje-abajo span:last-child { color: var(--rojo-vivo); font-weight: 700; }
 
-.etiqueta.viaje.sin_chofer { background: #fee2e2; color: #991b1b; }
-.etiqueta.viaje.asignado { background: #dbeafe; color: #1e40af; }
-.etiqueta.viaje.ofrecido { background: #fef3c7; color: #92400e; }
-.etiqueta.viaje.pago_pendiente { background: #fef3c7; color: #92400e; }
-.etiqueta.viaje.finalizado { background: #dcfce7; color: #166534; }
-.etiqueta.viaje.fallido { background: #e5e7eb; color: #4b5563; }
-.etiqueta.viaje.anulado { background: #e5e7eb; color: #4b5563; text-decoration: line-through; }
+.etiqueta.viaje.sin_chofer { background: var(--rojo-fondo); color: var(--rojo-texto); }
+.etiqueta.viaje.asignado { background: var(--azul-fondo); color: var(--azul-texto); }
+.etiqueta.viaje.ofrecido { background: var(--ambar-fondo); color: var(--ambar-texto); }
+.etiqueta.viaje.pago_pendiente { background: var(--ambar-fondo); color: var(--ambar-texto); }
+.etiqueta.viaje.finalizado { background: var(--verde-fondo); color: var(--verde-texto); }
+.etiqueta.viaje.fallido { background: var(--gris); color: var(--texto-gris); }
+.etiqueta.viaje.anulado { background: var(--gris); color: var(--texto-gris); text-decoration: line-through; }
 
 .elegir { display: flex; flex-direction: column; gap: 6px; }
-.elegir .fila { background: #f3f4f6; }
+.elegir .fila { background: var(--superficie-2); }
 
 /* Mapa de gestión (Etapa 2) */
-.mapa { position: relative; z-index: 0; height: 55vh; min-height: 280px; border-radius: 12px; overflow: hidden; background: #e5e7eb; }
+.mapa { position: relative; z-index: 0; height: 55vh; min-height: 280px; border-radius: 12px; overflow: hidden; background: var(--gris); }
 .fila:disabled { opacity: 1; }
-.texto-alerta { color: #b91c1c !important; font-weight: 600; }
+.texto-alerta { color: var(--rojo-fuerte) !important; font-weight: 600; }
 .marcador-auto { font-size: 26px; line-height: 32px; text-align: center; }
 /* Recorrido de un viaje (gestión) */
 .recorrido-mapa { position: relative; }
 .mapa-recorrido { height: 300px; min-height: 0; }
 .marca-recorrido { font-size: 20px; line-height: 26px; text-align: center; }
 .datos-recorrido { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 1.05rem; }
-.texto-demora { color: #b91c1c; font-weight: 600; }
+.texto-demora { color: var(--rojo-fuerte); font-weight: 600; }
 .boton-mapa {
   position: absolute;
   top: 10px;
@@ -785,7 +898,7 @@ textarea {
   cursor: pointer;
 }
 /* Mapa del recorrido en grande: ocupa toda la pantalla. */
-.recorrido-mapa.en-grande { position: fixed; inset: 0; z-index: 1000; background: #fff; }
+.recorrido-mapa.en-grande { position: fixed; inset: 0; z-index: 1000; background: var(--superficie); }
 .recorrido-mapa.en-grande .mapa-recorrido { height: 100%; border-radius: 0; }
 .marcador-auto b {
   position: absolute;
@@ -806,12 +919,12 @@ textarea {
 .marcador-auto.sin-senal { opacity: 0.45; }
 
 /* Link de seguimiento: gestión lo genera, el pasajero lo abre */
-.link-seguimiento { padding: 10px 12px; border-radius: 8px; background: #f3f4f6; color: #1e40af; font-size: 0.9rem; overflow-wrap: anywhere; }
-.seguimiento { position: fixed; inset: 0; display: flex; flex-direction: column; background: #fff; }
+.link-seguimiento { padding: 10px 12px; border-radius: 8px; background: var(--superficie-2); color: var(--azul-texto); font-size: 0.9rem; overflow-wrap: anywhere; }
+.seguimiento { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--superficie); }
 .seguimiento-mapa { position: relative; z-index: 0; flex: 1; }
-.seguimiento-marca { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.seguimiento-marca { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: var(--superficie); border-bottom: 1px solid var(--borde-suave); }
 .seguimiento-marca img { height: 30px; width: auto; }
-.seguimiento-marca strong { font-size: 1.15rem; color: #1f2937; letter-spacing: 0.2px; }
+.seguimiento-marca strong { font-size: 1.15rem; color: var(--texto); letter-spacing: 0.2px; }
 .seguimiento-barra { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: #1f2937; color: #fff; }
 .seguimiento-auto { display: flex; align-items: center; gap: 12px; }
 .seguimiento-auto img { width: 84px; height: 64px; flex-shrink: 0; border-radius: 8px; object-fit: cover; }
@@ -821,25 +934,25 @@ textarea {
 .seguimiento-auto .patente { align-self: flex-start; margin-top: 2px; padding: 1px 8px; border-radius: 4px; background: #fff; color: #111827; font-weight: 700; letter-spacing: 1px; }
 .seguimiento-estado { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .seguimiento-estado strong { font-size: 1.05rem; }
-.seguimiento-estado small { color: #9ca3af; }
-.seguimiento-estado .boton { flex-shrink: 0; padding: 10px 16px; background: #2563eb; }
+.seguimiento-estado small { color: var(--texto-tenue); }
+.seguimiento-estado .boton { flex-shrink: 0; padding: 10px 16px; background: #2563eb; color: #fff; }
 
 /* App Android: compartir ubicación y revisar la configuración del celular */
 .ubicacion-app { border: 3px solid #f59e0b; }
 .pasos-config { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .pasos-config li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pasos-config li span { display: flex; flex-direction: column; min-width: 0; }
-.pasos-config li small { color: #6b7280; }
-.pasos-config li.listo { color: #166534; }
-.pasos-config .boton-chico { flex-shrink: 0; background: #dbeafe; color: #1e40af; }
+.pasos-config li small { color: var(--texto-suave); }
+.pasos-config li.listo { color: var(--verde-texto); }
+.pasos-config .boton-chico { flex-shrink: 0; background: var(--azul-fondo); color: var(--azul-texto); }
 
 /* Viajes: lista / calendario y viajes fijos */
 .boton.secundario.sin-margen-arriba { margin-top: 0; }
-.boton-chico.gris { background: #e5e7eb; color: #111827; }
+.boton-chico.gris { background: var(--gris); color: var(--texto); }
 .calendario-arriba { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 8px; font-size: 1.15rem; }
 .calendario-arriba .boton-chico { padding: 8px 16px; font-size: 1rem; }
 .calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
-.calendario-dia-semana { text-align: center; font-size: 0.8rem; color: #6b7280; font-weight: 600; margin-bottom: 3px; }
+.calendario-dia-semana { text-align: center; font-size: 0.8rem; color: var(--texto-suave); font-weight: 600; margin-bottom: 3px; }
 .calendario-marco { overflow: hidden; }
 .calendario-mes { touch-action: pan-y; }  /* deslizar de costado cambia de mes; para arriba y abajo, la pantalla */
 .calendario-mes.desde-derecha { animation: calendario-desde-derecha 0.2s ease-out; }
@@ -856,7 +969,7 @@ textarea {
   padding: 4px 2px;
   border: 2px solid transparent;
   border-radius: 8px;
-  background: #fff;
+  background: var(--superficie);
   font: inherit;
   color: inherit;
   text-align: left;
@@ -867,63 +980,63 @@ textarea {
   flex-direction: column;
   padding: 1px 3px;
   border-radius: 4px;
-  background: #dbeafe;
-  color: #1e3a8a;
+  background: var(--azul-fondo);
+  color: var(--azul-texto);
   font-size: 0.62rem;
   line-height: 1.25;
 }
 .calendario-dia .renglon b, .calendario-dia .renglon span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .calendario-dia .renglon.urgente { background: #dc2626; color: #fff; font-weight: 600; }
-.calendario-dia .mas { text-align: center; font-size: 0.65rem; font-weight: 700; color: #6b7280; }
+.calendario-dia .mas { text-align: center; font-size: 0.65rem; font-weight: 700; color: var(--texto-suave); }
 .calendario-dia.otro-mes { opacity: 0.4; }
-.calendario-dia.hoy { border-color: #1f2937; }
-.calendario-dia.elegido { background: #1f2937; color: #fff; }
-.calendario-dia.elegido .mas { color: #d1d5db; }
+.calendario-dia.hoy { border-color: var(--primario); }
+.calendario-dia.elegido { background: var(--primario); color: var(--primario-texto); }
+.calendario-dia.elegido .mas { color: inherit; opacity: 0.75; }
 /* Elegir días sueltos (viaje que se repite) */
 .elegir-fechas .calendario-arriba { margin-top: 0; }
 .dia-chico {
   padding: 9px 0;
   border: 2px solid transparent;
   border-radius: 8px;
-  background: #f3f4f6;
+  background: var(--superficie-2);
   font: inherit;
   color: inherit;
 }
 .dia-chico.otro-mes { opacity: 0.45; }
-.dia-chico.hoy { border-color: #1f2937; }
-.dia-chico.marcado { background: #1f2937; color: #fff; font-weight: 700; }
+.dia-chico.hoy { border-color: var(--primario); }
+.dia-chico.marcado { background: var(--primario); color: var(--primario-texto); font-weight: 700; }
 .dia-chico:disabled { opacity: 0.25; }
 .selector-repetir { grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .selector-repetir button { padding: 10px 4px; font-size: 0.9rem; }
-.resumen-serie { margin: 0; padding: 10px 12px; border-radius: 10px; background: #dbeafe; color: #1e3a8a; }
+.resumen-serie { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--azul-fondo); color: var(--azul-texto); }
 .etiqueta-campo { margin: 0 0 6px; font-weight: 600; }
 .dias-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .dias-semana button {
   font: inherit;
   font-size: 0.9rem;
   padding: 10px 0;
-  border: 2px solid #d1d5db;
+  border: 2px solid var(--borde);
   border-radius: 8px;
-  background: #fff;
-  color: #111827;
+  background: var(--superficie);
+  color: var(--texto);
 }
-.dias-semana button.activo { border-color: #1f2937; background: #1f2937; color: #fff; font-weight: 700; }
-.ubicacion-app.falta { border-color: #dc2626; background: #fef2f2; }
+.dias-semana button.activo { border-color: var(--primario); background: var(--primario); color: var(--primario-texto); font-weight: 700; }
+.ubicacion-app.falta { border-color: #dc2626; background: var(--rojo-suave); }
 
 /* Viajes que necesitan atención (sin chofer, sin aceptar o el chofer no salió): etiqueta en rojo */
-.tarjeta-viaje.urgente .etiqueta.viaje { background: #fee2e2; color: #991b1b; }
+.tarjeta-viaje.urgente .etiqueta.viaje { background: var(--rojo-fondo); color: var(--rojo-texto); }
 
 /* Chofer: viajes pendientes al querer terminar el día */
 .aviso-pendientes { border: 3px solid #f59e0b; }
 .aviso-pendientes .boton.secundario { margin-top: 0; }
 .lista-pendientes { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
-.lista-pendientes small { color: #b45309; }
+.lista-pendientes small { color: var(--naranja-texto); }
 
 /* Link del pasajero: foto del auto que se agranda, DNI y alias */
 .seguimiento-foto { position: relative; flex-shrink: 0; padding: 0; border: none; background: none; cursor: zoom-in; }
 .seguimiento-foto span { position: absolute; right: 4px; bottom: 4px; font-size: 0.8rem; line-height: 1; padding: 3px; border-radius: 6px; background: rgba(0, 0, 0, 0.55); }
 .seguimiento-alias { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background: #374151; overflow-wrap: anywhere; }
-.seguimiento-alias .boton { flex-shrink: 0; padding: 8px 14px; background: #2563eb; }
+.seguimiento-alias .boton { flex-shrink: 0; padding: 8px 14px; background: #2563eb; color: #fff; }
 .foto-pantalla-completa {
   position: fixed;
   inset: 0;
@@ -955,7 +1068,7 @@ body.sin-senal .pestanas { top: 40px; }
   position: fixed; left: 50%; bottom: 16px; z-index: 950; transform: translateX(-50%);
   display: flex; flex-direction: column; gap: 8px;
   width: calc(100% - 32px); max-width: 448px; padding: 16px; border-radius: 16px;
-  background: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  background: var(--superficie); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
 }
 .pregunta-salir .boton { margin-top: 0; }
 
@@ -971,11 +1084,11 @@ body.sin-senal .pestanas { top: 40px; }
 }
 
 /* Avisos nuevos del chofer ("Cambió tu viaje", "Se anuló"…), arriba, hasta "Entendido" (auditoría del 17/11/2026). */
-.avisos-nuevos { border: 3px solid #b91c1c; background: #fef2f2; }
+.avisos-nuevos { border: 3px solid #b91c1c; background: var(--rojo-suave); }
 .aviso-nuevo { display: flex; flex-direction: column; gap: 2px; white-space: pre-line; overflow-wrap: anywhere; }
 .aviso-nuevo strong { font-size: 1.1rem; }
-.aviso-nuevo small { color: #6b7280; }
-.aviso-nuevo + .aviso-nuevo { border-top: 1px solid #fecaca; padding-top: 8px; }
+.aviso-nuevo small { color: var(--texto-suave); }
+.aviso-nuevo + .aviso-nuevo { border-top: 1px solid var(--rojo-borde); padding-top: 8px; }
 
 
 /* Viaje rechazado: rojo fuerte, distinto del rosa de "Se asigna 16:05" (auditoría del 17/11/2026). */
@@ -991,90 +1104,108 @@ body.sin-senal .pestanas { top: 40px; }
 .mi-viaje .boton.grande { margin-top: 16px; }
 
 /* Títulos de los grupos de la lista de viajes de gestión. */
-.lista .titulo-grupo { margin: 10px 0 -2px; font-size: 0.95rem; font-weight: 700; color: #374151; }
+.lista .titulo-grupo { margin: 10px 0 -2px; font-size: 0.95rem; font-weight: 700; color: var(--texto-medio); }
 .lista .titulo-grupo:first-child { margin-top: 0; }
 
 /* Botón que parece un link (acciones chicas). */
-.boton-texto { align-self: flex-start; border: none; background: none; padding: 4px 0; color: #1d4ed8; font: inherit; text-decoration: underline; cursor: pointer; }
+.boton-texto { align-self: flex-start; border: none; background: none; padding: 4px 0; color: var(--link); font: inherit; text-decoration: underline; cursor: pointer; }
 
 /* Viajes guardados de cada cliente (SQL 056, 30/11/2026) */
 .viajes-guardados .lista-elegir { margin: 10px 0; }
 .viaje-guardado .dos-columnas { margin-top: 8px; gap: 8px; }
 .viaje-guardado .dos-columnas .boton { margin-top: 0; }
-.form-guardado { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb; }
+.form-guardado { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--borde-suave); }
 .viaje-guardado .form-guardado { background: transparent; }
 
 /* Historial y cuentas del chofer (MisCuentas.jsx, 14/12/2026) */
 .saldo-grande {
   display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 14px; border-radius: 12px; background: #f3f4f6; text-align: center; font-weight: 600;
+  padding: 14px; border-radius: 12px; background: var(--superficie-2); text-align: center; font-weight: 600;
 }
 .saldo-grande strong { font-size: 1.8rem; }
-.saldo-grande.debe { background: #fef3c7; color: #92400e; }
-.saldo-grande.a-favor, .saldo-grande.verde { background: #dcfce7; color: #166534; }
-.saldo-grande.rojo { background: #fee2e2; color: #b91c1c; }
+.saldo-grande.debe { background: var(--ambar-fondo); color: var(--ambar-texto); }
+.saldo-grande.a-favor, .saldo-grande.verde { background: var(--verde-fondo); color: var(--verde-texto); }
+.saldo-grande.rojo { background: var(--rojo-fondo); color: var(--rojo-fuerte); }
 .mes-cuentas { display: flex; flex-direction: column; gap: 6px; }
 .mes-cuentas h3 { margin: 6px 0 0; }
-.dia-cuentas { border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; }
+.dia-cuentas { border: 1px solid var(--borde-suave); border-radius: 10px; background: var(--superficie); }
 .dia-cuentas > summary {
   display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none;
 }
 .dia-cuentas > summary::-webkit-details-marker { display: none; }
-.dia-cuentas[open] > summary { border-bottom: 1px solid #e5e7eb; }
+.dia-cuentas[open] > summary { border-bottom: 1px solid var(--borde-suave); }
 .filas-cuentas { margin: 0; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
 .filas-cuentas > div { display: flex; justify-content: space-between; gap: 10px; }
-.filas-cuentas dt { color: #4b5563; }
+.filas-cuentas dt { color: var(--texto-gris); }
 .filas-cuentas dd { margin: 0; font-weight: 600; white-space: nowrap; }
-.filas-cuentas > div:last-child { border-top: 1px solid #e5e7eb; padding-top: 4px; }
+.filas-cuentas > div:last-child { border-top: 1px solid var(--borde-suave); padding-top: 4px; }
 .ajuste-cuentas {
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  margin: 0 12px 8px; padding: 8px 10px; border-radius: 8px; background: #eef2ff; font-size: 0.95rem;
+  margin: 0 12px 8px; padding: 8px 10px; border-radius: 8px; background: var(--indigo-suave); font-size: 0.95rem;
 }
 .viajes-cuentas { list-style: none; margin: 0; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 8px; }
-.viajes-cuentas li { border-top: 1px dashed #e5e7eb; padding-top: 8px; }
+.viajes-cuentas li { border-top: 1px dashed var(--borde-suave); padding-top: 8px; }
 .cambiar-destino { margin-top: 6px; }
-.form-destino { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; padding: 10px; border-radius: 10px; background: #f3f4f6; }
+.form-destino { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; padding: 10px; border-radius: 10px; background: var(--superficie-2); }
 .form-destino .boton.secundario { margin-top: 0; }
-.nuevo-ajuste { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 10px; background: #f9fafb; }
+.nuevo-ajuste { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 10px; background: var(--superficie-3); }
 .mis-cuentas.fija { display: flex; flex-direction: column; gap: 16px; }
 /* Cargas de nafta y dueños del auto (17/12/2026, SQL 073) */
-.carga-nafta { background: #fef3c7; flex-wrap: wrap; }
+.carga-nafta { background: var(--ambar-fondo); flex-wrap: wrap; }
 .carga-nafta > span:first-child { flex: 1 1 100%; }
-.duenios-auto { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: #f9fafb; }
+.duenios-auto { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--superficie-3); }
 .duenios-auto .ajuste-cuentas { margin: 0; }
 .fila-agregar { display: flex; gap: 8px; align-items: center; }
 .fila-agregar input { flex: 1; min-width: 0; }
 
 /* Cuentas corrientes de los clientes (CuentasCorrientes.jsx, 15/12/2026) */
-.saldo-fila { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; color: #4b5563; }
-.saldo-fila.debe { color: #92400e; }
-.saldo-fila.a-favor { color: #166534; }
+.saldo-fila { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; color: var(--texto-gris); }
+.saldo-fila.debe { color: var(--ambar-texto); }
+.saldo-fila.a-favor { color: var(--verde-texto); }
 .movimientos-cuenta { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .movimientos-cuenta li {
-  display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff;
+  display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--borde-suave); border-radius: 10px; background: var(--superficie);
 }
-.movimientos-cuenta li.pago { background: #f0fdf4; border-color: #bbf7d0; }
-.movimientos-cuenta li.ajuste, .movimientos-cuenta li.inicial { background: #eef2ff; border-color: #c7d2fe; }
+.movimientos-cuenta li.pago { background: var(--verde-suave); border-color: var(--verde-borde-suave); }
+.movimientos-cuenta li.ajuste, .movimientos-cuenta li.inicial { background: var(--indigo-suave); border-color: var(--indigo-borde); }
 .movimientos-cuenta li > div { min-width: 0; overflow-wrap: anywhere; }
 .movimientos-cuenta li small { display: block; }
 .monto-cuenta { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
-.monto-cuenta small { color: #6b7280; }
-.alerta-sin-chofer.suave { background: #e0e7ff; color: #1e3a8a; border-radius: 12px; }
+.monto-cuenta small { color: var(--texto-suave); }
+.alerta-sin-chofer.suave { background: var(--indigo-fondo); color: var(--azul-texto); border-radius: 12px; }
 
 /* Pestaña Cuentas: Clientes / Choferes / Facturación (Cuentas.jsx, SQL 067, 15/12/2026) */
-.partes-cuentas { display: flex; gap: 4px; max-width: 448px; margin: 12px auto 0; padding: 4px; border-radius: 12px; background: #e5e7eb; }
+.partes-cuentas { display: flex; gap: 4px; max-width: 448px; margin: 12px auto 0; padding: 4px; border-radius: 12px; background: var(--gris); }
 @media (max-width: 480px) { .partes-cuentas { margin: 12px 16px 0; } }
 .partes-cuentas.adentro { margin: 16px 0 10px; max-width: none; }
-.partes-cuentas button { flex: 1; padding: 9px 6px; border: none; border-radius: 9px; background: none; color: #374151; font: inherit; cursor: pointer; }
-.partes-cuentas button.activa { background: #fff; color: #111827; font-weight: 600; }
-.saldo-fila.verde { color: #166534; }
-.saldo-fila.rojo { color: #b91c1c; }
+.partes-cuentas button { flex: 1; padding: 9px 6px; border: none; border-radius: 9px; background: none; color: var(--texto-medio); font: inherit; cursor: pointer; }
+.partes-cuentas button.activa { background: var(--segmento-activo); color: var(--texto); font-weight: 600; }
+.saldo-fila.verde { color: var(--verde-texto); }
+.saldo-fila.rojo { color: var(--rojo-fuerte); }
+/* Lista de Choferes (21/12/2026): el saldo de cada uno y la luz de la ubicación (verde: la manda; roja: no). */
+.fila small.saldo-lista { color: var(--texto-gris); }
+.saldo-lista strong { white-space: nowrap; }
+.fila small.saldo-lista.verde { color: var(--verde-texto); }
+.fila small.saldo-lista.rojo { color: var(--rojo-fuerte); }
+.luz-ubicacion { position: relative; display: inline-block; margin-right: 6px; font-size: 0.95em; line-height: 1; }
+.luz-ubicacion::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--superficie);
+}
+.luz-ubicacion.activa::after { background: #22c55e; }
+.luz-ubicacion.apagada::after { background: var(--rojo-vivo); }
 .dos-saldos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dos-saldos .saldo-grande { padding: 12px 8px; }
 .dos-saldos .saldo-grande span { font-size: 0.85rem; }
 .dos-saldos .saldo-grande strong { font-size: 1.25rem; }
 .elegir-mes { margin: 16px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.elegir-mes button { width: 48px; height: 44px; border: none; border-radius: 10px; background: #e5e7eb; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.elegir-mes button { width: 48px; height: 44px; border: none; border-radius: 10px; background: var(--gris); color: var(--texto); font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .elegir-mes button:disabled { opacity: 0.35; cursor: default; }
 .filas-cuentas.sueltas { margin: 10px 0 0; }
 .movimientos-cuenta li small.ayuda { margin: 2px 0 0; }
@@ -1084,13 +1215,13 @@ body.sin-senal .pestanas { top: 40px; }
 /* Ficha del chofer por partes (17/12/2026) */
 .estado-chofer { display: flex; flex-direction: column; gap: 12px; }
 .estado-chofer .dos-columnas .boton { margin-top: 0; }
-.estado-chofer .boton.secundario.activo { background: #e5e7eb; }
+.estado-chofer .boton.secundario.activo { background: var(--gris); }
 .botones-estado { display: flex; flex-direction: column; gap: 8px; }
 .boton.boton-estado { margin-top: 0; font-weight: 700; }
-.boton.boton-estado.libre { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
-.boton.boton-estado.fuera_de_servicio { background: #e5e7eb; color: #4b5563; border: 1px solid #d1d5db; }
+.boton.boton-estado.libre { background: var(--ambar-fondo); color: var(--ambar-texto); border: 1px solid var(--ambar-borde); }
+.boton.boton-estado.fuera_de_servicio { background: var(--gris); color: var(--texto-gris); border: 1px solid var(--borde); }
 .partes-ficha { margin-top: 16px; }
-.partes-ficha .fila > span:last-child { font-size: 1.6rem; color: #9ca3af; line-height: 1; }
+.partes-ficha .fila > span:last-child { font-size: 1.6rem; color: var(--texto-tenue); line-height: 1; }
 
 /* Cuentas → Dueños: cada auto de un dueño (17/12/2026) */
 .auto-duenio { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
@@ -1098,4 +1229,7 @@ body.sin-senal .pestanas { top: 40px; }
 .titulo-auto-duenio h2 { margin: 0; }
 
 /* Cuenta del chofer: préstamos que todavía no vencieron (18/12/2026) */
-.por-vencer { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: #fef9c3; }
+.por-vencer { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--amarillo); }
+
+/* ⚙️ Ajustes: Claro / Oscuro / Automático (21/12/2026) */
+.partes-cuentas.elegir-tema { margin: 0; max-width: none; }

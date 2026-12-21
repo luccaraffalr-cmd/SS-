@@ -830,12 +830,26 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   de lo que tenían para cobrar, el saldo dice **"Debe"** (antes "Cobró de más").
   - **(2026-12-18, SQL 078) Para todos o para uno:** al anotar el gasto se elige "Los 3" (se reparte) o "Solo <dueño>" (lo paga
     entero ese dueño). En la lista de Dueños, al lado del chofer, **el total de todos sus dueños juntos** ("Les falta cobrar").
-- **(2026-12-21) Los peajes de los autos de gestión son de la remisería, desde el 19/12/2026**: si el chofer de un auto con dueño
+- **(2026-12-21) Los peajes de los autos de gestión son de la remisería, desde el 18/12/2026**: si el chofer de un auto con dueño
   le rinde a gestión, los peajes los cobra gestión y **no** se suman a lo que les toca a los dueños; el chofer
-  los rinde igual (su saldo no cambia). Lo de antes del 19/12 queda como estaba. Si el chofer le paga directo al dueño, los
+  los rinde igual (su saldo no cambia). Lo de antes del 18/12 queda como estaba. Si el chofer le paga directo al dueño, los
   peajes siguen siendo del dueño.
 - **(2026-12-21) Los gastos del auto le suman al dueño**: los paga el dueño y la remisería se los devuelve, así que suman a lo que
   le falta cobrar (antes restaban). Si la remisería paga algo por el dueño, se anota como "💵 Anotar un pago".
+- **(2026-12-21) Modo oscuro y pestaña "⚙️ Ajustes"** (`Ajustes.jsx`, `tema.js`): cada uno tiene una pestaña **⚙️ Ajustes** con su
+  nombre, **🌓 Pantalla: Claro / Oscuro / Automático**, las notificaciones (activarlas y "Mis avisos") y "Cerrar sesión".
+  - Dónde: admin en lugar de "Mi cuenta" (antes de Manejar y Mapa); operador, al lado de Viajes; chofer, al lado de Inicio e
+    Historial (sus avisos y "Cerrar sesión" ya no van abajo de Inicio; si las notificaciones están apagadas, el cartel para activarlas
+    sigue arriba de Inicio); dueño, barra nueva "Mi cuenta" / "⚙️ Ajustes". Gestión que maneja elige ahí también los avisos de chofer
+    (antes estaban abajo de "Manejar").
+  - **Automático** = como el celular (cambia solo cuando cambia el celular). Es lo que tiene quien nunca eligió nada. La elección es
+    **de cada celular o compu**, no del usuario. El link del pasajero y "Sin conexión" van siempre como el celular. El mapa queda claro.
+  - "Sin conexión" de la app Android cambia recién con un APK nuevo (viene adentro de la app).
+- **(2026-12-21) La lista de Choferes de gestión** (la de antes de entrar a la ficha): **sin la patente** (sigue en la ficha), con el
+  **saldo de cada chofer** abajo de "Último reporte" (el mismo que en Cuentas → Choferes, con los colores de gestión del 15/12:
+  verde si le debe a la remisería, rojo si la remisería le debe; solo admin) y la ubicación como un **📍 con una luz** al lado del
+  nombre: verde si la manda, roja si hace más de 3 minutos que no la manda o nunca la mandó (reemplaza a "📍 Ubicación hace X" y
+  "📍 Sin ubicación ⚠️").
 - **(2026-12-18) Usuario para los dueños de los autos** (SQL 079, `CuentaDuenio.jsx`): rol nuevo **"Dueño de auto"** (`duenio`).
   Entra a la misma página web (sin instalar nada; la app Android es para los choferes) y ve solo su cuenta, igual que en Cuentas →
   Dueños pero sin poder anotar ni borrar: el saldo, cada chofer por separado, **los totales de cada día** (cuántos viajes y cuánto le

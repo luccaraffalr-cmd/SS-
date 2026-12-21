@@ -1,9 +1,8 @@
 import { Suspense, useEffect, useMemo, useState, useRef } from 'react'
 import { supabase } from './supabase.js'
 import { useArribaAlCambiar } from './atras.js'
-import BotonSalir from './BotonSalir.jsx'
 import ActivarNotificaciones from './ActivarNotificaciones.jsx'
-import MisAvisos from './MisAvisos.jsx'
+import Ajustes from './Ajustes.jsx'
 import { esAppAndroid } from './ubicacionApp.js'
 import { sonarConLaAppAbierta } from './notificacionesApp.js'
 import Usuarios from './Usuarios.jsx'
@@ -15,7 +14,6 @@ import Cuentas from './Cuentas.jsx'
 import Clientes from './Clientes.jsx'
 import { cargarPantalla } from './cargar.js'
 import AlertaSinChofer from './AlertaSinChofer.jsx'
-import { NOMBRE_ROL } from './usuarios.js'
 import { alTocarAviso, avisoAtendido, destinoDelAviso } from './avisoTocado.js'
 
 // El mapa (Leaflet) se baja recién al abrir la pestaña (17/12/2026).
@@ -29,11 +27,11 @@ export default function Gestion({ perfil }) {
   const [seccion, setSeccion] = useState('viajes')
 
   // Mapa va siempre al final de todo (pedido del 21/10/2026; para todos desde el 5/12/2026). Clientes, al lado de Viajes
-  // (2/11/2026). "Manejar", justo antes de Mapa (5/12/2026).
+  // (2/11/2026). "Manejar", justo antes de Mapa (5/12/2026). "Mi cuenta" pasó a ser "⚙️ Ajustes", también para el operador (21/12/2026).
   const pestanas = esAdmin
     ? [['viajes', 'Viajes'], ['choferes', 'Choferes'], ['calendario', 'Calendario'], ['clientes', 'Clientes'], ['cuentas', 'Cuentas'],
-        ['usuarios', 'Usuarios'], ['cuenta', 'Mi cuenta'], ['mapa', 'Mapa']]
-    : [['viajes', 'Viajes']]
+        ['usuarios', 'Usuarios'], ['ajustes', '⚙️ Ajustes'], ['mapa', 'Mapa']]
+    : [['viajes', 'Viajes'], ['ajustes', '⚙️ Ajustes']]
 
   if (perfil.maneja) pestanas.splice(esAdmin ? pestanas.length - 1 : 1, 0, ['manejar', '🚗 Manejar'])
   // La pestaña abierta siempre a la vista (la barra se desliza de costado y "Manejar" quedó al final).
@@ -107,15 +105,9 @@ export default function Gestion({ perfil }) {
       {seccion === 'mapa' && esAdmin && <Suspense fallback={<main className="pantalla"><p>Cargando…</p></main>}><Mapa /></Suspense>}
       {seccion === 'cuentas' && esAdmin && <Cuentas onVerViaje={(id) => { setSeccion('viajes'); setViajeParaAbrir({ id }) }} />}
       {seccion === 'usuarios' && esAdmin && <Usuarios yo={perfil} />}
-      {seccion === 'cuenta' && (
+      {seccion === 'ajustes' && (
         <main className="pantalla">
-          <h1>Mi cuenta</h1>
-          <p className="aviso ok">
-            {perfil.nombre}<br />
-            <small>Rol: {NOMBRE_ROL[perfil.rol]}</small>
-          </p>
-          <MisAvisos perfil={perfil} />
-          <BotonSalir />
+          <Ajustes perfil={perfil} avisos={perfil.maneja ? ['chofer', 'admin'] : ['admin']} />
         </main>
       )}
     </>

@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#1f2937" />
+    <!-- Modo oscuro (21/12/2026): se elige antes de mostrar nada, así no aparece un instante en blanco (lo mismo que tema.js). -->
+    <script>
+      (function () {
+        var t = null
+        try { t = localStorage.getItem('tema') } catch (e) {}
+        var oscuro = t === 'oscuro' || (t !== 'claro' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro')
+        if (oscuro) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a1f26')
+      })()
+    </script>
+    <style>
+      html { background: #f3f4f6; }
+      html[data-tema="oscuro"] { background: #0e1116; color-scheme: dark; }
+    </style>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icono-192.png" />
     <link rel="apple-touch-icon" href="/icono-192.png" />

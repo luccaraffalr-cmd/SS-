@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase.js'
-import { NOMBRE_ESTADO, haceCuanto, textoError } from './estados.js'
+import { NOMBRE_ESTADO, haceCuanto, sinSenal, textoError } from './estados.js'
 import ColaOrdenable from './ColaOrdenable.jsx'
-import { sinSenal } from './estados.js'
+import { armarCuentas, textoSaldo } from './cuentas.js'
+import { dinero } from './viajes.js'
 import { useArriba, useAtras } from './atras.js'
 import { EditarUsuario, NuevoUsuario } from './Usuarios.jsx'
 
@@ -23,6 +24,18 @@ export default function Choferes({ esAdmin = false, yo = null }) {
   const [error, setError] = useState('')
   const [ubicaciones, setUbicaciones] = useState({}) // chofer -> cuándo mandó su última ubicación (app Android)
   const ubicacionDe = (c) => ubicaciones[c.id]
+  const [saldos, setSaldos] = useState({}) // chofer -> su saldo (solo admin)
+  const [errorSaldos, setErrorSaldos] = useState('')
+
+  // El saldo de cada chofer en la lista (21/12/2026), igual que en Cuentas → Choferes: saldos_choferes (una sola llamada para
+  // todos) y armarCuentas. Solo admin (la función de la base tampoco se lo da a nadie más).
+  async function cargarSaldos() {
+    if (!esAdmin) return
+    const { data, error } = await supabase.rpc('saldos_choferes')
+    if (error) return setErrorSaldos('No se pudieron cargar los saldos: ' + textoError(error))
+    setErrorSaldos('')
+    setSaldos(Object.fromEntries((data ?? []).map((c) => [c.id, armarCuentas(c).saldo])))
+  }
 
   async function cargarUbicaciones() {
     const { data } = await supabase.from('ubicaciones').select('chofer_id, reportado_en')
@@ -40,6 +53,7 @@ export default function Choferes({ esAdmin = false, yo = null }) {
   useEffect(() => {
     cargar()
     cargarUbicaciones()
+    cargarSaldos()
     const canal = supabase.channel('gestion-choferes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'choferes' }, cargar)
       .subscribe()
@@ -57,7 +71,7 @@ export default function Choferes({ esAdmin = false, yo = null }) {
   const cola = useMemo(() => (lista ?? []).filter((c) => c.estado === 'en_cola')
     .sort((a, b) => new Date(a.anunciado_en) - new Date(b.anunciado_en)), [lista])
   useEffect(() => { if (cola.length === 0) setEditandoCola(false) }, [cola.length])
-  const cerrarFicha = () => { setFicha(null); cargar() }
+  const cerrarFicha = () => { setFicha(null); cargar(); cargarSaldos() }
   useAtras(!!ficha, cerrarFicha)
   useArriba(ficha)
 
@@ -130,24 +144,18 @@ export default function Choferes({ esAdmin = false, yo = null }) {
       </div>
       {lista === null && <p>Cargando…</p>}
       {lista?.length === 0 && <p className="ayuda">Todavía no hay choferes.</p>}
+      {errorSaldos && <p className="aviso error">{errorSaldos}</p>}
       <ul className="lista">
         {lista?.map((c) => (
           <li key={c.id} className="tarjeta-chofer">
             <button className="fila" onClick={() => (esAdmin ? setFicha(c.id) : setAbierto(abierto === c.id ? null : c.id))}>
               <span>
-                <strong>{c.perfiles.nombre}{c.oculto && <span className="etiqueta oculto">Oculto</span>}</strong>
-                <small>
-                  Último reporte: {haceCuanto(c.ultimo_reporte, ahora)}
-                  {c.patente ? ' · ' + c.patente : ''}
-                </small>
-                {(c.estado !== 'fuera_de_servicio' || ubicacionDe(c)) && (
-                  // Trabajando sin ubicación (o cortada hace rato): en rojo, para llamarlo.
-                  <small className={c.estado !== 'fuera_de_servicio' && (!ubicacionDe(c) || sinSenal(ubicacionDe(c), ahora))
-                    ? 'texto-alerta' : ''}>
-                    📍 {ubicacionDe(c) ? `Ubicación: ${haceCuanto(ubicacionDe(c), ahora)}` : 'Sin ubicación'}
-                    {c.estado !== 'fuera_de_servicio' && (!ubicacionDe(c) || sinSenal(ubicacionDe(c), ahora)) && ' ⚠️'}
-                  </small>
-                )}
+                <strong>
+                  {c.perfiles.nombre} <LuzUbicacion reportadoEn={ubicacionDe(c)} ahora={ahora} />
+                  {c.oculto && <span className="etiqueta oculto">Oculto</span>}
+                </strong>
+                <small>Último reporte: {haceCuanto(c.ultimo_reporte, ahora)}</small>
+                {esAdmin && saldos[c.id] !== undefined && <SaldoChofer saldo={saldos[c.id]} />}
               </span>
               <span className={'etiqueta estado ' + c.estado}>{NOMBRE_ESTADO[c.estado]}</span>
             </button>
@@ -174,6 +182,25 @@ export default function Choferes({ esAdmin = false, yo = null }) {
         </section>
       )}
     </main>
+  )
+}
+
+// La ubicación en la lista (21/12/2026): un 📍 con una luz verde si la app manda la ubicación y roja si no la manda hace más de
+// MINUTOS_SIN_SENAL (o nunca la mandó). El detalle, al dejar el dedo o el mouse encima.
+function LuzUbicacion({ reportadoEn, ahora }) {
+  const activa = !!reportadoEn && !sinSenal(reportadoEn, ahora)
+  const texto = reportadoEn ? 'Ubicación: ' + haceCuanto(reportadoEn, ahora) : 'Sin ubicación'
+  return <span className={'luz-ubicacion ' + (activa ? 'activa' : 'apagada')} role="img" aria-label={texto} title={texto}>📍</span>
+}
+
+// El saldo en la lista (21/12/2026), con los colores de gestión (10 bis, 15/12/2026): verde si le debe a la remisería, rojo si la
+// remisería le debe.
+function SaldoChofer({ saldo }) {
+  const color = saldo > 0.005 ? ' verde' : saldo < -0.005 ? ' rojo' : ''
+  return (
+    <small className={'saldo-lista' + color}>
+      {textoSaldo(saldo, { vos: false })}{Math.abs(saldo) > 0.005 && <strong> {dinero(Math.abs(saldo))}</strong>}
+    </small>
   )
 }
 

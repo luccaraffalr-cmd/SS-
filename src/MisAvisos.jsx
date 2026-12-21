@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
-import { useAtras } from './atras.js'
 
 // Los avisos que le llegan a cada uno (los mismos nombres que usa "notificar"). fijo: suena siempre (sus propios viajes).
 const AVISOS = [
@@ -17,24 +16,21 @@ const AVISOS = [
 ]
 
 // "Mis avisos" (pedido del 2/11/2026): cada uno elige qué avisos le suenan. Los que pone sin sonido le llegan igual,
-// callados (SQL 047; los separa la función "notificar"). Para choferes y gestión. desplegable: se abre al tocarlo
-// (en la pantalla del chofer); si no, se muestra abierto (en "Mi cuenta" de gestión).
-export default function MisAvisos({ perfil, desplegable = false }) {
-  const [abierto, setAbierto] = useState(!desplegable)
+// callados (SQL 047; los separa la función "notificar"). Desde el 21/12/2026 está en ⚙️ Ajustes. para: de quién son los avisos
+// ('admin' para gestión y el operador, 'chofer' para los que manejan; gestión que maneja tiene los dos).
+export default function MisAvisos({ perfil, para }) {
   const [sinSonido, setSinSonido] = useState(null) // null = cargando
   const [error, setError] = useState('')
-  const avisos = AVISOS.filter((a) => a.para === (perfil.rol === 'operador' ? 'admin' : perfil.rol)) // al operador, los mismos que a los admins
-  useAtras(desplegable && abierto, () => setAbierto(false))
+  const avisos = AVISOS.filter((a) => para.includes(a.para))
 
   // Se lee de nuevo al abrir (por si lo cambió en otro celular).
   useEffect(() => {
-    if (!abierto) return
     supabase.from('perfiles').select('avisos_sin_sonido').eq('id', perfil.id).maybeSingle()
       .then(({ data, error }) => {
         if (error) setError('No se pudo cargar: ' + error.message)
         setSinSonido(data?.avisos_sin_sonido ?? [])
       })
-  }, [abierto, perfil.id])
+  }, [perfil.id])
 
   async function alternar(id) {
     const anterior = sinSonido
@@ -48,21 +44,10 @@ export default function MisAvisos({ perfil, desplegable = false }) {
     }
   }
 
-  const callados = (sinSonido ?? []).filter((id) => avisos.some((a) => a.id === id)).length
   return (
     <section className="tarjeta separada mis-avisos">
-      {desplegable ? (
-        <button type="button" className="boton-desplegar" onClick={() => setAbierto(!abierto)}>
-          <span>🔔 Mis avisos: <strong>{callados ? `${callados} sin sonido` : 'suenan todos'}</strong></span>
-          <span>{abierto ? '▲' : '▼'}</span>
-        </button>
-      ) : (
-        <h2>🔔 Mis avisos</h2>
-      )}
-      {abierto && avisos.length === 0 && (
-        <p className="ayuda sin-margen">Por ahora no te llega ningún aviso al celular.</p>
-      )}
-      {abierto && avisos.length > 0 && (
+      <h2>🔔 Mis avisos</h2>
+      {avisos.length > 0 && (
         <>
           {sinSonido === null && !error && <p className="sin-margen">Cargando…</p>}
           {sinSonido !== null && (

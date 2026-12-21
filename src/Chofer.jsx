@@ -5,7 +5,7 @@ import { NOMBRE_ESTADO, textoError } from './estados.js'
 import { cuando } from './viajes.js'
 import MisViajes from './MisViajes.jsx'
 import ViajesSinCargar from './ViajesSinCargar.jsx'
-import MisAvisos from './MisAvisos.jsx'
+import Ajustes from './Ajustes.jsx'
 import MisCuentas from './MisCuentas.jsx'
 import AvisosNuevos from './AvisosNuevos.jsx'
 import OfertasEnCurso from './OfertasEnCurso.jsx'
@@ -20,6 +20,7 @@ import { alTocarAviso, avisoAtendido } from './avisoTocado.js'
 // App del chofer: su estado, la cola y quién está libre o en viaje.
 // enGestion: la pestaña "Manejar" de alguien de gestión (el cierre de sesión y los avisos están en las otras pestañas).
 // Barra de arriba como la de gestión (14/12/2026): "Inicio" y "Historial" (sus viajes cobrados y sus cuentas, MisCuentas).
+// Desde el 21/12/2026 también "⚙️ Ajustes": el modo oscuro, las notificaciones y "Cerrar sesión" (antes, abajo de Inicio).
 // En "Manejar" no hay barra: el historial va como desplegable abajo de todo.
 export default function Chofer({ perfil, enGestion = false }) {
   const [seccion, setSeccion] = useState('inicio')
@@ -131,14 +132,14 @@ export default function Chofer({ perfil, enGestion = false }) {
     <>
     {!enGestion && (
       <nav className="pestanas">
-        {[['inicio', 'Inicio'], ['historial', '📒 Historial']].map(([id, texto]) => (
+        {[['inicio', 'Inicio'], ['historial', '📒 Historial'], ['ajustes', '⚙️ Ajustes']].map(([id, texto]) => (
           <button key={id} className={seccion === id ? 'activa' : ''} onClick={() => setSeccion(id)}>{texto}</button>
         ))}
       </nav>
     )}
-    {/* En "Historial" no van sus viajes en grande (17/12/2026): quedan escondidos, no se sacan, así no se pierde lo que
+    {/* En "Historial" (y en "Ajustes") no van sus viajes en grande (17/12/2026): quedan escondidos, no se sacan, así no se pierde lo que
         estaba escribiendo. Si hay uno para contestar, un renglón que lleva a "Inicio" (tiene poco tiempo para aceptarlo). */}
-    {seccion === 'historial' ? (
+    {seccion !== 'inicio' ? (
     <main className="pantalla">
       <AlertaSinChoferChofer chofer={chofer} />
       <AvisosNuevos perfil={perfil} />
@@ -148,7 +149,7 @@ export default function Chofer({ perfil, enGestion = false }) {
           🔔 Tenés {paraContestar === 1 ? 'un viaje' : `${paraContestar} viajes`} para contestar — tocá para verlo{paraContestar > 1 && 's'}
         </button>
       )}
-      <MisCuentas fijo />
+      {seccion === 'historial' ? <MisCuentas fijo /> : <Ajustes perfil={perfil} avisos={['chofer']} />}
     </main>
     ) : (
     <main className="pantalla">
@@ -156,7 +157,7 @@ export default function Chofer({ perfil, enGestion = false }) {
       <AvisosNuevos perfil={perfil} />
       <div className="mis-viajes-arriba">{arriba}</div>
       <h1>Hola, {perfil.nombre}</h1>
-      {!enGestion && <ActivarNotificaciones />}
+      {!enGestion && <ActivarNotificaciones discreto />}
 
       <div className={'estado-grande ' + estado}>
         {NOMBRE_ESTADO[estado]}
@@ -228,10 +229,7 @@ export default function Chofer({ perfil, enGestion = false }) {
       </div>
 
       {enGestion && <MisCuentas />}
-      <MisAvisos perfil={perfil} desplegable />
       <ViajesSinCargar viajes={sinPago} />
-
-      {!enGestion && <BotonSalir />}
     </main>
     )}
     </>

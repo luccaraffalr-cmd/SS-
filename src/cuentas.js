@@ -64,7 +64,7 @@ export function armarCuentas({ viajes = [], ajustes = [], cargas = [], parte_due
     const fijado = d.ajustes.filter((a) => a.tipo === 'fijar').at(-1)
     d.saldoAnterior = redondo(fijado ? num(fijado.monto) : saldo)
     // Lo del dueño del auto: su parte de la ganancia. Al chofer le queda el resto de la ganancia.
-    // Los peajes: si el chofer le paga directo al dueño, son del dueño. Si no, desde el 19/12/2026 son de la remisería (21/12/2026:
+    // Los peajes: si el chofer le paga directo al dueño, son del dueño. Si no, desde el 18/12/2026 son de la remisería (21/12/2026:
     // los cobra gestión, no se les pasan a los dueños; lo de antes queda como estaba). El chofer los rinde igual: su saldo no cambia.
     const parte = conDuenio ? d.ganancia * num(parteDuenio) / 100 : 0
     d.peajeDuenio = conDuenio && (directo || d.dia < PEAJES_PARA_GESTION_DESDE) ? d.peaje : 0
@@ -79,7 +79,7 @@ export function armarCuentas({ viajes = [], ajustes = [], cargas = [], parte_due
 }
 
 // Desde cuándo los peajes de los autos con dueño que le rinden a gestión son de la remisería (21/12/2026).
-export const PEAJES_PARA_GESTION_DESDE = '2026-12-19'
+export const PEAJES_PARA_GESTION_DESDE = '2026-12-18'
 
 // "Le debés a la remisería" / "La remisería te debe" (para el chofer) o "Le debe a la remisería" / "La remisería le debe" (gestión).
 export function textoSaldo(saldo, { vos = true } = {}) {

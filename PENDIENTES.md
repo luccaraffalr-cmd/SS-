@@ -1,7 +1,7 @@
 # Pendientes — Senda Segura (actualizado el 17/12/2026)
 
 ## 1. Hecho últimamente
-- Peajes de los autos que rinden a gestión, para gestión desde el 19/12, no para los dueños; y los gastos del auto suman al dueño
+- Peajes de los autos que rinden a gestión, para gestión desde el 18/12, no para los dueños; y los gastos del auto suman al dueño
   en vez de restar (21/12). Publicado.
 - Usuario para los dueños de los autos (SQL 079 corrido, función `usuarios` subida, publicado: 21/12): rol "Dueño de auto", ve
   solo su cuenta. Falta: que el usuario cree los usuarios de cada dueño (Usuarios → "+ Nuevo usuario") y probar uno de verdad.

@@ -36,7 +36,8 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
     : ['finalizado', 'fallido'].includes(v.estado) && v.aprobado_en ? '✅ Aprobado'
     : nombreEstado(v) // el mismo nombre que en el detalle y en el filtro (auditoría del 17/11/2026)
   const rechazado = esRechazado(v)
-  const conTick = !!onTickear && paraAprobar(v)
+  const porAprobar = paraAprobar(v)
+  const conTick = !!onTickear && porAprobar
   const conWhatsApp = sePuedeCompartir(v) // botoncito para mandar el link (10/12/2026)
 
   // Con el botón de WhatsApp (10/12/2026), la tarjeta es un div que se toca como botón: así el botón va adentro, a la
@@ -48,7 +49,7 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
   const tarjeta = (
     <Caja {...comoBoton} className={'tarjeta-viaje' + (urgente || rechazado ? ' urgente' : fijo ? ' fijo' : '')
       + (v.estado === 'pago_pendiente' ? ' pago-pendiente' : '') + (elegido ? ' elegido' : '')
-      + (conWhatsApp ? ' con-whatsapp' : '')}
+      + (conWhatsApp ? ' con-whatsapp' : '') + (porAprobar ? ' por-aprobar ' + v.estado : '')}
       onClick={onAbrir}>
       <div className="viaje-arriba">
         <span className="viaje-titulo">
@@ -65,6 +66,7 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
           <BotonWhatsApp viaje={v} />
         </div>
       ) : recorridoDebajo(v) && <div className="viaje-ruta">{recorridoDebajo(v)}</div>}
+      {porAprobar ? <DatosPorAprobar v={v} /> : <>
       <div className="viaje-abajo">
         <span>
           <strong className="viaje-hora-chica">
@@ -94,6 +96,7 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
       {v.estado === 'fallido' && (
         <div className="viaje-fallido">❌ Fallido{v.motivo_fallido ? `: ${v.motivo_fallido}` : ' (sin motivo)'}</div>
       )}
+      </>}
     </Caja>
   )
   if (!conTick) return tarjeta
@@ -105,5 +108,49 @@ export default function TarjetaViaje({ v, ahora, mostrarFecha, onAbrir, onTickea
       <button type="button" className={'tick-aprobar' + (elegido ? ' elegido' : '')} onClick={onTickear}
         aria-label={elegido ? 'Destickear' : v.estado === 'fallido' ? 'Tickear para aprobar el fallido' : 'Tickear para aprobar el pago'} aria-pressed={!!elegido}>✓</button>
     </div>
+  )
+}
+
+// Los pagos y fallidos para aprobar (21/12/2026, pedido de Lucca): antes de entrar se ve la plata separada, estilo ticket
+// (km, peaje, demora y el total que pagó el pasajero), y arriba el día, la hora y el chofer. La nafta es del chofer: va
+// aparte, fuera del total. El fallido no tiene plata (SQL 069): en su lugar, el motivo en rojo.
+function DatosPorAprobar({ v }) {
+  const fallido = v.estado === 'fallido'
+  const renglones = [['Km', v.importe ?? 0, true], ['Peaje', v.peaje], ['Demora', v.demora]]
+    .filter(([, n, siempre]) => siempre || Number(n) > 0)
+  const nafta = Number(v.nafta ?? 0)
+  const cuenta = v.cuenta?.nombre || v.cuenta_otro
+  const cuando = v.tipo === 'programado' ? v.hora_presentacion : v.hora_asignacion
+  return (
+    <>
+      <div className="viaje-abajo por-aprobar-cuando">
+        <span>
+          {fechaCorta(cuando)}{' · '}<strong className="viaje-hora-chica">{hora(cuando)}</strong>
+          {v.viaje_fijo_id && ' · 🔁'}
+        </span>
+        <strong className="por-aprobar-chofer">{v.chofer?.nombre ?? ''}</strong>
+      </div>
+      {fallido ? (
+        <div className="ticket-fallido">
+          <strong>❌ Fallido</strong>
+          <span>{v.motivo_fallido || 'Sin motivo'}</span>
+        </div>
+      ) : (
+        <>
+          <div className="ticket">
+            {renglones.map(([nombre, n]) => (
+              <div key={nombre} className="ticket-renglon"><span>{nombre}</span><span>{dinero(n)}</span></div>
+            ))}
+            <div className="ticket-renglon ticket-total"><span>Total</span><span>{dinero(totalCobrado(v))}</span></div>
+            <div className="ticket-renglon ticket-pago">
+              <span>{cuenta ? 'Cta. cte.' : 'Pago'}</span><span>{cuenta || FORMAS_PAGO[v.forma_pago] || ''}</span>
+            </div>
+          </div>
+          {nafta > 0 && (
+            <div className="ticket-renglon ticket-nafta"><span>⛽ Nafta</span><span>{dinero(nafta)}</span></div>
+          )}
+        </>
+      )}
+    </>
   )
 }

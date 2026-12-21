@@ -97,7 +97,7 @@ function Pantallas() {
       <div hidden={!!compartido}>
         <Suspense fallback={<main className="pantalla"><p>Cargando…</p></main>}>
           {perfil.rol === 'chofer' ? <Chofer perfil={perfil} />
-            : perfil.rol === 'duenio' ? <CuentaDuenio />
+            : perfil.rol === 'duenio' ? <CuentaDuenio perfil={perfil} />
             : <Gestion perfil={perfil} />}
         </Suspense>
       </div>

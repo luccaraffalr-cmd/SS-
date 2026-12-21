@@ -96,7 +96,7 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   La oferta de la cola no muestra destino ni dirección hasta aceptar. El chofer puede devolver un viaje (vuelve prioritario).
 - **Privacidad**: ningún chofer puede saber quién hizo un viaje. El operador no ve plata ni viajes ajenos.
 - **Roles**: admin ve todo. **Operador**: solo carga viajes y ve los suyos hasta que terminan, más "Manejar". Chofer:
-  Inicio + Historial. Gestión que maneja tiene la pestaña "🚗 Manejar". **Dueño de auto** (`duenio`): solo su cuenta
+  Inicio + Historial. Todos tienen "⚙️ Ajustes" (modo oscuro de cada dispositivo en `tema.js`, avisos, cerrar sesión). Gestión que maneja tiene la pestaña "🚗 Manejar". **Dueño de auto** (`duenio`): solo su cuenta
   (`CuentaDuenio.jsx`, `cuenta_de_duenio()`), sin datos de clientes. Un permiso nuevo nunca puede ser "cualquiera con rol".
 - **Pago**: al terminar, el chofer carga importe, demora, peaje, nafta y forma de pago (efectivo, transferencia al chofer,
   transferencia al dueño, cuenta corriente). Los pagos y los fallidos los **aprueba** un admin.
