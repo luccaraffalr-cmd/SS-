@@ -59,9 +59,11 @@ export default function MisAvisos({ perfil, para }) {
                     <span>
                       <strong>{a.texto}</strong>
                     </span>
-                    <button type="button" className={'interruptor-aviso' + (suena ? ' suena' : '')} disabled={a.fijo}
-                      onClick={() => alternar(a.id)}>
-                      {suena ? '🔊 Suena' : '🔕 Sin sonido'}
+                    {/* Con un switch que muestra si suena (21/12/2026). */}
+                    <button type="button" role="switch" aria-checked={suena} disabled={a.fijo}
+                      className={'interruptor-aviso' + (suena ? ' suena' : '')} onClick={() => alternar(a.id)}>
+                      <span>{suena ? '🔊 Suena' : '🔕 Sin sonido'}</span>
+                      <span className="interruptor" aria-hidden="true" />
                     </button>
                   </li>
                 )

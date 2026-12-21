@@ -1,5 +1,7 @@
 # Cloudflare Pages y Netlify leen este archivo (17/12/2026, para que la app abra más rápido).
-# Los archivos de /assets/ tienen un nombre nuevo en cada publicación (index-Ab12Cd.js): el celular los puede guardar para
-# siempre, sin preguntarle al servidor cada vez que abre la app. index.html no: se revisa siempre, y así llega cada versión nueva.
+# Los archivos de /assets/ tienen un nombre nuevo en cada publicación (index-Ab12Cd.js): el celular los guarda, pero le pregunta
+# al servidor si siguen iguales cada vez que abre la app (contesta "igual" sin mandarlos de nuevo). index.html se revisa siempre.
+# Antes (17/12) los guardaba por un año sin preguntar: el 21/12 a un celular le quedó guardada una parte rota (la página en lugar
+# del archivo) y la app no le abría más ("No se pudo cargar. Revisá tu internet."), aunque cerrara y abriera.
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate

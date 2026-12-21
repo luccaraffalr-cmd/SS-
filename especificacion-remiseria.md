@@ -846,7 +846,7 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
     **de cada celular o compu**, no del usuario. El link del pasajero y "Sin conexión" van siempre como el celular. El mapa queda claro.
   - "Sin conexión" de la app Android cambia recién con un APK nuevo (viene adentro de la app).
 - **(2026-12-21) La lista de Choferes de gestión** (la de antes de entrar a la ficha): **sin la patente** (sigue en la ficha), con el
-  **saldo de cada chofer** abajo de "Último reporte" (el mismo que en Cuentas → Choferes, con los colores de gestión del 15/12:
+  **saldo de cada chofer** abajo de "Último reporte", solo el monto (el mismo que en Cuentas → Choferes, con los colores de gestión del 15/12:
   verde si le debe a la remisería, rojo si la remisería le debe; solo admin) y la ubicación como un **📍 con una luz** al lado del
   nombre: verde si la manda, roja si hace más de 3 minutos que no la manda o nunca la mandó (reemplaza a "📍 Ubicación hace X" y
   "📍 Sin ubicación ⚠️").

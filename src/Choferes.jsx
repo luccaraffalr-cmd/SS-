@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase.js'
 import { NOMBRE_ESTADO, haceCuanto, sinSenal, textoError } from './estados.js'
 import ColaOrdenable from './ColaOrdenable.jsx'
-import { armarCuentas, textoSaldo } from './cuentas.js'
+import { armarCuentas } from './cuentas.js'
 import { dinero } from './viajes.js'
 import { useArriba, useAtras } from './atras.js'
 import { EditarUsuario, NuevoUsuario } from './Usuarios.jsx'
@@ -193,15 +193,11 @@ function LuzUbicacion({ reportadoEn, ahora }) {
   return <span className={'luz-ubicacion ' + (activa ? 'activa' : 'apagada')} role="img" aria-label={texto} title={texto}>📍</span>
 }
 
-// El saldo en la lista (21/12/2026), con los colores de gestión (10 bis, 15/12/2026): verde si le debe a la remisería, rojo si la
-// remisería le debe.
+// El saldo en la lista (21/12/2026): solo el monto, con los colores de gestión (10 bis, 15/12/2026): verde si le debe a la
+// remisería, rojo si la remisería le debe.
 function SaldoChofer({ saldo }) {
   const color = saldo > 0.005 ? ' verde' : saldo < -0.005 ? ' rojo' : ''
-  return (
-    <small className={'saldo-lista' + color}>
-      {textoSaldo(saldo, { vos: false })}{Math.abs(saldo) > 0.005 && <strong> {dinero(Math.abs(saldo))}</strong>}
-    </small>
-  )
+  return <small className={'saldo-lista' + color}><strong>{dinero(Math.abs(saldo) > 0.005 ? Math.abs(saldo) : 0)}</strong></small>
 }
 
 // Arriba de la ficha del chofer (17/12/2026): su estado, "Llamar" y "Cambiar estado", que abre los botones de cada estado
