@@ -1140,6 +1140,14 @@ body.sin-senal .pestanas { top: 40px; }
 .viajes-guardados .lista-elegir { margin: 10px 0; }
 .viaje-guardado .dos-columnas { margin-top: 8px; gap: 8px; }
 .viaje-guardado .dos-columnas .boton { margin-top: 0; }
+/* Lo cobrado en cada viaje guardado (SQL 080, 21/12/2026): los que no cuentan para el precio, en gris. */
+.viaje-guardado .tres-columnas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.viaje-guardado .tres-columnas .boton { margin-top: 0; width: 100%; padding-left: 4px; padding-right: 4px; font-size: 0.9rem; white-space: nowrap; }
+.lo-cobrado { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--borde-suave); display: flex; flex-direction: column; gap: 3px; }
+.lo-cobrado li { display: grid; grid-template-columns: 5.5rem auto 1fr; gap: 8px; align-items: baseline; font-size: 0.9rem; }
+.lo-cobrado li small { color: var(--texto-suave); text-align: right; }
+.lo-cobrado li.no-cuenta { color: var(--texto-tenue); }
+.lo-cobrado li.no-cuenta strong { font-weight: 500; }
 .form-guardado { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--borde-suave); }
 .viaje-guardado .form-guardado { background: transparent; }
 
@@ -1259,3 +1267,20 @@ body.sin-senal .pestanas { top: 40px; }
 
 /* ⚙️ Ajustes: Claro / Oscuro / Automático (21/12/2026) */
 .partes-cuentas.elegir-tema { margin: 0; max-width: none; }
+
+/* Precios (SQL 081, 22/12/2026): el precio por km con el mapa, el pago del chofer y los lugares. */
+.ruta-precio { display: flex; flex-direction: column; gap: 6px; }
+.mapa-ruta { position: relative; z-index: 0; height: 240px; border-radius: 10px; border: 1px solid var(--borde-suave); }
+.mapa-lugar { position: relative; z-index: 0; height: 320px; border-radius: 10px; border: 1px solid var(--borde-suave); margin: 10px 0; }
+.punto-lugar { font-size: 28px; line-height: 32px; }
+.precio-sugerido { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 10px; background: var(--azul-suave); }
+.precio-sugerido .dos-columnas { gap: 8px; }
+.linea-precio { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; padding: 8px 10px;
+  border: 1px solid var(--borde-suave); border-radius: 8px; background: var(--superficie); color: var(--texto); font: inherit; text-align: left; }
+button.linea-precio { cursor: pointer; }
+.linea-precio.activa { border-color: var(--azul-texto); box-shadow: inset 0 0 0 1px var(--azul-texto); }
+p.linea-precio { background: transparent; border-style: dashed; }
+.precios .dos-columnas { margin: 8px 0; }
+.precios .boton.secundario.activo { background: var(--gris); font-weight: 700; }
+.lista-lugares { margin: 8px 0; }
+.cuenta-ambar { font-size: 0.8rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--ambar-fondo); color: var(--ambar-texto); vertical-align: middle; }

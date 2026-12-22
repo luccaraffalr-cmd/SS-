@@ -60,3 +60,34 @@ export const crearCapa = (mapa) => L.layerGroup().addTo(mapa)
 export function crearMarcador(lat, lon, icono) {
   return L.marker([lat, lon], { icon: icono })
 }
+
+// Precio por km (SQL 081, 22/12/2026): la base, el origen, el destino y los caminos que se cobran (el de la base hasta la
+// punta más cercana, en gris, y el del viaje, en azul). caminos: [[[lat, lng]…] | null, …]. Devuelve el área para encuadrar.
+export function dibujarRuta(capa, ruta, caminos) {
+  const marca = (texto) => L.divIcon({ className: 'marca-recorrido', html: texto, iconSize: [26, 26], iconAnchor: [13, 13] })
+  const puntos = []
+  caminos.forEach((camino, i) => {
+    if (!camino?.length) return
+    L.polyline(camino, { color: i === 1 ? '#1d4ed8' : '#6b7280', weight: i === 1 ? 5 : 4, opacity: 0.85, dashArray: i === 1 ? null : '6 6' }).addTo(capa)
+    puntos.push(...camino)
+  })
+  const poner = (p, texto, titulo) => {
+    if (p?.lat === null || p?.lat === undefined) return
+    L.marker([p.lat, p.lng], { icon: marca(texto) }).bindPopup(escapar(titulo)).addTo(capa)
+    puntos.push([p.lat, p.lng])
+  }
+  poner(ruta.base, '🏠', 'Base')
+  poner(ruta.origen, '🟢', ruta.origen?.nombre ?? 'Origen')
+  poner(ruta.destino, '🏁', ruta.destino?.nombre ?? 'Destino')
+  return puntos.length ? L.latLngBounds(puntos) : null
+}
+
+// Un punto que se puede mover (tocando el mapa o arrastrándolo): para ubicar un lugar. onMover(lat, lng).
+export function puntoMovible(mapa, lat, lng, onMover) {
+  const marca = L.marker([lat ?? CENTRO_INICIAL[0], lng ?? CENTRO_INICIAL[1]], {
+    draggable: true, icon: L.divIcon({ className: 'marca-recorrido punto-lugar', html: '📍', iconSize: [32, 32], iconAnchor: [16, 30] }),
+  }).addTo(mapa)
+  marca.on('dragend', () => { const p = marca.getLatLng(); onMover(p.lat, p.lng) })
+  mapa.on('click', (e) => { marca.setLatLng(e.latlng); onMover(e.latlng.lat, e.latlng.lng) })
+  return marca
+}

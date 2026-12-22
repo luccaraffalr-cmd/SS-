@@ -2,24 +2,29 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { useAtras } from './atras.js'
 import { CONSULTA_GUARDADOS, mismoRecorrido } from './clientes.js'
-import { leerImporte, precioParaCampo, textoPrecio } from './viajes.js'
+import { dinero, fechaCorta, leerImporte, precioParaCampo, textoPrecio } from './viajes.js'
 
 const VACIO = { origen: '', destino: '', observaciones: '', precio: '' }
 
 // Viajes guardados de un cliente, en su ficha (SQL 056, 30/11/2026): gestión los crea, edita y elimina. Al cargarle un
-// viaje, se eligen y llenan origen, destino, observaciones y precio. El precio lo ve el chofer (precio recomendado).
+// viaje, se eligen y llenan origen, destino, observaciones y precio. El precio lo ve el chofer (precio sugerido).
+// Desde el 21/12/2026 (SQL 080) el precio aprende de lo que cobran los choferes: al aprobar un pago sin demora y con el
+// mismo destino. Un salto de más del 25% queda "a confirmar" hasta que se repite. Se ve lo cobrado cada vez.
 export default function ViajesGuardados({ cliente }) {
   const [lista, setLista] = useState(null)
   const [editando, setEditando] = useState(null) // null | { id?, origen, destino, observaciones, precio } (sin id = nuevo)
   const [borrando, setBorrando] = useState(null) // el que se pregunta antes de eliminar
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [cobrado, setCobrado] = useState(null) // { id, filas | null } lo cobrado en un viaje guardado
+
+  useAtras(!!cobrado, () => setCobrado(null))
 
   useAtras(!!editando, () => setEditando(null))
   useAtras(!!borrando, () => setBorrando(null))
 
   async function cargar() {
-    const { data, error } = await supabase.from('viajes_guardados').select(CONSULTA_GUARDADOS)
+    const { data, error } = await supabase.from('viajes_guardados').select(CONSULTA_GUARDADOS + ', precio_pendiente')
       .eq('cliente_id', cliente.id).order('id')
     if (error) setError('No se pudieron traer sus viajes guardados: ' + error.message)
     else setLista(data)
@@ -69,6 +74,15 @@ export default function ViajesGuardados({ cliente }) {
     cargar()
   }
 
+  async function verCobrado(g) {
+    if (cobrado?.id === g.id) return setCobrado(null)
+    setError('')
+    setCobrado({ id: g.id, filas: null })
+    const { data, error } = await supabase.rpc('historial_precio_guardado', { p_guardado: g.id })
+    if (error) { setCobrado(null); return setError('No se pudo traer lo cobrado: ' + error.message) }
+    setCobrado({ id: g.id, filas: data })
+  }
+
   const cambiar = (campo) => (e) => setEditando({ ...editando, [campo]: e.target.value })
   const precioEscrito = editando && editando.precio.trim() !== '' ? leerImporte(editando.precio) : null
   // La fecha del precio cambia sola al cargarlo o cambiarlo (la pone la base).
@@ -85,7 +99,7 @@ export default function ViajesGuardados({ cliente }) {
         <textarea rows={2} value={editando.observaciones} onChange={cambiar('observaciones')} placeholder="ej: con espera" />
       </label>
       <label>
-        Precio (opcional)
+        Precio sugerido (opcional)
         <input inputMode="decimal" placeholder="$" value={editando.precio} onChange={cambiar('precio')} />
         {editando.precio.trim() !== '' && (
           <small className="ayuda">
@@ -109,7 +123,23 @@ export default function ViajesGuardados({ cliente }) {
             <li key={g.id} className="proximo viaje-guardado">
               <span><strong>{g.origen}</strong>{g.destino && <> → <strong>{g.destino}</strong></>}</span>
               {g.observaciones && <small className="texto-dato">📝 {g.observaciones}</small>}
-              <small>{g.precio !== null ? <>💲 {textoPrecio(g.precio, g.precio_fecha)}</> : 'Sin precio'}</small>
+              <small>
+                {g.precio !== null ? <>💲 {textoPrecio(g.precio, g.precio_fecha)}</> : 'Sin precio'}
+                {g.precio_pendiente !== null && g.precio_pendiente !== undefined && <> · ⏳ {dinero(g.precio_pendiente)} a confirmar</>}
+              </small>
+              {cobrado?.id === g.id && (
+                <ul className="lo-cobrado">
+                  {cobrado.filas === null && <li>Cargando…</li>}
+                  {cobrado.filas?.length === 0 && <li>Sin viajes cobrados.</li>}
+                  {cobrado.filas?.map((c) => (
+                    <li key={c.viaje_id} className={c.cuenta ? '' : 'no-cuenta'}>
+                      <span>{fechaCorta(c.fecha)}/{String(new Date(c.fecha).getFullYear()).slice(2)}</span>
+                      <strong>{dinero(c.importe)}</strong>
+                      <small>{Number(c.demora) > 0 ? 'demora ' + dinero(c.demora) : !c.aprobado ? 'sin aprobar' : ''}</small>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {borrando?.id === g.id ? (
                 <div className="botonera">
                   <p className="sin-margen">
@@ -119,7 +149,10 @@ export default function ViajesGuardados({ cliente }) {
                   <button type="button" className="boton secundario" onClick={() => setBorrando(null)}>No</button>
                 </div>
               ) : editando?.id !== g.id && (
-                <div className="dos-columnas">
+                <div className="tres-columnas">
+                  <button type="button" className="boton secundario" onClick={() => verCobrado(g)}>
+                    {cobrado?.id === g.id ? '🔼 Cobrado' : '🧾 Cobrado'}
+                  </button>
                   <button type="button" className="boton secundario" onClick={() => abrir(g)}>✏️ Editar</button>
                   <button type="button" className="boton secundario" onClick={() => { setEditando(null); setError(''); setBorrando(g) }}>
                     🗑️ Eliminar

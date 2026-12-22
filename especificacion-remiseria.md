@@ -850,6 +850,38 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   verde si le debe a la remisería, rojo si la remisería le debe; solo admin) y la ubicación como un **📍 con una luz** al lado del
   nombre: verde si la manda, roja si hace más de 3 minutos que no la manda o nunca la mandó (reemplaza a "📍 Ubicación hace X" y
   "📍 Sin ubicación ⚠️").
+- **(2026-12-21) El precio sugerido aprende de lo que cobran los choferes** (SQL 080; paso 1 de "precios"). Cuando un admin
+  **aprueba** el pago de un viaje que coincide con un viaje guardado del cliente (mismo origen y destino), lo cobrado pasa a ser
+  el precio de ese viaje guardado, con la fecha del viaje. Solo si **no tuvo demora** (un día con demora no es el precio de
+  siempre) y **el destino es el mismo** (si el chofer lo cambió al finalizar, no cuenta). Si se aleja **más de un 25%** del que
+  venía, no cambia de una: queda "⏳ a confirmar" y pasa recién si el viaje siguiente se cobra parecido (es un aumento, no un caso
+  raro). Si gestión lo cambia a mano, gana el de gestión hasta el próximo cobro. Se arrancó pasando por la misma regla todos los
+  viajes cobrados desde el 29/9 (aprobados o no). Se llama **"Precio sugerido"**: al finalizar, el importe ya viene escrito con
+  ese precio y el chofer lo cambia si hace falta (vía libre). En la ficha del cliente, cada viaje guardado tiene **"🧾 Cobrado"**:
+  lo cobrado cada vez con su fecha (en gris lo que no cuenta: con demora o sin aprobar). Solo admin.
+- **(2026-12-22) Precio sugerido por km, con Google Maps** (SQL 081, función `precio-viaje`, `precios.js`; pasos 2 y 3 de
+  "precios"). Cuenta de Google Cloud aparte ("senda-segura-mapas"), solo Geocoding y Routes, con límite de 300 por día cada una
+  (las 10.000 por mes gratis); la clave está en el secret `GOOGLE_MAPS_CLAVE`.
+  - **Km que se cobran = el viaje (origen → destino) + el camino desde la base hasta la punta más cercana** (el origen o el
+    destino). La vuelta no se cobra. Base: la **entrada normal del Country Banco Provincia** (nunca la del Acceso Oeste): el camino sale por Parque de Gorriti
+    (confirmado por el usuario el 22/12).
+    Ejemplos del usuario: Morón → Capital = base–Morón + Morón–Capital; Capital → Morón = base–Capital + el desvío por Morón
+    (da lo mismo). Los km del GPS no sirven para esto (el chofer no siempre sale de la base).
+  - **Lista de precios** en la tabla `tarifas` (no en el repo; la del 15/11/2026): los primeros km con precio fijo y después
+    km × precio por km; los km se redondean al más cercano (de 0,5 para arriba, para arriba; confirmado el 22/12). **Espera**: menos de 10 minutos no se cobra; desde ahí se cobra
+    todo, de a 5 minutos redondeando para abajo, al precio de la hora. Cuando cambia la lista, se carga una fila nueva.
+  - **Lugares**: 1 de cada 4 direcciones es solo un número y muchas son nombres ("Abastecedor", "303 terravista"). **Un número
+    solo es un lote del Country Banco Provincia** (= la base); si es de otro country se aclara siempre ("255 terravista" =
+    Terravista). Los lugares tienen su punto en el mapa; lo que no está lo busca Google y queda **sin revisar** hasta que
+    gestión mira el punto (Cuentas → 💲 Precios → Lugares; se corrige tocando el mapa). Unos 200 lugares son el 70% de los viajes.
+  - **Prioridad**: si el viaje tiene precio establecido (viaje guardado), se sugiere ese; si no, el de km. Al cargar el viaje
+    la app calcula sola los km y el precio; gestión tiene "🗺️ Precio por km" para saberlo antes de guardar (con el mapa).
+    El chofer ve los dos; al finalizar carga **Km** (ya escritos con los del mapa) y **Espera (minutos)**, la espera va sola a
+    "Demora" y el importe viene escrito (tocando "Precio de siempre" o la línea de los km cambia). Todo se puede cambiar.
+  - **Lo previsto contra lo cobrado**: en Cuentas → 💲 Precios, cuántos viajes de los últimos 30 días (aprobados, sin demora)
+    se cobraron a menos de un 10% de lo sugerido, por tipo.
+  - **Más adelante (charlado, no hecho):** un agente de IA que mire todas las opciones y decida un precio; peajes del mapa;
+    "adicional si vuelve" y los "viajes tarifados" de la lista (destinos con precio fijo).
 - **(2026-12-18) Usuario para los dueños de los autos** (SQL 079, `CuentaDuenio.jsx`): rol nuevo **"Dueño de auto"** (`duenio`).
   Entra a la misma página web (sin instalar nada; la app Android es para los choferes) y ve solo su cuenta, igual que en Cuentas →
   Dueños pero sin poder anotar ni borrar: el saldo, cada chofer por separado, **los totales de cada día** (cuántos viajes y cuánto le

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { FORMAS_PAGO, FORMAS_PAGO_VIEJAS, dinero, leerImporte } from './viajes.js'
+import { precioEspera, precioPorKm, textoKm, useTarifa } from './precios.js'
 
 // Importe que hace preguntar "¿Seguro?" antes de guardar (decidido el 23/11/2026): 0 o más de $ 100.000.
 const IMPORTE_RARO = 100000
@@ -21,13 +22,20 @@ function leerBorrador(clave) {
 // o nada si salió bien. Los que manejan un auto que no es suyo no cargan la nafta acá: van a "⛽ Cargué nafta" con el ticket
 // (17/12/2026, SQL 073); el campo solo aparece si el viaje ya tenía nafta. choferId: el del viaje (sin él, el que está usando la app). pedirDestino (chofer): muestra el destino para que lo corrija si el cliente cambió (15/12/2026); si el
 // viaje se cargó sin destino, lo tiene que escribir (26/10/2026). Se manda solo si lo cambió: así no pisa un cambio de gestión.
+// precioDe (el viaje; SQL 081, 22/12/2026): km (los del mapa, para corregir) y minutos de espera, y la app arma el precio:
+// el de siempre (viaje guardado) o por km, más la espera (va a "Demora"). El importe viene escrito y se puede cambiar.
 export default function FormPago({
   importeInicial = '', formaInicial = '', cuentaInicial = null, otroInicial = '',
   demoraInicial = null, peajeInicial = null, naftaInicial = null, pedirDestino = false, destinoInicial = '',
   sugerida = false, // cuentaInicial es la del cliente del viaje (pagoSugerido), no una ya guardada
-  textoBoton = 'Guardar pago', onGuardar, onCancelar, borrador = null, choferId = null,
+  textoBoton = 'Guardar pago', onGuardar, onCancelar, borrador = null, choferId = null, precioDe = null,
 }) {
   const [guardado] = useState(() => leerBorrador(borrador))
+  const tarifa = useTarifa()
+  const [km, setKm] = useState(guardado?.km ?? textoInicial(precioDe?.km ?? precioDe?.km_previstos))
+  const [espera, setEspera] = useState(guardado?.espera ?? textoInicial(precioDe?.espera_min))
+  // El importe lo pone la app (lo sugerido) hasta que se escribe a mano.
+  const [importeTocado, setImporteTocado] = useState(!!guardado?.importe || (precioDe?.importe ?? null) !== null)
   // null = no lo tocó: vale el del viaje (aunque gestión lo cambie con esta pantalla abierta).
   const [destinoEscrito, setDestinoEscrito] = useState(guardado?.destino || null)
   const destinoDeAntes = (destinoInicial ?? '').trim()
@@ -74,8 +82,26 @@ export default function FormPago({
     setError('')
     setPreguntaImporte(false)
     if (!borrador) return
-    try { localStorage.setItem(borrador, JSON.stringify({ destino: destinoEscrito, importe, forma, cuenta, otro, extras })) } catch { /* sin lugar */ }
-  }, [borrador, destinoEscrito, importe, forma, cuenta, otro, extras])
+    try { localStorage.setItem(borrador, JSON.stringify({ destino: destinoEscrito, importe, forma, cuenta, otro, extras, km, espera })) } catch { /* sin lugar */ }
+  }, [borrador, destinoEscrito, importe, forma, cuenta, otro, extras, km, espera])
+
+  // Lo sugerido: el precio de siempre (si el viaje lo tiene) o el de los km.
+  const kmNum = km.trim() === '' ? null : leerImporte(km)
+  const precioDeSiempre = precioDe?.precio ?? null
+  const porKm = tarifa && kmNum !== null ? precioPorKm(kmNum, tarifa) : null
+  const sugerido = precioDeSiempre ?? porKm
+  useEffect(() => {
+    if (!importeTocado && sugerido !== null) setImporte(String(Number(sugerido)))
+  }, [sugerido, importeTocado])
+  const esperaMin = espera.trim() === '' ? null : Number(espera.replace(/\D/g, ''))
+  const esperaCobrada = tarifa && esperaMin ? precioEspera(esperaMin, tarifa) : { cobrados: 0, precio: 0 }
+  function cambiarEspera(texto) {
+    setEspera(texto)
+    const p = tarifa ? precioEspera(Number(texto.replace(/\D/g, '')), tarifa).precio : 0
+    setExtras((x) => ({ ...x, demora: p > 0 ? String(p) : '' }))
+    if (p > 0) setVerExtras(true)
+  }
+  const usar = (precio) => { setImporte(String(Number(precio))); setImporteTocado(true) }
 
   const cambiarExtra = (campo) => (e) => setExtras({ ...extras, [campo]: e.target.value })
   // Vacío = no hubo (null); si escribió algo que no es un número, undefined.
@@ -101,6 +127,10 @@ export default function FormPago({
       esCuenta && cuenta !== 'otro' ? Number(cuenta) : null,
       esCuenta && cuenta === 'otro' ? otro.trim() : null,
       { demora, peaje, nafta, ...(pedirDestino && cambioElDestino ? { destino: destino.trim() } : {}) })
+    if (!err && precioDe?.id && (kmNum !== null || esperaMin !== null)) {
+      // Los km y la espera que cargó (para comparar lo previsto con lo cobrado). Si falla, el pago ya quedó guardado.
+      await supabase.rpc('anotar_km_espera', { p_viaje: precioDe.id, p_km: kmNum, p_espera_min: esperaMin })
+    }
     setEnviando(false)
     if (err) return setError(err)
     if (borrador) try { localStorage.removeItem(borrador) } catch { /* nada */ }
@@ -123,9 +153,34 @@ export default function FormPago({
           {destinoDeAntes && cambioElDestino && <small className="ayuda">Antes decía: {destinoDeAntes}</small>}
         </label>
       )}
+      {/* Precio sugerido (SQL 081, 22/12/2026): tocando una línea, el importe pasa a ser ese. */}
+      {precioDe && tarifa && (
+        <div className="precio-sugerido">
+          <div className="dos-columnas">
+            <label>Km<input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} /></label>
+            <label>Espera (min)<input inputMode="numeric" value={espera} onChange={(e) => cambiarEspera(e.target.value)} /></label>
+          </div>
+          {precioDeSiempre !== null && (
+            <button type="button" className={'linea-precio' + (leerImporte(importe) === Number(precioDeSiempre) ? ' activa' : '')}
+              onClick={() => usar(precioDeSiempre)}>
+              <span>Precio de siempre</span><strong>{dinero(precioDeSiempre)}</strong>
+            </button>
+          )}
+          {porKm !== null && (
+            <button type="button" className={'linea-precio' + (leerImporte(importe) === porKm ? ' activa' : '')}
+              onClick={() => usar(porKm)}>
+              <span>{textoKm(kmNum)}</span><strong>{dinero(porKm)}</strong>
+            </button>
+          )}
+          {esperaCobrada.precio > 0 && (
+            <p className="linea-precio sin-margen"><span>Espera {esperaCobrada.cobrados} min</span><strong>{dinero(esperaCobrada.precio)}</strong></p>
+          )}
+          {km.trim() !== '' && kmNum === null && <small className="ayuda sin-margen">Los km tienen que ser un número.</small>}
+        </div>
+      )}
       <label>
         Importe del viaje
-        <input inputMode="decimal" placeholder="$" value={importe} onChange={(e) => setImporte(e.target.value)} />
+        <input inputMode="decimal" placeholder="$" value={importe} onChange={(e) => { setImporte(e.target.value); setImporteTocado(true) }} />
       </label>
       {/* Cómo se va a guardar lo que escribió (que se note si puso un punto o un cero de más). */}
       {importe.trim() !== '' && (

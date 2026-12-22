@@ -17,9 +17,12 @@ import { CampoConAdjuntos } from './Adjuntos.jsx'
 import { cargarPantalla } from './cargar.js'
 import ElegirExcluidos from './ElegirExcluidos.jsx'
 import { registrarViajeAbierto } from './viajeAbierto.js'
+import { calcularPrecio } from './precios.js'
 
 // El recorrido en el mapa (Leaflet) se baja recién al abrir un viaje que lo tiene (17/12/2026).
 const RecorridoViaje = cargarPantalla(() => import('./RecorridoViaje.jsx'))
+// El precio por km con el mapa (SQL 081, 22/12/2026), también aparte.
+const RutaPrecio = cargarPantalla(() => import('./RutaPrecio.jsx'))
 
 // Explicación en palabras de en qué anda la asignación del viaje.
 function textoSituacion(v) {
@@ -130,6 +133,15 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
         : String(ANTICIPACION_POR_DEFECTO),
     }
   })
+  // Precio por km (SQL 081, 22/12/2026): el que calculó la app al guardar el viaje, o uno calculado ahora con el botón
+  // (para decirle al cliente cuánto sale antes de cargar el viaje). null | 'calculando' | { km, precio, ruta } | { error }.
+  const [calculo, setCalculo] = useState(null)
+  const mismaRuta = !esNuevo && datos.origen === (viaje.origen ?? '') && datos.destino === (viaje.destino ?? '')
+  useEffect(() => { setCalculo(null) }, [datos.origen, datos.destino])
+  async function calcularPorKm() {
+    setCalculo('calculando')
+    setCalculo(await calcularPrecio(datos.origen.trim(), datos.destino.trim()))
+  }
   // Links, ubicaciones, fotos, audios y archivos pegados al origen, al destino o a las observaciones (22/10/2026).
   const [adjuntos, setAdjuntos] = useState(viaje?.adjuntos ?? inicial?.adjuntos ?? [])
   // Choferes a los que no se les ofrece (26/10/2026).
@@ -510,7 +522,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
             placeholder="ej: con espera, ida y vuelta, lleva valija…" />
         </CampoConAdjuntos>
         <label>
-          Precio del viaje (opcional)
+          Precio sugerido (opcional)
           <input inputMode="decimal" placeholder="$" value={datos.precio}
             onChange={(e) => setDatos((d) => ({ ...d, precio: e.target.value, precio_fecha: null }))} />
           <small className="ayuda">
@@ -519,6 +531,20 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
               : precioEscrito !== null ? <>Se ve: <strong>{dinero(precioEscrito)}</strong>. </> : null}
           </small>
         </label>
+        {mismaRuta && viaje.ruta && calculo === null ? (
+          <Suspense fallback={null}>
+            <RutaPrecio km={viaje.km_previstos} precio={viaje.precio_km} ruta={viaje.ruta} viajeId={viaje.id} />
+          </Suspense>
+        ) : calculo && calculo !== 'calculando' && !calculo.error ? (
+          <Suspense fallback={null}><RutaPrecio km={calculo.km} precio={calculo.precio} ruta={calculo.ruta} /></Suspense>
+        ) : datos.origen.trim() && datos.destino.trim() && (
+          <>
+            <button type="button" className="boton secundario" disabled={calculo === 'calculando'} onClick={calcularPorKm}>
+              {calculo === 'calculando' ? 'Calculando…' : '🗺️ Precio por km'}
+            </button>
+            {calculo?.error && <p className="aviso error sin-margen">{calculo.error}</p>}
+          </>
+        )}
         {esNuevo && (
           <label>
             Chofer (opcional)
@@ -663,7 +689,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
             <p className="aviso sin-margen">Este pago está aprobado: si lo corregís, deja de estarlo y hay que volver a aprobarlo.</p>
           )}
           {corrigiendoPago ? (
-            <FormPago importeInicial={viaje.importe} {...pagoSugerido(viaje)}
+            <FormPago importeInicial={viaje.importe} {...pagoSugerido(viaje)} precioDe={viaje}
               {...(viaje.forma_pago && { formaInicial: viaje.forma_pago, cuentaInicial: viaje.cuenta_id })}
               otroInicial={viaje.cuenta_otro}
               demoraInicial={viaje.demora} peajeInicial={viaje.peaje} naftaInicial={viaje.nafta} choferId={viaje.chofer_id}

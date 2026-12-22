@@ -1,6 +1,9 @@
-# Pendientes — Senda Segura (actualizado el 17/12/2026)
+# Pendientes — Senda Segura (actualizado el 21/12/2026)
 
 ## 1. Hecho últimamente
+- **Precios** (22/12, sin publicar): precio sugerido que aprende de lo cobrado (SQL 080, corrido: 595 viajes guardados con
+  precio) y precio por km con Google Maps (SQL 081 corrido, función `precio-viaje` subida). Falta: publicar, revisar los lugares
+  (Cuentas → 💲 Precios → "🔎 Buscar los lugares más usados" y revisarlos en el mapa).
 - Peajes de los autos que rinden a gestión, para gestión desde el 18/12, no para los dueños; y los gastos del auto suman al dueño
   en vez de restar (21/12). Publicado.
 - Usuario para los dueños de los autos (SQL 079 corrido, función `usuarios` subida, publicado: 21/12): rol "Dueño de auto", ve
@@ -48,7 +51,9 @@
 - **Pedidos de Fernando**: no hay ninguno anotado en el repo ni en las conversaciones con Claude. Anotarlos acá.
 - **Dejar el Excel (etapa 3)**: comparar unas semanas la app con la planilla, un botón para bajar todo (viajes, cuentas,
   saldos) y después dejar de escribir en la planilla.
-- Cargar los precios de los viajes guardados de cada cliente (la lista existe, faltan los precios).
+- Precios, más adelante: agente de IA que decida el precio, peajes del mapa, "adicional si vuelve" y viajes tarifados.
+- Link del pasajero: marcar el origen y cuánto le falta al auto para llegar (pedido del 22/12; el usuario lo dejó para más adelante). El tiempo que
+  falta gasta consultas de Google: calcularlo cada 2 minutos por viaje y solo mientras va a buscarlo.
 - Pendiente con el dueño: qué va en "Cliente Cuenta Corriente" de la planilla cuando el pasajero le transfiere al dueño.
 - Más adelante: borrar solas las fotos y audios viejos de Storage.
 

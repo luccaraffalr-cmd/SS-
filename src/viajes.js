@@ -81,7 +81,12 @@ export function totalCobrado(v) {
 // "Cuenta corriente" aparece elegida solo si la cuenta es de una empresa; los demás clientes muchas veces pagan en efectivo, así que
 // el chofer elige la forma de pago (15/12/2026).
 export function pagoSugerido(v) {
-  return v.cuenta_sugerida_id ? { cuentaInicial: v.cuenta_sugerida_id, sugerida: true } : {}
+  // El importe viene escrito con el precio sugerido (21/12/2026); el chofer lo cambia si hace falta.
+  const importe = v.importe ?? v.precio
+  return {
+    ...(importe != null ? { importeInicial: importe } : {}),
+    ...(v.cuenta_sugerida_id ? { cuentaInicial: v.cuenta_sugerida_id, sugerida: true } : {}),
+  }
 }
 
 // Convierte lo que escribe la persona ("12.500", "12500,50") en número; null si no es válido.

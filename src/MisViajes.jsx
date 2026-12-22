@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { alCambiarConexion, supabase } from './supabase.js'
 import { cuantoTiempo, textoError } from './estados.js'
+import { textoKm } from './precios.js'
 import { FORMAS_PAGO, cuando, dinero, hora, limiteParaSalir, MINUTOS_PARA_SALIR, pagoSugerido, textoPrecio, totalCobrado } from './viajes.js'
 import FormPago from './FormPago.jsx'
 import { useAtras } from './atras.js'
@@ -254,9 +255,16 @@ export default function MisViajes({ perfil, chofer, dosViajes = false, onSinPago
               <VerAdjuntos campo="observaciones" adjuntos={actual.adjuntos} />
             </div>
           )}
-          {/* Precio recomendado (SQL 056, 30/11/2026): para que todos los choferes cobren lo mismo. */}
-          {actual.precio != null && (
-            <div className="dato"><small>Precio del viaje</small><strong>{textoPrecio(actual.precio, actual.precio_fecha)}</strong></div>
+          {/* Precio sugerido (SQL 056, 30/11/2026; aprende de lo cobrado desde el 080): para que todos cobren lo mismo. */}
+          {/* Y por km con el mapa (SQL 081, 22/12/2026). */}
+          {(actual.precio != null || actual.precio_km != null) && (
+            <div className="dato">
+              <small>Precio sugerido</small>
+              {actual.precio != null && <strong>{textoPrecio(actual.precio, actual.precio_fecha)}</strong>}
+              {actual.precio_km != null && (
+                <span className="texto-dato">🗺️ {textoKm(actual.km_previstos)}: <strong>{dinero(actual.precio_km)}</strong></span>
+              )}
+            </div>
           )}
           <ContactoCliente viaje={actual} perfil={perfil} chofer={chofer} />
 
@@ -283,7 +291,7 @@ export default function MisViajes({ perfil, chofer, dosViajes = false, onSinPago
             </div>
           )}
           {paso === 'pago' && (
-            <FormPago textoBoton="Finalizar viaje" pedirDestino destinoInicial={actual.destino} {...pagoSugerido(actual)}
+            <FormPago textoBoton="Finalizar viaje" pedirDestino destinoInicial={actual.destino} {...pagoSugerido(actual)} precioDe={actual}
               borrador={'pago-' + actual.id}
               onGuardar={(importe, forma_pago, cuenta, otro, extras) =>
                 finalizar(actual.id, 'pago', { importe, forma_pago, cuenta, otro, ...extras })}
@@ -320,7 +328,10 @@ export default function MisViajes({ perfil, chofer, dosViajes = false, onSinPago
                 {/* Antes se veían solo los adjuntos de las observaciones, no el texto (auditoría del 17/11/2026). */}
                 {v.observaciones && <span className="texto-dato">📝 {v.observaciones}</span>}
                 <VerAdjuntos campo="observaciones" adjuntos={v.adjuntos} />
-                {v.precio != null && <span className="texto-dato">💲 Precio: <strong>{textoPrecio(v.precio, v.precio_fecha)}</strong></span>}
+                {v.precio != null && <span className="texto-dato">💲 Precio sugerido: <strong>{textoPrecio(v.precio, v.precio_fecha)}</strong></span>}
+                {v.precio == null && v.precio_km != null && (
+                  <span className="texto-dato">💲 Precio sugerido: <strong>{dinero(v.precio_km)}</strong> ({textoKm(v.km_previstos)})</span>
+                )}
                 <span className="viaje-cuando grande">{cuando(v)} <small>· #{v.id}</small></span>
                 {llegoLaHora && puedeSalir && (
                   <button className="boton verde" disabled={ocupado} onClick={() => llamar('salir_a_hacer_viaje', v.id)}>
