@@ -882,6 +882,13 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
     se cobraron a menos de un 10% de lo sugerido, por tipo.
   - **Más adelante (charlado, no hecho):** un agente de IA que mire todas las opciones y decida un precio; peajes del mapa;
     "adicional si vuelve" y los "viajes tarifados" de la lista (destinos con precio fijo).
+- **(2026-12-22) El pago del chofer en formato ticket** (`FormPago.jsx`, pedido del usuario). Renglón de los **Km** con su
+  precio a la derecha; barritas celestes con un **+** azul para agregar **Demora** (en minutos: la app pone la plata),
+  **Peaje** y **Nafta/gas**, cada una con su subtotal a la derecha; abajo el **Total** (la nafta no suma: es gasto del chofer).
+  Si el viaje tiene precio, arriba va **"Precio sugerido"** y es el que cuenta; los km quedan en gris como **"provisorio"**.
+  Es solo una sugerencia: **en cuanto el chofer escribe los km, pasa a contar el precio de los km** (corregido por el usuario
+  el 22/12). Tocando el gris también se pasa a cobrar por ese. El chofer siempre puede escribir a mano el precio del viaje, la plata de la demora o el
+  **total** (y la app saca el precio restando demora y peaje), sin que la app multiplique nada (pedido del 22/12). El monto del que cuenta se escribe a mano si cobró otra cosa (elegido por el usuario).
 - **(2026-12-18) Usuario para los dueños de los autos** (SQL 079, `CuentaDuenio.jsx`): rol nuevo **"Dueño de auto"** (`duenio`).
   Entra a la misma página web (sin instalar nada; la app Android es para los choferes) y ve solo su cuenta, igual que en Cuentas →
   Dueños pero sin poder anotar ni borrar: el saldo, cada chofer por separado, **los totales de cada día** (cuántos viajes y cuánto le

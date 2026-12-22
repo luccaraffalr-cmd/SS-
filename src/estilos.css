@@ -1273,13 +1273,28 @@ body.sin-senal .pestanas { top: 40px; }
 .mapa-ruta { position: relative; z-index: 0; height: 240px; border-radius: 10px; border: 1px solid var(--borde-suave); }
 .mapa-lugar { position: relative; z-index: 0; height: 320px; border-radius: 10px; border: 1px solid var(--borde-suave); margin: 10px 0; }
 .punto-lugar { font-size: 28px; line-height: 32px; }
-.precio-sugerido { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 10px; background: var(--azul-suave); }
-.precio-sugerido .dos-columnas { gap: 8px; }
-.linea-precio { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; padding: 8px 10px;
-  border: 1px solid var(--borde-suave); border-radius: 8px; background: var(--superficie); color: var(--texto); font: inherit; text-align: left; }
-button.linea-precio { cursor: pointer; }
-.linea-precio.activa { border-color: var(--azul-texto); box-shadow: inset 0 0 0 1px var(--azul-texto); }
-p.linea-precio { background: transparent; border-style: dashed; }
+/* El pago en formato ticket (22/12/2026): el renglón que cuenta en negro con el monto para escribir; el otro en gris. */
+.ticket-cargar { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; }
+.ticket-cargar .ticket-renglon { align-items: center; min-height: 44px; }
+.ticket-cargar .ticket-renglon.apagado > span:first-child, .ticket-cargar .ticket-renglon.apagado > span:last-child { color: var(--texto-tenue); }
+.con-cajita { display: flex; align-items: center; gap: 8px; }
+.cajita { width: 4.2rem; padding: 6px 8px; text-align: center; font-size: 1.05rem; }
+.cajita.ancha { width: 6.5rem; text-align: right; }
+.monto-ticket { width: 7.5rem; padding: 6px 8px; text-align: right; font-size: 1.15rem; font-weight: 700; }
+.monto-apagado { border: none; background: none; padding: 6px 0; color: var(--texto-tenue); font: inherit; font-weight: 600; cursor: pointer; }
+.monto-apagado small { font-weight: 500; font-size: 0.8rem; }
+.barrita-agregar { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: none; background: none; font: inherit; cursor: pointer; }
+.barrita-agregar > span:first-child { flex: 1; text-align: left; padding: 10px 12px; border-radius: 8px; background: var(--azul-fondo); color: var(--azul-texto); }
+/* El + dibujado con dos rayas (así queda centrado justo): negro en claro, blanco en oscuro. */
+.barrita-agregar .mas { position: relative; flex-shrink: 0; width: 44px; height: 42px; border-radius: 8px; background: var(--texto); }
+.barrita-agregar .mas::before, .barrita-agregar .mas::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 4px; border-radius: 2px;
+  background: var(--superficie); transform: translate(-50%, -50%);
+}
+.barrita-agregar .mas::after { transform: translate(-50%, -50%) rotate(90deg); }
+.monto-ticket.chico { width: 6.5rem; font-size: 1rem; font-weight: 600; }
+.monto-ticket.total { width: 8.5rem; font-size: 1.25rem; font-weight: 800; color: var(--verde-texto); }
+.ticket-cargar .ticket-total { margin-top: 6px; }
 .precios .dos-columnas { margin: 8px 0; }
 .precios .boton.secundario.activo { background: var(--gris); font-weight: 700; }
 .lista-lugares { margin: 8px 0; }

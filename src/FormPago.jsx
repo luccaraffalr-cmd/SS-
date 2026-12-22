@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { FORMAS_PAGO, FORMAS_PAGO_VIEJAS, dinero, leerImporte } from './viajes.js'
-import { precioEspera, precioPorKm, textoKm, useTarifa } from './precios.js'
+import { precioEspera, precioPorKm, useTarifa } from './precios.js'
 
 // Importe que hace preguntar "¿Seguro?" antes de guardar (decidido el 23/11/2026): 0 o más de $ 100.000.
 const IMPORTE_RARO = 100000
@@ -56,6 +56,14 @@ export default function FormPago({
   const [enviando, setEnviando] = useState(false)
   const [preguntaImporte, setPreguntaImporte] = useState(false) // "¿Seguro que fueron $ X?"
   const [naftaAparte, setNaftaAparte] = useState(false)
+  // Ticket: el precio sugerido del viaje cuenta de entrada; si no tiene, los km.
+  const precioSugerido = precioDe?.precio ?? null
+  const [modo, setModo] = useState(guardado?.modo ?? (precioSugerido !== null ? 'sugerido' : 'km'))
+  // Las barritas que ya se agregaron (demora, peaje, nafta).
+  const [abiertos, setAbiertos] = useState(() => guardado?.abiertos ?? [
+    ...((guardado?.espera ?? precioDe?.espera_min ?? null) !== null || demoraInicial ? ['demora'] : []),
+    ...(peajeInicial ? ['peaje'] : []), ...(naftaInicial ? ['nafta'] : []),
+  ])
 
   useEffect(() => {
     let vigente = true
@@ -82,26 +90,26 @@ export default function FormPago({
     setError('')
     setPreguntaImporte(false)
     if (!borrador) return
-    try { localStorage.setItem(borrador, JSON.stringify({ destino: destinoEscrito, importe, forma, cuenta, otro, extras, km, espera })) } catch { /* sin lugar */ }
-  }, [borrador, destinoEscrito, importe, forma, cuenta, otro, extras, km, espera])
+    try { localStorage.setItem(borrador, JSON.stringify({ destino: destinoEscrito, importe, forma, cuenta, otro, extras, km, espera, modo, abiertos })) } catch { /* sin lugar */ }
+  }, [borrador, destinoEscrito, importe, forma, cuenta, otro, extras, km, espera, modo, abiertos])
 
-  // Lo sugerido: el precio de siempre (si el viaje lo tiene) o el de los km.
+  // Ticket (22/12/2026): el precio sugerido del viaje (si lo tiene) o el de los km. El que cuenta es el "modo"; el otro se ve
+  // en gris ("provisorio" el de km) y tocándolo pasa a contar. El monto del que cuenta se puede escribir a mano.
   const kmNum = km.trim() === '' ? null : leerImporte(km)
-  const precioDeSiempre = precioDe?.precio ?? null
   const porKm = tarifa && kmNum !== null ? precioPorKm(kmNum, tarifa) : null
-  const sugerido = precioDeSiempre ?? porKm
+  const sugerido = modo === 'sugerido' && precioSugerido !== null ? precioSugerido : porKm
   useEffect(() => {
     if (!importeTocado && sugerido !== null) setImporte(String(Number(sugerido)))
   }, [sugerido, importeTocado])
+  const elegir = (m) => { setModo(m); setImporteTocado(false) }
   const esperaMin = espera.trim() === '' ? null : Number(espera.replace(/\D/g, ''))
-  const esperaCobrada = tarifa && esperaMin ? precioEspera(esperaMin, tarifa) : { cobrados: 0, precio: 0 }
+  // La espera va en minutos y la app pone la demora en plata; una demora vieja cargada en plata (sin minutos) sigue en plata.
+  const demoraEnPlata = !tarifa || (espera.trim() === '' && extras.demora.trim() !== '')
   function cambiarEspera(texto) {
     setEspera(texto)
     const p = tarifa ? precioEspera(Number(texto.replace(/\D/g, '')), tarifa).precio : 0
     setExtras((x) => ({ ...x, demora: p > 0 ? String(p) : '' }))
-    if (p > 0) setVerExtras(true)
   }
-  const usar = (precio) => { setImporte(String(Number(precio))); setImporteTocado(true) }
 
   const cambiarExtra = (campo) => (e) => setExtras({ ...extras, [campo]: e.target.value })
   // Vacío = no hubo (null); si escribió algo que no es un número, undefined.
@@ -153,31 +161,10 @@ export default function FormPago({
           {destinoDeAntes && cambioElDestino && <small className="ayuda">Antes decía: {destinoDeAntes}</small>}
         </label>
       )}
-      {/* Precio sugerido (SQL 081, 22/12/2026): tocando una línea, el importe pasa a ser ese. */}
-      {precioDe && tarifa && (
-        <div className="precio-sugerido">
-          <div className="dos-columnas">
-            <label>Km<input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} /></label>
-            <label>Espera (min)<input inputMode="numeric" value={espera} onChange={(e) => cambiarEspera(e.target.value)} /></label>
-          </div>
-          {precioDeSiempre !== null && (
-            <button type="button" className={'linea-precio' + (leerImporte(importe) === Number(precioDeSiempre) ? ' activa' : '')}
-              onClick={() => usar(precioDeSiempre)}>
-              <span>Precio de siempre</span><strong>{dinero(precioDeSiempre)}</strong>
-            </button>
-          )}
-          {porKm !== null && (
-            <button type="button" className={'linea-precio' + (leerImporte(importe) === porKm ? ' activa' : '')}
-              onClick={() => usar(porKm)}>
-              <span>{textoKm(kmNum)}</span><strong>{dinero(porKm)}</strong>
-            </button>
-          )}
-          {esperaCobrada.precio > 0 && (
-            <p className="linea-precio sin-margen"><span>Espera {esperaCobrada.cobrados} min</span><strong>{dinero(esperaCobrada.precio)}</strong></p>
-          )}
-          {km.trim() !== '' && kmNum === null && <small className="ayuda sin-margen">Los km tienen que ser un número.</small>}
-        </div>
-      )}
+      {precioDe ? (
+        <TicketPago {...{ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, importe, total, conNafta, abiertos,
+          setAbiertos, espera, cambiarEspera, demoraEnPlata, extras, cambiarExtra, demoraNum, peajeNum, setImporte, setImporteTocado }} />
+      ) : (<>
       <label>
         Importe del viaje
         <input inputMode="decimal" placeholder="$" value={importe} onChange={(e) => { setImporte(e.target.value); setImporteTocado(true) }} />
@@ -206,6 +193,7 @@ export default function FormPago({
           {conNafta ? '+ Agregar demora, peaje o nafta' : '+ Agregar demora o peaje'}
         </button>
       )}
+      </>)}
       <div className="formas-pago">
         {Object.entries(FORMAS_PAGO).filter(([id]) => !FORMAS_PAGO_VIEJAS.includes(id) || id === formaInicial).map(([id, texto]) => (
           <button key={id} type="button" className={forma === id ? 'activo' : ''} onClick={() => setForma(id)}>{texto}</button>
@@ -244,6 +232,86 @@ export default function FormPago({
           {enviando ? 'Guardando…' : textoBoton}
         </button>
       )}
+    </div>
+  )
+}
+
+// El pago en formato ticket (22/12/2026, pedido del usuario): renglón de los km con su precio a la derecha (arriba, el precio
+// sugerido si el viaje lo tiene, que es solo una sugerencia: al escribir los km pasa a contar el de km), barritas celestes con un + para agregar demora (en minutos), peaje y nafta, y el total.
+// La nafta es un gasto del chofer: se anota pero no suma al total.
+const BARRITAS = [['demora', 'Demora'], ['peaje', 'Peaje'], ['nafta', 'Nafta/gas']]
+
+function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, importe, total, conNafta, abiertos,
+  setAbiertos, espera, cambiarEspera, demoraEnPlata, extras, cambiarExtra, demoraNum, peajeNum, setImporte, setImporteTocado }) {
+  const cuentaKm = modo === 'km' || precioSugerido === null
+  // El monto del renglón que cuenta: se escribe a mano.
+  const monto = (
+    <input className="monto-ticket" inputMode="decimal" aria-label="Importe" value={importe}
+      onChange={(e) => { setImporte(e.target.value); setImporteTocado(true) }} />
+  )
+  const barritas = BARRITAS.filter(([id]) => id !== 'nafta' || conNafta)
+  // El chofer también puede escribir el total (22/12/2026): el importe es el total menos la demora y el peaje.
+  const [totalEscrito, setTotalEscrito] = useState(null)
+  function escribirTotal(texto) {
+    setTotalEscrito(texto)
+    const n = leerImporte(texto)
+    setImporte(n === null ? texto : String(n - demoraNum - peajeNum))
+    setImporteTocado(true)
+  }
+  return (
+    <div className="ticket ticket-cargar">
+      {precioSugerido !== null && (
+        <div className={'ticket-renglon' + (cuentaKm ? ' apagado' : '')}>
+          <span>Precio sugerido</span>
+          {cuentaKm
+            ? <button type="button" className="monto-apagado" onClick={() => elegir('sugerido')}>{dinero(precioSugerido)}</button>
+            : monto}
+        </div>
+      )}
+      <div className={'ticket-renglon' + (cuentaKm ? '' : ' apagado')}>
+        <span className="con-cajita">
+          Km <input className="cajita" inputMode="decimal" aria-label="Km" value={km}
+            onChange={(e) => { setKm(e.target.value); if (!cuentaKm) elegir('km') }} />
+        </span>
+        {cuentaKm ? monto : (
+          <button type="button" className="monto-apagado" onClick={() => elegir('km')}>
+            {porKm !== null ? <>{dinero(porKm)} <small>provisorio</small></> : '—'}
+          </button>
+        )}
+      </div>
+      {km.trim() !== '' && kmNum === null && <small className="texto-alerta">Los km tienen que ser un número.</small>}
+      {importe.trim() !== '' && leerImporte(importe) === null && <small className="texto-alerta">El importe tiene que ser un número.</small>}
+      {barritas.filter(([id]) => abiertos.includes(id)).map(([id, nombre]) => (
+        <div key={id} className={'ticket-renglon' + (id === 'nafta' ? ' apagado' : '')}>
+          <span className="con-cajita">
+            {nombre}
+            {id === 'demora' && !demoraEnPlata ? (
+              <><input className="cajita" inputMode="numeric" aria-label="Minutos de demora" value={espera}
+                onChange={(e) => cambiarEspera(e.target.value)} autoFocus={espera === ''} /> min</>
+            ) : (
+              <input className="cajita ancha" inputMode="decimal" placeholder="$" aria-label={nombre} value={extras[id]}
+                onChange={cambiarExtra(id)} autoFocus={extras[id] === ''} />
+            )}
+          </span>
+          {id === 'demora' && !demoraEnPlata ? (
+            // La plata de la demora la pone la app con los minutos, pero se puede escribir otra.
+            <input className="monto-ticket chico" inputMode="decimal" placeholder="$" aria-label="Plata de la demora"
+              value={extras.demora} onChange={cambiarExtra('demora')} />
+          ) : <span>{id === 'demora' ? (demoraNum > 0 ? dinero(demoraNum) : '') : id === 'peaje' ? (peajeNum > 0 ? dinero(peajeNum) : '')
+            : leerImporte(extras.nafta) ? dinero(leerImporte(extras.nafta)) : ''}</span>}
+        </div>
+      ))}
+      {barritas.filter(([id]) => !abiertos.includes(id)).map(([id, nombre]) => (
+        <button key={id} type="button" className="barrita-agregar" onClick={() => setAbiertos([...abiertos, id])}>
+          <span>{nombre}</span><span className="mas" aria-hidden="true" />
+        </button>
+      ))}
+      <div className="ticket-renglon ticket-total">
+        <span>Total</span>
+        <input className="monto-ticket total" inputMode="decimal" aria-label="Total"
+          value={totalEscrito ?? String(total)} onChange={(e) => escribirTotal(e.target.value)}
+          onBlur={() => setTotalEscrito(null)} />
+      </div>
     </div>
   )
 }
