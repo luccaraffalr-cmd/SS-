@@ -1,8 +1,10 @@
 # Pendientes — Senda Segura (actualizado el 23/12/2026)
 
 ## 1. Hecho últimamente
-- Copia de las cuentas corrientes en Drive (SQL 083 corrido, función `backup` subida, 23/12): todas las noches a las 3:00, en la
-  planilla "Backup cuentas corrientes - Senda Segura". Primera copia hecha y revisada.
+- Copia de las cuentas en Drive (SQL 083 y 084 corridos, función `backup` subida, 23/12): todas las noches a las 3:00, en la
+  planilla "Backup cuentas corrientes - Senda Segura": cuentas corrientes, saldos y ajustes de los choferes, y cuentas, pagos y
+  gastos de los dueños, más el historial de saldos. Revisada: los saldos dan igual que en la app.
+- Chofer en viaje que toca "Tomar este viaje": primero "⚠️ Estás en un viaje" (23/12). Probado con datos inventados.
 - Los dueños anotan pagos y gastos en su cuenta (SQL 082 corrido, 23/12, publicado). Probado en la base (rollback) y con
   datos inventados.
 - **Precios** (22/12, publicado): precio sugerido que aprende de lo cobrado (SQL 080, corrido: 595 viajes guardados con

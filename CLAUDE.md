@@ -32,11 +32,11 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   (login y elige la pantalla por rol) → `Gestion.jsx` (admin/operador, barra de pestañas) o `Chofer.jsx`.
   - Lógica sin pantalla: `estados.js` (nombres y tiempos), `viajes.js`, `cuentas.js` (cuentas del chofer),
     `atras.js` (botón atrás del celular: `useAtras`; scroll: `useArriba`), `notificaciones*.js`, `adjuntos.js`, `fotos.js`.
-- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 083).
+- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 084).
 - `supabase/functions/`: `usuarios` (crear usuarios, contraseñas), `notificar` (push web + Firebase), `precio-viaje`
   (km y precio sugerido con Google Maps, SQL 081), `planilla`
-  (Google Sheets), `backup` (cada noche copia las cuentas corrientes a la planilla "Backup cuentas corrientes - Senda
-  Segura" del Drive de Lucca, SQL 083) y `arreglar-planilla` (de una sola vez; no está subida).
+  (Google Sheets), `backup` (cada noche copia las cuentas corrientes, los saldos de los choferes y las cuentas de los dueños a la planilla "Backup cuentas corrientes - Senda
+  Segura" del Drive de Lucca, SQL 083 y 084; importa `src/cuentas.js`) y `arreglar-planilla` (de una sola vez; no está subida).
 - `public/`: `sw.js` (web push), `sin-internet.html` (lo muestra la app sin conexión), íconos y logo.
 - `android/`: parte nativa (`UbicacionService.java`, `UbicacionPlugin.java`, `CompartidoPlugin.java`, `MainActivity.java`).
 - `especificacion-remiseria.md`: reglas. **La sección "10 bis. Decisiones tomadas" manda** sobre el resto; anotá ahí cada

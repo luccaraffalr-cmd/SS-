@@ -1,10 +1,13 @@
-// Copia de las cuentas corrientes a una planilla de Google (23/12/2026: "copia sola a Drive"). La llama la base todas las
-// noches (cron "backup-cuentas", SQL 083). No recibe datos: lee todo con backup_cuentas() y reescribe las hojas "Saldos",
-// "Movimientos" y "Viajes a cuenta"; además suma el saldo de cada cuenta del día a "Historial de saldos" (una vez por día).
+// Copia de las cuentas a una planilla de Google (23/12/2026: "copia sola a Drive"). La llama la base todas las noches (cron
+// "backup-cuentas", SQL 083). No recibe datos: lee todo con backup_cuentas() (cuentas corrientes de los clientes) y
+// backup_choferes() (SQL 084: choferes y dueños de los autos) y reescribe sus hojas; además suma el saldo del día de cada cuenta,
+// chofer y dueño a "Historial de saldos" (una vez por día). Los saldos de choferes y dueños salen de las mismas cuentas de la app.
 // Secrets: FIREBASE_CUENTA (la cuenta de servicio de Google, la misma de los avisos y la planilla) y BACKUP_ID (el pedazo
 // largo del link de la planilla de backup, compartida como editor con el client_email de esa cuenta).
+// cuentas.js es el mismo archivo de las pantallas (se sube con la función).
 // Nunca apuntar BACKUP_ID a la planilla oficial del dueño: esta función borra y reescribe sus hojas.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { armarCuentas, cuentaDelDuenio } from '../../../src/cuentas.js'
 
 type Cuenta = { client_email: string; private_key: string }
 type Fila = (string | number | boolean)[]
@@ -16,13 +19,54 @@ Deno.serve(async () => {
   if (!planillaId || !secreto) return respuesta({ ok: false, motivo: 'Falta configurar BACKUP_ID' })
   try {
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-    const { data, error } = await admin.rpc('backup_cuentas')
-    if (error) throw new Error(error.message)
+    const [r1, r2] = await Promise.all([admin.rpc('backup_cuentas'), admin.rpc('backup_choferes')])
+    if (r1.error || r2.error) throw new Error((r1.error ?? r2.error)!.message)
+    const data = r1.data
     const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date()) // 2026-12-23
     const hora = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, dateStyle: 'short', timeStyle: 'short', hour12: false })
       .format(new Date())
     const t = (s: unknown) => (s ?? '') as string
     const n = (x: unknown) => Number(x ?? 0)
+    const cargado = (x: unknown) => t(x).slice(0, 16).replace('T', ' ')
+    const redondo = (x: number) => Math.round(x * 100) / 100
+
+    // Choferes: el saldo, como en Cuentas → Choferes (los desactivados, solo si les quedó algo).
+    const ch = r2.data
+    // deno-lint-ignore no-explicit-any
+    const cuentasChofer = new Map<string, any>(ch.choferes.map((c: any) => [c.id, armarCuentas(c, hoy)]))
+    // deno-lint-ignore no-explicit-any
+    const choferes = ch.choferes.map((c: any) => {
+      const cu = cuentasChofer.get(c.id)
+      // deno-lint-ignore no-explicit-any
+      return { nombre: t(c.nombre), activo: c.activo, saldo: cu.saldo, porVencer: redondo(cu.porVencer.reduce((s: number, a: any) => s + n(a.monto), 0)) }
+    // deno-lint-ignore no-explicit-any
+    }).filter((c: any) => c.activo || Math.abs(c.saldo) > 0.005)
+
+    // Dueños: como en Cuentas → Dueños (CuentasDuenios.jsx): lo del auto se reparte entre sus dueños, menos lo que se les dio,
+    // más los gastos (los de todos, repartidos; los de uno solo, enteros).
+    // deno-lint-ignore no-explicit-any
+    const nombreDuenio = new Map<number, string>(ch.duenios_auto.map((x: any) => [x.id, t(x.duenio)]))
+    // deno-lint-ignore no-explicit-any
+    const autos = ch.duenios_auto.map((x: any) => {
+      // deno-lint-ignore no-explicit-any
+      const delAuto = ch.duenios_auto.filter((y: any) => y.chofer_id === x.chofer_id)
+      const cuenta = cuentaDelDuenio(cuentasChofer.get(x.chofer_id)?.dias ?? [], delAuto.length,
+        // deno-lint-ignore no-explicit-any
+        ch.movimientos_duenio.filter((m: any) => m.duenio_id === x.id),
+        // deno-lint-ignore no-explicit-any
+        ch.gastos_auto.filter((g: any) => g.chofer_id === x.chofer_id && (!g.duenio_id || g.duenio_id === x.id)))
+      return { duenioId: x.duenio_id, duenio: t(x.duenio), chofer: t(x.chofer), saldo: cuenta.saldo }
+    })
+    const duenios = new Map<number, { nombre: string; saldo: number }>()
+    for (const a of autos) {
+      const d = duenios.get(a.duenioId) ?? { nombre: a.duenio, saldo: 0 }
+      d.saldo = redondo(d.saldo + a.saldo)
+      duenios.set(a.duenioId, d)
+    }
+    // deno-lint-ignore no-explicit-any
+    const autoDe = new Map<number, string>(ch.duenios_auto.map((x: any) => [x.id, t(x.chofer)]))
+    // deno-lint-ignore no-explicit-any
+    const choferDe = new Map<string, string>(ch.choferes.map((c: any) => [c.id, t(c.nombre)]))
 
     const hojas: Record<string, Fila[]> = {
       'Saldos': [
@@ -35,13 +79,44 @@ Deno.serve(async () => {
         ['Cuenta', 'Fecha', 'Tipo', 'Monto', 'Nota', 'Quién', 'Cargado', 'N.º'],
         // deno-lint-ignore no-explicit-any
         ...data.movimientos.map((m: any) => [t(m.cuenta), t(m.fecha), t(m.tipo), n(m.monto), t(m.nota), t(m.quien),
-          t(m.creado_en).slice(0, 16).replace('T', ' '), n(m.id)]),
+          cargado(m.creado_en), n(m.id)]),
       ],
       'Viajes a cuenta': [
         ['Cuenta', 'Día', 'Cliente', 'Origen', 'Destino', 'Chofer', 'Importe', 'Demora', 'Peaje', 'Total', 'N.º viaje'],
         // deno-lint-ignore no-explicit-any
         ...data.viajes.map((v: any) => [v.cuenta ? t(v.cuenta) : '(sin cuenta)', t(v.dia), t(v.cliente), t(v.origen), t(v.destino),
           t(v.chofer), n(v.importe), n(v.demora), n(v.peaje), n(v.total), n(v.id)]),
+      ],
+      'Choferes': [
+        [`Copia del ${hora}. Saldo positivo: el chofer le debe a la remisería; negativo: la remisería le debe.`],
+        ['Chofer', 'Saldo', 'Activo', 'Préstamos por vencer'],
+        ...choferes.map((c: { nombre: string; saldo: number; activo: boolean; porVencer: number }) =>
+          [c.nombre, c.saldo, c.activo ? 'sí' : 'no', c.porVencer]),
+      ],
+      'Ajustes de choferes': [
+        ['Chofer', 'Fecha', 'Tipo', 'Monto', 'Motivo', 'Quién', 'Cargado', 'N.º'],
+        // deno-lint-ignore no-explicit-any
+        ...ch.ajustes.map((a: any) => [t(a.chofer), t(a.fecha), t(a.tipo), n(a.monto), t(a.motivo), t(a.quien), cargado(a.creado_en), n(a.id)]),
+      ],
+      'Dueños': [
+        [`Copia del ${hora}. Saldo positivo: lo que le falta cobrar al dueño.`],
+        ['Dueño', 'Auto de', 'Saldo'],
+        ...autos.map((a: { duenio: string; chofer: string; saldo: number }) => [a.duenio, a.chofer, a.saldo]),
+        [],
+        ['Total de cada dueño'],
+        ...[...duenios.values()].map((d) => [d.nombre, '', d.saldo]),
+      ],
+      'Pagos a dueños': [
+        ['Dueño', 'Auto de', 'Fecha', 'Tipo', 'Monto', 'Motivo', 'Quién', 'Cargado', 'N.º'],
+        // deno-lint-ignore no-explicit-any
+        ...ch.movimientos_duenio.map((m: any) => [nombreDuenio.get(m.duenio_id) ?? '?', autoDe.get(m.duenio_id) ?? '?', t(m.fecha), t(m.tipo),
+          n(m.monto), t(m.motivo), t(m.quien), cargado(m.creado_en), n(m.id)]),
+      ],
+      'Gastos de autos': [
+        ['Auto de', 'De', 'Fecha', 'Monto', 'Motivo', 'Quién', 'Cargado', 'N.º'],
+        // deno-lint-ignore no-explicit-any
+        ...ch.gastos_auto.map((g: any) => [choferDe.get(g.chofer_id) ?? '?', g.duenio_id ? nombreDuenio.get(g.duenio_id) ?? '?' : 'Todos los dueños',
+          t(g.fecha), n(g.monto), t(g.motivo), t(g.quien), cargado(g.creado_en), n(g.id)]),
       ],
     }
     const HISTORIAL = 'Historial de saldos'
@@ -50,16 +125,26 @@ Deno.serve(async () => {
     await g.asegurarHojas([...Object.keys(hojas), HISTORIAL])
     for (const [nombre, filas] of Object.entries(hojas)) await g.reemplazar(nombre, filas)
 
-    // Historial: una tanda por día (si ya está la de hoy, no se repite).
-    const fechas = (await g.leer(`'${HISTORIAL}'!A:A`)).map((f) => String(f[0] ?? ''))
-    if (!fechas.length) await g.agregar(HISTORIAL, [['Fecha', 'Cuenta', 'Saldo']])
-    if (!fechas.includes(hoy)) {
-      // deno-lint-ignore no-explicit-any
-      await g.agregar(HISTORIAL, data.saldos.filter((c: any) => c.activo || n(c.saldo) !== 0)
-        // deno-lint-ignore no-explicit-any
-        .map((c: any) => [hoy, t(c.nombre), n(c.saldo)]))
+    // Historial: una tanda por día (si ya está la de hoy, no se repite). Si la hoja tiene otros encabezados (el 23/12/2026 tenía
+    // solo las cuentas corrientes, con 3 columnas), arranca de nuevo.
+    const ENCABEZADO = ['Fecha', 'Qué', 'Nombre', 'Saldo']
+    let previas = await g.leer(`'${HISTORIAL}'!A:D`)
+    if (previas.length && previas[0].join('|') !== ENCABEZADO.join('|')) {
+      await g.reemplazar(HISTORIAL, [])
+      previas = []
     }
-    return respuesta({ ok: true, cuentas: data.saldos.length, movimientos: data.movimientos.length, viajes: data.viajes.length })
+    if (!previas.length) await g.agregar(HISTORIAL, [ENCABEZADO])
+    if (!previas.some((f) => String(f[0]) === hoy)) {
+      await g.agregar(HISTORIAL, [
+        // deno-lint-ignore no-explicit-any
+        ...data.saldos.filter((c: any) => c.activo || n(c.saldo) !== 0).map((c: any) => [hoy, 'Cuenta corriente', t(c.nombre), n(c.saldo)]),
+        ...choferes.map((c: { nombre: string; saldo: number }) => [hoy, 'Chofer', c.nombre, c.saldo]),
+        ...[...duenios.values()].map((d) => [hoy, 'Dueño', d.nombre, d.saldo]),
+      ])
+    }
+    return respuesta({ ok: true, cuentas: data.saldos.length, movimientos: data.movimientos.length, viajes: data.viajes.length,
+      choferes: choferes.length, ajustes: ch.ajustes.length, duenios: duenios.size, pagosDuenios: ch.movimientos_duenio.length,
+      gastos: ch.gastos_auto.length })
   } catch (e) {
     console.error(e)
     return respuesta({ ok: false, error: String((e as Error).message ?? e) }, 500)
@@ -92,6 +177,7 @@ class Google {
   async reemplazar(hoja: string, filas: Fila[]) {
     const a1 = `'${hoja}'`
     await this.pedir(`/values/${encodeURIComponent(a1)}:clear`, { method: 'POST', body: '{}' })
+    if (!filas.length) return
     await this.pedir(`/values/${encodeURIComponent(a1 + '!A1')}?valueInputOption=RAW`,
       { method: 'PUT', body: JSON.stringify({ values: filas }) })
   }

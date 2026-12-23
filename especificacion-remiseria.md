@@ -830,9 +830,14 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   de lo que tenían para cobrar, el saldo dice **"Debe"** (antes "Cobró de más").
   - **(2026-12-18, SQL 078) Para todos o para uno:** al anotar el gasto se elige "Los 3" (se reparte) o "Solo <dueño>" (lo paga
     entero ese dueño). En la lista de Dueños, al lado del chofer, **el total de todos sus dueños juntos** ("Les falta cobrar").
+- **(2026-12-23) Tomar un viaje sin chofer estando en viaje: un paso más.** Había choferes que, en viaje, tomaban otro sin
+  querer. Ahora, antes de elegir "Lo hago ahora" o "Después", les sale "⚠️ Estás en un viaje. ¿Querés tomar otro viaje más?" con
+  el "No" arriba (dos toques seguidos no toman nada). Se eligió esto en vez de no dejarlos tomar: así siguen pudiendo agarrar uno
+  de pasada.
 - **(2026-12-23) Copia de las cuentas corrientes en Drive** (SQL 083, función `backup`): todas las noches a las 3:00 la app
   reescribe en la planilla "Backup cuentas corrientes - Senda Segura" (Drive de Lucca) los saldos, los movimientos y los viajes a
-  cuenta, y suma el saldo de cada cuenta del día a "Historial de saldos". Las versiones viejas quedan en el historial de
+  cuenta; desde el SQL 084 también los saldos y ajustes de los choferes y las cuentas, pagos y gastos de los dueños. Suma el saldo
+  del día de cada cuenta, chofer y dueño a "Historial de saldos". Las versiones viejas quedan en el historial de
   versiones de Google. Elegido entre esto y un botón para bajar un Excel ("copia sola a Drive").
 - **(2026-12-23) Los dueños anotan en su cuenta** (SQL 082): desde su usuario, "💵 Anotar un pago" (lo que cobraron: "Se le dio
   plata", o "Le pagó" el chofer si le paga directo) y "🔧 Anotar un gasto" (un gasto del auto que pagaron: entre todos los dueños

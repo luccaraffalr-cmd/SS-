@@ -576,6 +576,8 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
 .lista-alerta .tomar-viaje { margin-top: 12px; }
 .lista-alerta { padding-top: 14px; }
 .lista-alerta .botonera.tomar-viaje { padding: 10px; border-radius: 10px; background: var(--superficie); }
+.lista-alerta .botonera.advertencia-en-viaje { border: 3px solid #facc15; background: var(--amarillo-suave); }
+.advertencia-en-viaje strong { font-size: 1.15rem; }
 
 .aviso-notificaciones { border: 3px solid #facc15; background: var(--amarillo-suave); }
 /* Gestión (admin): "Activá las notificaciones" arriba de todo; si ya están activadas no ocupa lugar. */

@@ -84,8 +84,11 @@ export function AlertaSinChoferChofer({ chofer }) {
 
 // Botón para tomar un viaje sin chofer (con confirmación, para no tomarlo sin querer). Los ocultos también (27/10/2026).
 // El que está en viaje elige si lo hace ahora, sin terminar el otro (por ejemplo, uno de pasada), o después.
+// 23/12/2026: choferes en viaje tomaban otro sin querer. Antes de elegir, un paso más: "⚠️ Estás en un viaje", con el "No" arriba
+// (donde quedó el dedo después de "Tomar este viaje": dos toques seguidos cancelan, no toman).
 function TomarViaje({ viaje, chofer, ahora, onTomado }) {
   const [confirmando, setConfirmando] = useState(false)
+  const [advertido, setAdvertido] = useState(false) // el que está en viaje ya pasó por "⚠️ Estás en un viaje"
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
   if (!viaje.tomar_desde) return null
@@ -101,6 +104,7 @@ function TomarViaje({ viaje, chofer, ahora, onTomado }) {
       hacerloAhora === null ? { viaje: viaje.id } : { viaje: viaje.id, ahora: hacerloAhora })
     setOcupado(false)
     setConfirmando(false)
+    setAdvertido(false)
     if (error) setError(textoError(error))
     onTomado()
   }
@@ -113,6 +117,17 @@ function TomarViaje({ viaje, chofer, ahora, onTomado }) {
       </>
     )
   }
+  const cancelar = () => { setConfirmando(false); setAdvertido(false) }
+  if (chofer.estado === 'en_viaje' && !advertido) {
+    return (
+      <div className="botonera tomar-viaje advertencia-en-viaje">
+        <p className="sin-margen"><strong>⚠️ Estás en un viaje</strong></p>
+        <p className="sin-margen">¿Querés tomar otro viaje más?</p>
+        <button type="button" className="boton" onClick={cancelar}>No</button>
+        <button type="button" className="boton secundario" onClick={() => setAdvertido(true)}>Sí, quiero tomar otro</button>
+      </div>
+    )
+  }
   if (chofer.estado === 'en_viaje' && chofer.dos_viajes) {
     return (
       <div className="botonera tomar-viaje">
@@ -121,7 +136,7 @@ function TomarViaje({ viaje, chofer, ahora, onTomado }) {
         <button type="button" className="boton" disabled={ocupado} onClick={() => tomar(false)}>
           ⏳ Después de terminar el que estoy haciendo
         </button>
-        <button type="button" className="boton secundario" onClick={() => setConfirmando(false)}>No</button>
+        <button type="button" className="boton secundario" onClick={cancelar}>No</button>
       </div>
     )
   }
@@ -132,7 +147,7 @@ function TomarViaje({ viaje, chofer, ahora, onTomado }) {
         {chofer.estado === 'en_viaje' ? 'Te queda como próximo viaje.' : 'Salís a hacerlo ahora.'}
       </p>
       <div className="dos-columnas">
-        <button type="button" className="boton secundario" onClick={() => setConfirmando(false)}>No</button>
+        <button type="button" className="boton secundario" onClick={cancelar}>No</button>
         <button type="button" className="boton verde" disabled={ocupado} onClick={() => tomar()}>Sí, lo tomo</button>
       </div>
     </div>
