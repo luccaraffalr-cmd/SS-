@@ -1,6 +1,8 @@
 # Pendientes — Senda Segura (actualizado el 23/12/2026)
 
 ## 1. Hecho últimamente
+- Copia de las cuentas corrientes en Drive (SQL 083 corrido, función `backup` subida, 23/12): todas las noches a las 3:00, en la
+  planilla "Backup cuentas corrientes - Senda Segura". Primera copia hecha y revisada.
 - Los dueños anotan pagos y gastos en su cuenta (SQL 082 corrido, 23/12, publicado). Probado en la base (rollback) y con
   datos inventados.
 - **Precios** (22/12, publicado): precio sugerido que aprende de lo cobrado (SQL 080, corrido: 595 viajes guardados con
@@ -44,9 +46,11 @@
   `supabase/sql/067_facturacion.sql` y `guardar_pago()`. Para encontrarlo hace falta **un viaje concreto** (número) donde
   se vea mal. Sospechas: el chofer sumó el peaje dentro del importe al cargar el pago, o es una fórmula de la planilla y
   no de la app.
-- **Saldos de los choferes vs. la planilla del dueño**: el 14/12 daban igual en 12 de 14 choferes (las diferencias de esos
-  2 están explicadas en "10 bis"). Comparar de nuevo, sobre todo el chofer que no es dueño del auto: su cuenta depende de
-  que se cargue la nafta en cada viaje.
+- **Saldos de los choferes vs. la planilla del dueño** (revisado el 23/12, día por día desde el 15/12): sin errores de cuentas.
+  Los autos con dueño dan igual hasta el 22/12. En los demás, las diferencias son un pago o un viaje anotado un día antes o
+  después, y desde el 18-19/12 la planilla ya no tiene muchos viajes (los choferes dejaron de cargar el formulario): la app
+  tiene más. A mirar con el dueño: un auto directo el 21-22/12 (la app tiene 6 viajes más; la planilla tiene un "Efectivo" que
+  la app no tiene).
 - Facturación: igual a la planilla salvo dos viajes de prueba de p2 (no es un error de la app).
 - Auditoría UX del 17/11, crítico 2: sin señal, el chofer pierde la pantalla del viaje. Confirmar si sigue pasando.
 

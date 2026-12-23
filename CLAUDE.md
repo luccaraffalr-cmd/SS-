@@ -16,7 +16,7 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   (sin framework). Pensado para celular. Mapa con Leaflet; cola ordenable con dnd-kit.
 - **Supabase** (proyecto `yomjqdbaatydpvazkvvg`): base Postgres con RLS, funciones RPC, realtime, Storage, pg_cron y
   pg_net. Claves públicas en `.env` (commiteado: solo claves públicas). Secretos (VAPID, `FIREBASE_CUENTA`,
-  `PLANILLA_ID`) en los secrets de Supabase, **nunca en el repo**.
+  `PLANILLA_ID`, `BACKUP_ID`) en los secrets de Supabase, **nunca en el repo**.
 - **Cloudflare Pages** (principal): https://senda-segura.pages.dev. Publica solo con cada push a `main`. Gratis.
 - **Netlify** (de reserva, para celulares con la app vieja): https://fastidious-cocada-43719b.netlify.app. **Suspendido desde
   el 23/12/2026** (sin créditos: 300/mes, 15 por publicación): `netlify.toml` tiene `ignore = "exit 0"` y no publica nada.
@@ -32,10 +32,11 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   (login y elige la pantalla por rol) → `Gestion.jsx` (admin/operador, barra de pestañas) o `Chofer.jsx`.
   - Lógica sin pantalla: `estados.js` (nombres y tiempos), `viajes.js`, `cuentas.js` (cuentas del chofer),
     `atras.js` (botón atrás del celular: `useAtras`; scroll: `useArriba`), `notificaciones*.js`, `adjuntos.js`, `fotos.js`.
-- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 082).
+- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 083).
 - `supabase/functions/`: `usuarios` (crear usuarios, contraseñas), `notificar` (push web + Firebase), `precio-viaje`
   (km y precio sugerido con Google Maps, SQL 081), `planilla`
-  (Google Sheets) y `arreglar-planilla` (de una sola vez; no está subida).
+  (Google Sheets), `backup` (cada noche copia las cuentas corrientes a la planilla "Backup cuentas corrientes - Senda
+  Segura" del Drive de Lucca, SQL 083) y `arreglar-planilla` (de una sola vez; no está subida).
 - `public/`: `sw.js` (web push), `sin-internet.html` (lo muestra la app sin conexión), íconos y logo.
 - `android/`: parte nativa (`UbicacionService.java`, `UbicacionPlugin.java`, `CompartidoPlugin.java`, `MainActivity.java`).
 - `especificacion-remiseria.md`: reglas. **La sección "10 bis. Decisiones tomadas" manda** sobre el resto; anotá ahí cada
@@ -84,7 +85,7 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
 - `ubicaciones`, `historial_ubicacion` (7 días), `claves_ubicacion`, `recorridos`. `planilla_envios`, `config_app`.
 - Funciones clave: `mi_rol()`, `soy_chofer()`, `puede_gestionar()`, `asignar_pendientes()` (cron cada minuto),
   `guardar_pago()`, `cuentas_chofer()`, `saldos_choferes()`, `facturacion()`, `cuentas_clientes()`.
-  Crons: asignar-pendientes, viajes-fijos, aviso-hora-de-salir, planilla-reintentos, avisos de gestión, dolar-blue.
+  Crons: asignar-pendientes, viajes-fijos, aviso-hora-de-salir, planilla-reintentos, avisos de gestión, dolar-blue, backup-cuentas (3:00).
 
 ## Reglas del negocio (resumen; el detalle en "10 bis")
 - **Cola**: el chofer toca "Anunciarme" y entra al final; gestión lo agrega, lo saca o lo mueve (arrastrando). Al terminar
