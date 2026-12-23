@@ -830,6 +830,10 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   de lo que tenían para cobrar, el saldo dice **"Debe"** (antes "Cobró de más").
   - **(2026-12-18, SQL 078) Para todos o para uno:** al anotar el gasto se elige "Los 3" (se reparte) o "Solo <dueño>" (lo paga
     entero ese dueño). En la lista de Dueños, al lado del chofer, **el total de todos sus dueños juntos** ("Les falta cobrar").
+- **(2026-12-23) Los dueños anotan en su cuenta** (SQL 082): desde su usuario, "💵 Anotar un pago" (lo que cobraron: "Se le dio
+  plata", o "Le pagó" el chofer si le paga directo) y "🔧 Anotar un gasto" (un gasto del auto que pagaron: entre todos los dueños
+  del auto o "Solo yo"). Cuenta enseguida, sin aprobación, y a los admins les llega un aviso. Cada dueño borra solo lo que anotó
+  él (también con aviso); lo anotado por un dueño muestra "anotó X". No pueden anotar días que todavía no llegaron.
 - **(2026-12-21) Los peajes de los autos de gestión son de la remisería, desde el 18/12/2026**: si el chofer de un auto con dueño
   le rinde a gestión, los peajes los cobra gestión y **no** se suman a lo que les toca a los dueños; el chofer
   los rinde igual (su saldo no cambia). Lo de antes del 18/12 queda como estaba. Si el chofer le paga directo al dueño, los
@@ -910,6 +914,9 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
 - **(2026-12-17) Afuera todas las explicaciones de la app** (pedido del usuario: "ninguna aplicación en el mundo te explica qué hace
   cada botón"). Quedan solo datos, estados ("No hay viajes"), errores, avisos y confirmaciones. Si alguna es vital, se charla y
   va con una "i" de info que se toca para verla.
+  **(2026-12-23) Los 4 que quedaban:** con una "i" (`Info.jsx`) el "Todavía lo tenés vos…" de "↩️ Devolver el viaje" y el "Lo ve
+  el chofer" del Motivo de un ajuste. Quedan a la vista, porque avisan lo que va a pasar o se necesitan para que ande: "Este pago
+  está aprobado: si lo corregís…" y la ayuda de cada paso que falta en la ubicación del chofer.
 - **(2026-09-29) Viajes fijos** (se repiten todas las semanas, ej. "todos los lunes a las 12"):
   - Se cargan en Viajes → "🔁 Viajes fijos" (admin y operadores): días de la semana (uno o varios), hora de presentación, minutos de anticipación para asignar, datos del viaje y **chofer fijo opcional**.
   - El servidor crea solo los viajes programados de las **próximas 4 semanas**. Cada uno es un viaje normal: se puede cambiar o anular un día suelto (feriado, el cliente avisa que no va) sin tocar el viaje fijo.

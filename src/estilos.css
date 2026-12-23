@@ -974,6 +974,14 @@ textarea {
 
 /* Viajes: lista / calendario y viajes fijos */
 .boton.secundario.sin-margen-arriba { margin-top: 0; }
+/* La "i" de info (Info.jsx) */
+.boton-info {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 6px;
+  padding: 0; border: 1px solid var(--borde); border-radius: 50%; background: var(--superficie); color: var(--texto-suave);
+  font: italic 700 0.8rem/1 Georgia, serif; vertical-align: middle; cursor: pointer;
+}
+.boton-info.abierto { background: var(--azul-fondo); border-color: var(--azul-fondo); color: var(--azul-texto); }
+.info-texto { display: block; margin-top: 6px; color: var(--texto-gris); font-weight: 400; }
 .boton-chico.gris { background: var(--gris); color: var(--texto); }
 .calendario-arriba { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 8px; font-size: 1.15rem; }
 .calendario-arriba .boton-chico { padding: 8px 16px; font-size: 1rem; }

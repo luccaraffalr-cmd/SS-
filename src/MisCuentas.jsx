@@ -6,6 +6,7 @@ import { FORMAS_PAGO, MESES, dinero, fechaCorta, fechaLocal, hora, leerImporte }
 import { armarCuentas, textoSaldo } from './cuentas.js'
 import { subirArchivo } from './adjuntos.js'
 import { BotonAdjunto } from './Adjuntos.jsx'
+import Info from './Info.jsx'
 
 // "📒 Mi historial y cuentas" (pedido del 14/12/2026, SQL 063): los viajes cobrados del chofer desde el 19/10/2026 y, día por día,
 // las mismas cuentas que su hoja de la planilla (src/cuentas.js). Se abre al tocarlo, en la pantalla del chofer.
@@ -382,7 +383,10 @@ function NuevoAjuste({ choferId, alGuardar }) {
         {tipo === 'cero' ? 'Desde el día' : tipo === 'prestamo' ? 'Vence el' : 'Día'}
         <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
       </label>
-      <label>Motivo (lo ve el chofer)<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={tipo === 'prestamo' ? 'ej: tarjeta' : 'ej: pagó en efectivo'} /></label>
+      {/* Con una "i" (23/12/2026): que quien anota sepa que el chofer lo lee. */}
+      <label>
+        <span>Motivo<Info>Lo ve el chofer.</Info></span>
+        <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={tipo === 'prestamo' ? 'ej: tarjeta' : 'ej: pagó en efectivo'} /></label>
       {error && <p className="aviso error sin-margen">{error}</p>}
       <button type="button" className="boton" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar ajuste'}</button>
       <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cancelar</button>

@@ -6,7 +6,7 @@ import Ajustes from './Ajustes.jsx'
 import { Duenio, armarCuentaDeDuenio } from './CuentasDuenios.jsx'
 
 // Lo que ve el dueño de un auto con su usuario (18/12/2026, SQL 079): su saldo, cada chofer por separado, los totales de cada día,
-// los pagos, los gastos y los tickets de nafta. Sin clientes, direcciones ni horarios, y sin poder cambiar nada.
+// los pagos, los gastos y los tickets de nafta. Sin clientes, direcciones ni horarios. Desde el 23/12/2026 (SQL 082) anota lo que cobró y los gastos del auto que pagó.
 // Barra de arriba con "Mi cuenta" y "⚙️ Ajustes" (modo oscuro y "Cerrar sesión"; 21/12/2026).
 export default function CuentaDuenio({ perfil }) {
   const [seccion, setSeccion] = useState('cuenta')
@@ -44,7 +44,7 @@ export default function CuentaDuenio({ perfil }) {
         </>
       )}
       {!duenio && !error && <p>Cargando…</p>}
-      {duenio && <Duenio duenio={duenio} soloVer />}
+      {duenio && <Duenio duenio={duenio} comoDuenio alCambiar={cargar} />}
     </main>
     )}
     </>

@@ -17,9 +17,9 @@ export default function CuentasDuenios() {
 
   async function cargar() {
     const [d, m, g] = await Promise.all([
-      supabase.from('duenios_auto').select('id, chofer_id, duenio_id, duenios(nombre), perfiles(nombre)').order('id'),
-      supabase.from('movimientos_duenio').select('id, duenio_id, fecha, tipo, monto, motivo, creado_en').order('fecha').order('id'),
-      supabase.from('gastos_auto').select('id, chofer_id, duenio_id, fecha, monto, motivo').order('fecha').order('id'),
+      supabase.from('duenios_auto').select('id, chofer_id, duenio_id, duenios(nombre, perfil_id), perfiles(nombre)').order('id'),
+      supabase.from('movimientos_duenio').select('id, duenio_id, fecha, tipo, monto, motivo, creado_en, creado_por').order('fecha').order('id'),
+      supabase.from('gastos_auto').select('id, chofer_id, duenio_id, fecha, monto, motivo, creado_por').order('fecha').order('id'),
     ])
     const err = d.error || m.error || g.error
     if (err) return setError('No se pudieron cargar las cuentas: ' + textoError(err))
@@ -28,6 +28,9 @@ export default function CuentasDuenios() {
     const fallo = respuestas.find((r) => r.error)
     if (fallo) return setError('No se pudieron cargar las cuentas: ' + textoError(fallo.error))
     const cuentas = new Map(choferes.map((id, i) => [id, armarCuentas(respuestas[i].data)]))
+    // Lo que anotó un dueño desde su usuario (SQL 082): se muestra quién fue.
+    const nombreDeDuenio = new Map(d.data.filter((x) => x.duenios?.perfil_id).map((x) => [x.duenios.perfil_id, x.duenios.nombre]))
+    for (const x of [...m.data, ...g.data]) x.anoto = nombreDeDuenio.get(x.creado_por) ?? null
 
     const porDuenio = new Map()
     for (const x of d.data) {
@@ -114,8 +117,9 @@ function SaldoFila({ saldo, varios = false }) {
 }
 
 // Un dueño: el saldo total y cada auto por separado (su saldo, lo anotado y el detalle de cada día).
-// soloVer: lo que ve el mismo dueño con su usuario (CuentaDuenio.jsx, SQL 079): sin anotar ni borrar nada.
-export function Duenio({ duenio, alCambiar, soloVer = false }) {
+// comoDuenio: lo que ve el mismo dueño con su usuario (CuentaDuenio.jsx, SQL 079). Desde el 23/12/2026 (SQL 082) también anota lo
+// que cobró y los gastos del auto que pagó, y borra solo lo que anotó él.
+export function Duenio({ duenio, alCambiar, comoDuenio = false }) {
   const { saldo } = duenio
   const varios = duenio.autos.length > 1
   return (
@@ -132,16 +136,16 @@ export function Duenio({ duenio, alCambiar, soloVer = false }) {
             {varios && <SaldoFila saldo={a.cuenta.saldo} />}
           </div>
           {a.otros.length > 0 && <small className="ayuda">Con {a.otros.join(' y ')}</small>}
-          {!a.conDuenio && !soloVer && <p className="aviso error sin-margen">Falta la parte del dueño en la ficha de {a.chofer.nombre}.</p>}
-          {!soloVer && <AnotarEnAuto auto={a} alGuardar={alCambiar} />}
-          {[...a.cuenta.dias].reverse().map((d) => <DiaDuenio key={d.dia} d={d} auto={a} soloVer={soloVer} alCambiar={alCambiar} />)}
+          {!a.conDuenio && !comoDuenio && <p className="aviso error sin-margen">Falta la parte del dueño en la ficha de {a.chofer.nombre}.</p>}
+          <AnotarEnAuto auto={a} comoDuenio={comoDuenio} alGuardar={alCambiar} />
+          {[...a.cuenta.dias].reverse().map((d) => <DiaDuenio key={d.dia} d={d} auto={a} comoDuenio={comoDuenio} alCambiar={alCambiar} />)}
         </div>
       ))}
     </section>
   )
 }
 
-function DiaDuenio({ d, auto, soloVer, alCambiar }) {
+function DiaDuenio({ d, auto, comoDuenio, alCambiar }) {
   return (
     <details className="dia-cuentas">
       <summary>
@@ -161,19 +165,21 @@ function DiaDuenio({ d, auto, soloVer, alCambiar }) {
         <div><dt>{d.saldo < -0.005 ? 'Debe' : 'Le falta cobrar'} al terminar el día</dt><dd>{dinero(Math.abs(d.saldo))}</dd></div>
       </dl>
       {d.cargas.map((n) => <CargaNafta key={'n' + n.id} n={n} />)}
-      {d.gastos.map((g) => <Gasto key={'g' + g.id} g={g} auto={auto} soloVer={soloVer} alBorrar={alCambiar} />)}
-      {d.movimientos.map((m) => <Movimiento key={m.id} m={m} auto={auto} soloVer={soloVer} alBorrar={alCambiar} />)}
+      {d.gastos.map((g) => <Gasto key={'g' + g.id} g={g} auto={auto} comoDuenio={comoDuenio} alBorrar={alCambiar} />)}
+      {d.movimientos.map((m) => <Movimiento key={m.id} m={m} auto={auto} comoDuenio={comoDuenio} alBorrar={alCambiar} />)}
     </details>
   )
 }
 
-function Movimiento({ m, auto, soloVer, alBorrar }) {
+function Movimiento({ m, auto, comoDuenio, alBorrar }) {
   const [borrando, setBorrando] = useState(false)
   async function borrar() {
     const aviso = m.tipo === 'pago_chofer' && !auto.directo ? ' También se borra el descuento que se le hizo al chofer.' : ''
     if (!window.confirm('¿Borrar este movimiento?' + aviso)) return
     setBorrando(true)
-    const { error } = await supabase.rpc('borrar_movimiento_duenio', { p_id: m.id })
+    const { error } = comoDuenio
+      ? await supabase.rpc('duenio_borrar', { p_que: 'pago', p_id: m.id })
+      : await supabase.rpc('borrar_movimiento_duenio', { p_id: m.id })
     setBorrando(false)
     if (error) window.alert('No se pudo borrar: ' + textoError(error))
     else alBorrar()
@@ -183,18 +189,18 @@ function Movimiento({ m, auto, soloVer, alBorrar }) {
     : `Se le dio ${dinero(m.monto)}`
   return (
     <div className="ajuste-cuentas">
-      <span>💵 {texto}{m.motivo ? ` — ${m.motivo}` : ''}</span>
-      {!soloVer && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
+      <span>💵 {texto}{m.motivo ? ` — ${m.motivo}` : ''}<Anoto quien={m.anoto} vos={comoDuenio && m.mio} /></span>
+      {(!comoDuenio || m.mio) && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
     </div>
   )
 }
 
 // "💵 Anotar un pago" y "🔧 Anotar un gasto" de cada auto: uno solo abierto a la vez.
-function AnotarEnAuto({ auto, alGuardar }) {
+function AnotarEnAuto({ auto, comoDuenio, alGuardar }) {
   const [abierto, setAbierto] = useState(null) // null | 'pago' | 'gasto'
   const listo = () => { setAbierto(null); alGuardar() }
-  if (abierto === 'pago') return <NuevoMovimiento auto={auto} alCerrar={() => setAbierto(null)} alGuardar={listo} />
-  if (abierto === 'gasto') return <NuevoGasto auto={auto} alCerrar={() => setAbierto(null)} alGuardar={listo} />
+  if (abierto === 'pago') return <NuevoMovimiento auto={auto} comoDuenio={comoDuenio} alCerrar={() => setAbierto(null)} alGuardar={listo} />
+  if (abierto === 'gasto') return <NuevoGasto auto={auto} comoDuenio={comoDuenio} alCerrar={() => setAbierto(null)} alGuardar={listo} />
   return (
     <div className="dos-columnas">
       <button type="button" className="boton secundario" onClick={() => setAbierto('pago')}>💵 Anotar un pago</button>
@@ -203,7 +209,8 @@ function AnotarEnAuto({ auto, alGuardar }) {
   )
 }
 
-function NuevoMovimiento({ auto, alCerrar, alGuardar }) {
+// El dueño (comoDuenio) anota solo lo que cobró: "Se le dio plata", o "Le pagó" el chofer si le paga directo (SQL 082).
+function NuevoMovimiento({ auto, comoDuenio, alCerrar, alGuardar }) {
   const [tipo, setTipo] = useState(auto.directo ? 'pago_chofer' : 'pago')
   const [monto, setMonto] = useState('')
   const [fecha, setFecha] = useState(fechaLocal())
@@ -226,24 +233,28 @@ function NuevoMovimiento({ auto, alCerrar, alGuardar }) {
     if (importe === null || (tipo !== 'fijar' && importe === 0)) return setError('Escribí el monto.')
     if (!fecha) return setError('Elegí el día.')
     setGuardando(true)
-    const { error } = await supabase.rpc('registrar_movimiento_duenio', {
-      p_duenio: auto.id, p_tipo: tipo, p_monto: importe, p_fecha: fecha, p_motivo: motivo.trim() || null,
-    })
+    const { error } = comoDuenio
+      ? await supabase.rpc('duenio_anotar_pago', { p_auto: auto.id, p_monto: importe, p_fecha: fecha, p_motivo: motivo.trim() || null })
+      : await supabase.rpc('registrar_movimiento_duenio', {
+        p_duenio: auto.id, p_tipo: tipo, p_monto: importe, p_fecha: fecha, p_motivo: motivo.trim() || null,
+      })
     setGuardando(false)
     if (error) return setError('No se pudo guardar: ' + textoError(error))
     alGuardar()
   }
   return (
     <form className="nuevo-ajuste" onSubmit={guardar}>
-      <label>
-        Qué pasó
-        <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
-          {Object.entries(tipos).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-        </select>
-      </label>
+      {comoDuenio ? <strong>💵 {auto.directo ? `Te pagó ${auto.chofer.nombre}` : 'Cobraste'}</strong> : (
+        <label>
+          Qué pasó
+          <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+            {Object.entries(tipos).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+          </select>
+        </label>
+      )}
       <label>Monto<input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="ej: 50.000" /></label>
       <label>
-        Día<input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        Día<input type="date" value={fecha} max={comoDuenio ? fechaLocal() : undefined} onChange={(e) => setFecha(e.target.value)} />
       </label>
       <label>Motivo (si hace falta)<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ej: transferencia" /></label>
       {error && <p className="aviso error sin-margen">{error}</p>}
@@ -256,12 +267,14 @@ function NuevoMovimiento({ auto, alCerrar, alGuardar }) {
 }
 
 // Un gasto del auto (seguro, arreglos…; SQL 076, 18/12/2026): se reparte en partes iguales entre los dueños del auto.
-function Gasto({ g, auto, soloVer, alBorrar }) {
+function Gasto({ g, auto, comoDuenio, alBorrar }) {
   const [borrando, setBorrando] = useState(false)
   async function borrar() {
     if (!window.confirm(`¿Borrar el gasto "${g.motivo}"?`)) return
     setBorrando(true)
-    const { error } = await supabase.from('gastos_auto').delete().eq('id', g.id)
+    const { error } = comoDuenio
+      ? await supabase.rpc('duenio_borrar', { p_que: 'gasto', p_id: g.id })
+      : await supabase.from('gastos_auto').delete().eq('id', g.id)
     setBorrando(false)
     if (error) window.alert('No se pudo borrar: ' + textoError(error))
     else alBorrar()
@@ -271,10 +284,17 @@ function Gasto({ g, auto, soloVer, alBorrar }) {
       <span>
         🔧 {g.motivo}: {dinero(g.monto)}
         {auto.otros.length > 0 && (g.duenio_id ? ` (solo ${auto.duenio})` : ` (entre los ${auto.otros.length + 1})`)}
+        <Anoto quien={g.anoto} vos={comoDuenio && g.mio} />
       </span>
-      {!soloVer && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
+      {(!comoDuenio || g.mio) && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
     </div>
   )
+}
+
+// Quién lo anotó, si fue un dueño desde su usuario (SQL 082).
+function Anoto({ quien, vos }) {
+  if (vos) return <small className="ayuda"> · anotaste vos</small>
+  return quien ? <small className="ayuda"> · anotó {quien}</small> : null
 }
 
 // Una carga de nafta del chofer, con su ticket (18/12/2026: el dueño ve los tickets de su auto).
@@ -300,7 +320,7 @@ export function armarCuentaDeDuenio(datos) {
   return { nombre: datos.nombre, autos, saldo: redondo(autos.reduce((s, a) => s + a.cuenta.saldo, 0)) }
 }
 
-function NuevoGasto({ auto, alCerrar, alGuardar }) {
+function NuevoGasto({ auto, comoDuenio, alCerrar, alGuardar }) {
   const [motivo, setMotivo] = useState('')
   const [monto, setMonto] = useState('')
   const [fecha, setFecha] = useState(fechaLocal())
@@ -316,9 +336,11 @@ function NuevoGasto({ auto, alCerrar, alGuardar }) {
     if (!importe) return setError('Escribí el monto.')
     if (!fecha) return setError('Elegí el día.')
     setGuardando(true)
-    const { error } = await supabase.from('gastos_auto').insert({
-      chofer_id: auto.chofer.id, duenio_id: soloEl ? auto.id : null, fecha, monto: importe, motivo: motivo.trim(),
-    })
+    const { error } = comoDuenio
+      ? await supabase.rpc('duenio_anotar_gasto', { p_auto: auto.id, p_monto: importe, p_fecha: fecha, p_motivo: motivo.trim(), p_solo_yo: soloEl })
+      : await supabase.from('gastos_auto').insert({
+        chofer_id: auto.chofer.id, duenio_id: soloEl ? auto.id : null, fecha, monto: importe, motivo: motivo.trim(),
+      })
     setGuardando(false)
     if (error) return setError('No se pudo guardar: ' + textoError(error))
     alGuardar()
@@ -332,11 +354,11 @@ function NuevoGasto({ auto, alCerrar, alGuardar }) {
           Para
           <select value={soloEl ? 'solo' : 'todos'} onChange={(e) => setSoloEl(e.target.value === 'solo')}>
             <option value="todos">Los {auto.otros.length + 1}</option>
-            <option value="solo">Solo {auto.duenio}</option>
+            <option value="solo">{comoDuenio ? 'Solo yo' : `Solo ${auto.duenio}`}</option>
           </select>
         </label>
       )}
-      <label>Día<input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+      <label>Día<input type="date" value={fecha} max={comoDuenio ? fechaLocal() : undefined} onChange={(e) => setFecha(e.target.value)} /></label>
       {error && <p className="aviso error sin-margen">{error}</p>}
       <div className="dos-columnas">
         <button type="button" className="boton secundario" onClick={alCerrar}>Cancelar</button>

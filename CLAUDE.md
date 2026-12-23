@@ -32,7 +32,7 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   (login y elige la pantalla por rol) → `Gestion.jsx` (admin/operador, barra de pestañas) o `Chofer.jsx`.
   - Lógica sin pantalla: `estados.js` (nombres y tiempos), `viajes.js`, `cuentas.js` (cuentas del chofer),
     `atras.js` (botón atrás del celular: `useAtras`; scroll: `useArriba`), `notificaciones*.js`, `adjuntos.js`, `fotos.js`.
-- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 081).
+- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 082).
 - `supabase/functions/`: `usuarios` (crear usuarios, contraseñas), `notificar` (push web + Firebase), `precio-viaje`
   (km y precio sugerido con Google Maps, SQL 081), `planilla`
   (Google Sheets) y `arreglar-planilla` (de una sola vez; no está subida).
@@ -98,7 +98,7 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
 - **Privacidad**: ningún chofer puede saber quién hizo un viaje. El operador no ve plata ni viajes ajenos.
 - **Roles**: admin ve todo. **Operador**: solo carga viajes y ve los suyos hasta que terminan, más "Manejar". Chofer:
   Inicio + Historial. Todos tienen "⚙️ Ajustes" (modo oscuro de cada dispositivo en `tema.js`, avisos, cerrar sesión). Gestión que maneja tiene la pestaña "🚗 Manejar". **Dueño de auto** (`duenio`): solo su cuenta
-  (`CuentaDuenio.jsx`, `cuenta_de_duenio()`), sin datos de clientes. Un permiso nuevo nunca puede ser "cualquiera con rol".
+  (`CuentaDuenio.jsx`, `cuenta_de_duenio()`), sin datos de clientes; anota lo que cobró y sus gastos (SQL 082). Un permiso nuevo nunca puede ser "cualquiera con rol".
 - **Pago**: al terminar, el chofer carga importe, demora, peaje, nafta y forma de pago (efectivo, transferencia al chofer,
   transferencia al dueño, cuenta corriente). Los pagos y los fallidos los **aprueba** un admin.
 - **Comisiones**: % por chofer (20% por defecto), guardado en cada viaje. **Comisión = (importe + demora) × %; el peaje no

@@ -1,13 +1,16 @@
-# Pendientes — Senda Segura (actualizado el 21/12/2026)
+# Pendientes — Senda Segura (actualizado el 23/12/2026)
 
 ## 1. Hecho últimamente
-- **Precios** (22/12, sin publicar): precio sugerido que aprende de lo cobrado (SQL 080, corrido: 595 viajes guardados con
-  precio) y precio por km con Google Maps (SQL 081 corrido, función `precio-viaje` subida). Falta: publicar, revisar los lugares
+- Los dueños anotan pagos y gastos en su cuenta (SQL 082, 23/12, sin correr ni publicar). Probado en la base (rollback) y con
+  datos inventados.
+- **Precios** (22/12, publicado): precio sugerido que aprende de lo cobrado (SQL 080, corrido: 595 viajes guardados con
+  precio) y precio por km con Google Maps (SQL 081 corrido, función `precio-viaje` subida). Falta: revisar los lugares
   (Cuentas → 💲 Precios → "🔎 Buscar los lugares más usados" y revisarlos en el mapa).
 - Peajes de los autos que rinden a gestión, para gestión desde el 18/12, no para los dueños; y los gastos del auto suman al dueño
   en vez de restar (21/12). Publicado.
 - Usuario para los dueños de los autos (SQL 079 corrido, función `usuarios` subida, publicado: 21/12): rol "Dueño de auto", ve
-  solo su cuenta. Falta: que el usuario cree los usuarios de cada dueño (Usuarios → "+ Nuevo usuario") y probar uno de verdad.
+  solo su cuenta. 23/12: creados los de los 3 dueños del auto que rinde a gestión. El del dueño de los otros dos autos, después de escuchar lo que
+  opinan ellos.
 - Gastos de un solo dueño y el total de los dueños de un auto (SQL 078, 18/12): corrido y publicado.
 - Préstamos con vencimiento en la cuenta del chofer (18/12): "Por vencer" y se suman solos el día que vencen. Publicado.
 - Gastos de los autos con dueño (SQL 076, 18/12): "🔧 Anotar un gasto" en la cuenta de cada dueño; se reparte entre los dueños del
@@ -17,8 +20,8 @@
 - Un dueño con varios autos (SQL 075, 17/12): Cuentas → Dueños agrupado por chofer, cada chofer por separado y el total del dueño.
   SQL 075 corrido y verificado; publicado.
 - Cuentas por partes (17/12): arranca con la lista de las 4 y se entra a cada una. Publicado.
-- Sin textos de ayuda en toda la app (17/12, publicado). Quedan 4 "vitales" a definir con el usuario (¿con una "i"?): devolver
-  un viaje, corregir un pago aprobado, pasos de la ubicación del chofer y "Motivo (lo ve el chofer)".
+- Sin textos de ayuda en toda la app (17/12, publicado). Los 4 "vitales" (23/12, sin publicar): devolver un viaje y "Motivo"
+  con una "i" (`Info.jsx`); corregir un pago aprobado y los pasos de la ubicación quedan a la vista.
 
 ## 2. A medias o sin verificar en un celular real
 - Avisos que no suenan (a Claudia y a otro chofer): la app borra sola los avisos viejos al abrirla (16/12). Falta confirmar con

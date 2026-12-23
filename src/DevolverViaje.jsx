@@ -3,6 +3,7 @@ import { supabase } from './supabase.js'
 import { textoError } from './estados.js'
 import { subirArchivo } from './adjuntos.js'
 import GrabarAudio from './GrabarAudio.jsx'
+import Info from './Info.jsx'
 
 // Chofer: devolver un viaje que ya tiene (pedido del dueño, 26/10/2026), por ejemplo si se le rompe el auto. Cuenta qué
 // pasó (escrito y/o con audio) y, si ya estaba con el pasajero, dónde está. El viaje vuelve a la cola como prioritario,
@@ -37,11 +38,14 @@ export default function DevolverViaje({ viaje, perfilId, otroEnCurso = false, on
 
   return (
     <div className="devolver-viaje">
-      <p className="sin-margen"><strong>↩️ Devolver el viaje</strong></p>
-      <small className="ayuda sin-margen">
-        <strong>Todavía lo tenés vos.</strong> Recién cuando toques "Enviar y devolver", el viaje vuelve a la cola para otro
-        chofer, {otroEnCurso ? 'vos seguís con tu otro viaje' : 'vos quedás Libre'} y a gestión le llega un aviso.
-      </small>
+      <p className="sin-margen">
+        <strong>↩️ Devolver el viaje</strong>
+        {/* Con una "i" (23/12/2026): vital para que no crea que ya lo devolvió. */}
+        <Info>
+          <strong>Todavía lo tenés vos.</strong> Recién cuando toques "Enviar y devolver", el viaje vuelve a la cola para otro
+          chofer, {otroEnCurso ? 'vos seguís con tu otro viaje' : 'vos quedás Libre'} y a gestión le llega un aviso.
+        </Info>
+      </p>
       <label>
         ¿Qué pasó?
         <textarea rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ej: se me rompió el auto" />
