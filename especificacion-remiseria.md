@@ -901,7 +901,12 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   Si el viaje tiene precio, arriba va **"Precio sugerido"** y es el que cuenta; los km quedan en gris como **"provisorio"**.
   Es solo una sugerencia: **en cuanto el chofer escribe los km, pasa a contar el precio de los km** (corregido por el usuario
   el 22/12). Tocando el gris también se pasa a cobrar por ese. El chofer siempre puede escribir a mano el precio del viaje, la plata de la demora o el
-  **total** (y la app saca el precio restando demora y peaje), sin que la app multiplique nada (pedido del 22/12). El monto del que cuenta se escribe a mano si cobró otra cosa (elegido por el usuario).
+  **total** (y la app saca el precio restando demora y peaje), sin que la app multiplique nada (pedido del 22/12).
+- **(2026-12-23) "Volvió a entrar" en vez de nafta en el ticket del pago** (SQL 085). La nafta sale del armado del precio. El
+  botón nuevo **"Volvió a entrar"** suma el "adicional si vuelve" de la lista (hoy $4.000); cada vez queda un renglón en el
+  ticket (con una ✕ para sacarlo) y el botón sigue abajo para sumarlo de nuevo. La plata va **dentro del importe** (paga
+  comisión como el precio) y se guarda cuántas veces fue (`viajes.vueltas`): esos viajes, como los de demora, no cambian
+  el precio de siempre ni cuentan en el acierto. El monto del que cuenta se escribe a mano si cobró otra cosa (elegido por el usuario).
 - **(2026-12-18) Usuario para los dueños de los autos** (SQL 079, `CuentaDuenio.jsx`): rol nuevo **"Dueño de auto"** (`duenio`).
   Entra a la misma página web (sin instalar nada; la app Android es para los choferes) y ve solo su cuenta, igual que en Cuentas →
   Dueños pero sin poder anotar ni borrar: el saldo, cada chofer por separado, **los totales de cada día** (cuántos viajes y cuánto le

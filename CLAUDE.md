@@ -32,7 +32,7 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   (login y elige la pantalla por rol) → `Gestion.jsx` (admin/operador, barra de pestañas) o `Chofer.jsx`.
   - Lógica sin pantalla: `estados.js` (nombres y tiempos), `viajes.js`, `cuentas.js` (cuentas del chofer),
     `atras.js` (botón atrás del celular: `useAtras`; scroll: `useArriba`), `notificaciones*.js`, `adjuntos.js`, `fotos.js`.
-- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 084).
+- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 085).
 - `supabase/functions/`: `usuarios` (crear usuarios, contraseñas), `notificar` (push web + Firebase), `precio-viaje`
   (km y precio sugerido con Google Maps, SQL 081), `planilla`
   (Google Sheets), `backup` (cada noche copia las cuentas corrientes, los saldos de los choferes y las cuentas de los dueños a la planilla "Backup cuentas corrientes - Senda

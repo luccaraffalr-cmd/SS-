@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { FORMAS_PAGO, FORMAS_PAGO_VIEJAS, dinero, leerImporte } from './viajes.js'
 import { precioEspera, precioPorKm, useTarifa } from './precios.js'
@@ -60,6 +60,8 @@ export default function FormPago({
   const precioSugerido = precioDe?.precio ?? null
   const [modo, setModo] = useState(guardado?.modo ?? (precioSugerido !== null ? 'sugerido' : 'km'))
   // Las barritas que ya se agregaron (demora, peaje, nafta).
+  // "Volvió a entrar" (SQL 085, 23/12/2026): cada vuelta suma el adicional de la lista al precio del viaje.
+  const [vueltas, setVueltas] = useState(guardado?.vueltas ?? precioDe?.vueltas ?? 0)
   const [abiertos, setAbiertos] = useState(() => guardado?.abiertos ?? [
     ...((guardado?.espera ?? precioDe?.espera_min ?? null) !== null || demoraInicial ? ['demora'] : []),
     ...(peajeInicial ? ['peaje'] : []), ...(naftaInicial ? ['nafta'] : []),
@@ -90,8 +92,8 @@ export default function FormPago({
     setError('')
     setPreguntaImporte(false)
     if (!borrador) return
-    try { localStorage.setItem(borrador, JSON.stringify({ destino: destinoEscrito, importe, forma, cuenta, otro, extras, km, espera, modo, abiertos })) } catch { /* sin lugar */ }
-  }, [borrador, destinoEscrito, importe, forma, cuenta, otro, extras, km, espera, modo, abiertos])
+    try { localStorage.setItem(borrador, JSON.stringify({ destino: destinoEscrito, importe, forma, cuenta, otro, extras, km, espera, modo, abiertos, vueltas })) } catch { /* sin lugar */ }
+  }, [borrador, destinoEscrito, importe, forma, cuenta, otro, extras, km, espera, modo, abiertos, vueltas])
 
   // Ticket (22/12/2026): el precio sugerido del viaje (si lo tiene) o el de los km. El que cuenta es el "modo"; el otro se ve
   // en gris ("provisorio" el de km) y tocándolo pasa a contar. El monto del que cuenta se puede escribir a mano.
@@ -101,6 +103,15 @@ export default function FormPago({
   useEffect(() => {
     if (!importeTocado && sugerido !== null) setImporte(String(Number(sugerido)))
   }, [sugerido, importeTocado])
+  const adicional = Number(tarifa?.adicional_vuelta ?? 0)
+  const plataVueltas = vueltas * adicional
+  // Al editar un pago con vueltas, el importe guardado ya las incluye: se separan cuando llega la lista de precios.
+  const separoVueltas = useRef(!!guardado || !(precioDe?.vueltas > 0) || (precioDe?.importe ?? null) === null)
+  useEffect(() => {
+    if (separoVueltas.current || !tarifa) return
+    separoVueltas.current = true
+    setImporte((i) => { const n = leerImporte(i); return n === null ? i : String(n - plataVueltas) })
+  }, [tarifa]) // eslint-disable-line react-hooks/exhaustive-deps
   const elegir = (m) => { setModo(m); setImporteTocado(false) }
   const esperaMin = espera.trim() === '' ? null : Number(espera.replace(/\D/g, ''))
   // La espera va en minutos y la app pone la demora en plata; una demora vieja cargada en plata (sin minutos) sigue en plata.
@@ -119,8 +130,9 @@ export default function FormPago({
     setError('')
     setPreguntaImporte(false)
     if (pedirDestino && !destino.trim()) return setError('Escribí a dónde lo llevaste (el destino).')
-    const n = leerImporte(importe)
-    if (n === null) return setError('Escribí el importe (solo números).')
+    const escrito = leerImporte(importe)
+    if (escrito === null) return setError('Escribí el importe (solo números).')
+    const n = escrito + plataVueltas  // el adicional de las vueltas va dentro del importe
     const demora = leerExtra(extras.demora), peaje = leerExtra(extras.peaje), nafta = leerExtra(extras.nafta)
     if (demora === undefined) return setError('La demora tiene que ser un número.')
     if (peaje === undefined) return setError('El peaje tiene que ser un número.')
@@ -135,9 +147,9 @@ export default function FormPago({
       esCuenta && cuenta !== 'otro' ? Number(cuenta) : null,
       esCuenta && cuenta === 'otro' ? otro.trim() : null,
       { demora, peaje, nafta, ...(pedirDestino && cambioElDestino ? { destino: destino.trim() } : {}) })
-    if (!err && precioDe?.id && (kmNum !== null || esperaMin !== null)) {
+    if (!err && precioDe?.id && (kmNum !== null || esperaMin !== null || vueltas !== (precioDe.vueltas ?? 0))) {
       // Los km y la espera que cargó (para comparar lo previsto con lo cobrado). Si falla, el pago ya quedó guardado.
-      await supabase.rpc('anotar_km_espera', { p_viaje: precioDe.id, p_km: kmNum, p_espera_min: esperaMin })
+      await supabase.rpc('anotar_km_espera', { p_viaje: precioDe.id, p_km: kmNum, p_espera_min: esperaMin, p_vueltas: vueltas })
     }
     setEnviando(false)
     if (err) return setError(err)
@@ -148,7 +160,7 @@ export default function FormPago({
   const importeNum = leerImporte(importe) ?? 0
   const demoraNum = leerImporte(extras.demora) ?? 0
   const peajeNum = leerImporte(extras.peaje) ?? 0
-  const total = importeNum + demoraNum + peajeNum
+  const total = importeNum + plataVueltas + demoraNum + peajeNum
   const conNafta = !naftaAparte || extras.nafta.trim() !== ''
 
   return (
@@ -162,7 +174,7 @@ export default function FormPago({
         </label>
       )}
       {precioDe ? (
-        <TicketPago {...{ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, importe, total, conNafta, abiertos,
+        <TicketPago {...{ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, importe, total, abiertos, vueltas, setVueltas, adicional,
           setAbiertos, espera, cambiarEspera, demoraEnPlata, extras, cambiarExtra, demoraNum, peajeNum, setImporte, setImporteTocado }} />
       ) : (<>
       <label>
@@ -237,11 +249,11 @@ export default function FormPago({
 }
 
 // El pago en formato ticket (22/12/2026, pedido del usuario): renglón de los km con su precio a la derecha (arriba, el precio
-// sugerido si el viaje lo tiene, que es solo una sugerencia: al escribir los km pasa a contar el de km), barritas celestes con un + para agregar demora (en minutos), peaje y nafta, y el total.
-// La nafta es un gasto del chofer: se anota pero no suma al total.
-const BARRITAS = [['demora', 'Demora'], ['peaje', 'Peaje'], ['nafta', 'Nafta/gas']]
+// sugerido si el viaje lo tiene, que es solo una sugerencia: al escribir los km pasa a contar el de km), barritas celestes con un + para agregar demora (en minutos), peaje y "volvió a entrar", y el total.
+// La nafta salió del ticket el 23/12/2026 (si el pago ya tenía, se guarda igual). "Volvió a entrar" se suma las veces que haga falta.
+const BARRITAS = [['demora', 'Demora'], ['peaje', 'Peaje']]
 
-function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, importe, total, conNafta, abiertos,
+function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, importe, total, abiertos, vueltas, setVueltas, adicional,
   setAbiertos, espera, cambiarEspera, demoraEnPlata, extras, cambiarExtra, demoraNum, peajeNum, setImporte, setImporteTocado }) {
   const cuentaKm = modo === 'km' || precioSugerido === null
   // El monto del renglón que cuenta: se escribe a mano.
@@ -249,13 +261,13 @@ function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, imp
     <input className="monto-ticket" inputMode="decimal" aria-label="Importe" value={importe}
       onChange={(e) => { setImporte(e.target.value); setImporteTocado(true) }} />
   )
-  const barritas = BARRITAS.filter(([id]) => id !== 'nafta' || conNafta)
+  const barritas = BARRITAS
   // El chofer también puede escribir el total (22/12/2026): el importe es el total menos la demora y el peaje.
   const [totalEscrito, setTotalEscrito] = useState(null)
   function escribirTotal(texto) {
     setTotalEscrito(texto)
     const n = leerImporte(texto)
-    setImporte(n === null ? texto : String(n - demoraNum - peajeNum))
+    setImporte(n === null ? texto : String(n - demoraNum - peajeNum - vueltas * adicional))
     setImporteTocado(true)
   }
   return (
@@ -282,7 +294,7 @@ function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, imp
       {km.trim() !== '' && kmNum === null && <small className="texto-alerta">Los km tienen que ser un número.</small>}
       {importe.trim() !== '' && leerImporte(importe) === null && <small className="texto-alerta">El importe tiene que ser un número.</small>}
       {barritas.filter(([id]) => abiertos.includes(id)).map(([id, nombre]) => (
-        <div key={id} className={'ticket-renglon' + (id === 'nafta' ? ' apagado' : '')}>
+        <div key={id} className="ticket-renglon">
           <span className="con-cajita">
             {nombre}
             {id === 'demora' && !demoraEnPlata ? (
@@ -297,8 +309,7 @@ function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, imp
             // La plata de la demora la pone la app con los minutos, pero se puede escribir otra.
             <input className="monto-ticket chico" inputMode="decimal" placeholder="$" aria-label="Plata de la demora"
               value={extras.demora} onChange={cambiarExtra('demora')} />
-          ) : <span>{id === 'demora' ? (demoraNum > 0 ? dinero(demoraNum) : '') : id === 'peaje' ? (peajeNum > 0 ? dinero(peajeNum) : '')
-            : leerImporte(extras.nafta) ? dinero(leerImporte(extras.nafta)) : ''}</span>}
+          ) : <span>{id === 'demora' ? (demoraNum > 0 ? dinero(demoraNum) : '') : (peajeNum > 0 ? dinero(peajeNum) : '')}</span>}
         </div>
       ))}
       {barritas.filter(([id]) => !abiertos.includes(id)).map(([id, nombre]) => (
@@ -306,6 +317,20 @@ function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, imp
           <span>{nombre}</span><span className="mas" aria-hidden="true" />
         </button>
       ))}
+      {Array.from({ length: vueltas }, (_, i) => (
+        <div key={'vuelta' + i} className="ticket-renglon">
+          <span className="con-cajita">
+            Volvió a entrar
+            <button type="button" className="sacar-renglon" aria-label="Sacar" onClick={() => setVueltas(vueltas - 1)}>✕</button>
+          </span>
+          <span>{dinero(adicional)}</span>
+        </div>
+      ))}
+      {adicional > 0 && (
+        <button type="button" className="barrita-agregar" onClick={() => setVueltas(vueltas + 1)}>
+          <span>Volvió a entrar</span><span className="mas" aria-hidden="true" />
+        </button>
+      )}
       <div className="ticket-renglon ticket-total">
         <span>Total</span>
         <input className="monto-ticket total" inputMode="decimal" aria-label="Total"

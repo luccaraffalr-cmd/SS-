@@ -1302,6 +1302,7 @@ body.sin-senal .pestanas { top: 40px; }
   background: var(--superficie); transform: translate(-50%, -50%);
 }
 .barrita-agregar .mas::after { transform: translate(-50%, -50%) rotate(90deg); }
+.sacar-renglon { border: none; background: none; padding: 4px 8px; color: var(--texto-tenue); font-size: 1rem; cursor: pointer; }
 .monto-ticket.chico { width: 6.5rem; font-size: 1rem; font-weight: 600; }
 .monto-ticket.total { width: 8.5rem; font-size: 1.25rem; font-weight: 800; color: var(--verde-texto); }
 .ticket-cargar .ticket-total { margin-top: 6px; }
