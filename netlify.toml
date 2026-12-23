@@ -1,11 +1,10 @@
 [build]
   command = "npm run build"
   publish = "dist"
-  # No publicar (ni gastar créditos) si solo cambió algo que no es la app,
-  # como los archivos SQL o la especificación.
-  # Si Netlify perdió la memoria de la última publicación (pasa después de unas semanas), CACHED_COMMIT_REF
-  # es igual a COMMIT_REF y no hay con qué comparar: en ese caso se publica igual (19/10/2026).
-  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- src public index.html package.json package-lock.json vite.config.js netlify.toml"
+  # SUSPENDIDO (23/12/2026): se acabaron los créditos de Netlify. "exit 0" = no publicar nunca. Para volver a publicar,
+  # poner de nuevo la línea de abajo (no publicaba si solo cambiaba algo que no es la app):
+  # ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- src public index.html package.json package-lock.json vite.config.js netlify.toml"
+  ignore = "exit 0"
 
 # Todas las direcciones abren la app (necesario para las pantallas internas).
 [[redirects]]

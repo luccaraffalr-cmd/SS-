@@ -18,8 +18,8 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   pg_net. Claves públicas en `.env` (commiteado: solo claves públicas). Secretos (VAPID, `FIREBASE_CUENTA`,
   `PLANILLA_ID`) en los secrets de Supabase, **nunca en el repo**.
 - **Cloudflare Pages** (principal): https://senda-segura.pages.dev. Publica solo con cada push a `main`. Gratis.
-- **Netlify** (de reserva, para celulares con la app vieja): https://fastidious-cocada-43719b.netlify.app. También publica
-  con cada push; cuesta créditos (300/mes, 15 por publicación; `netlify.toml` no publica si no cambió la app).
+- **Netlify** (de reserva, para celulares con la app vieja): https://fastidious-cocada-43719b.netlify.app. **Suspendido desde
+  el 23/12/2026** (sin créditos: 300/mes, 15 por publicación): `netlify.toml` tiene `ignore = "exit 0"` y no publica nada.
   Con datos de Claro no se llega a Netlify: por eso existe Cloudflare.
 - **App Android** (Capacitor, `android/`): carga las pantallas desde Cloudflare, manda la ubicación (servicio nativo) y
   recibe los avisos por **Firebase** (proyecto `senda-segura`). Dentro de la app no andan las web push.
@@ -53,8 +53,8 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   En Bash: `export PATH="$PATH:/c/Program Files/nodejs"`. No hay Python en esta compu.
 
 ## Publicar
-- **No hagas push a `main` sin que el usuario lo pida** (publica en Cloudflare y Netlify). Después del push, verificá que
-  los dos sitios tengan la versión nueva (buscando un texto nuevo en su `assets/index-*.js`).
+- **No hagas push a `main` sin que el usuario lo pida** (publica en Cloudflare; Netlify está suspendido). Después del push, verificá que
+  Cloudflare tenga la versión nueva (buscando un texto nuevo en su `assets/index-*.js`).
 - Commits en español, autor "Lucca Raffa" (`git -c user.name="Lucca Raffa" commit`).
 - **SQL**: escribí `supabase/sql/NNN_*.sql`, copialo (`Get-Content -Raw -Encoding UTF8 <archivo> | Set-Clipboard`) y pedile
   que lo pegue en Supabase → SQL Editor → + New query → Ctrl+V → Run. Recién cuando diga "listo", verificá y seguí.

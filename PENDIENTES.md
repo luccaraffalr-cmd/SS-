@@ -1,7 +1,7 @@
 # Pendientes — Senda Segura (actualizado el 23/12/2026)
 
 ## 1. Hecho últimamente
-- Los dueños anotan pagos y gastos en su cuenta (SQL 082, 23/12, sin correr ni publicar). Probado en la base (rollback) y con
+- Los dueños anotan pagos y gastos en su cuenta (SQL 082 corrido, 23/12, publicado). Probado en la base (rollback) y con
   datos inventados.
 - **Precios** (22/12, publicado): precio sugerido que aprende de lo cobrado (SQL 080, corrido: 595 viajes guardados con
   precio) y precio por km con Google Maps (SQL 081 corrido, función `precio-viaje` subida). Falta: revisar los lugares
@@ -35,7 +35,7 @@
   "Historial y cuentas" y "Datos y configuración" aparte) está publicada; faltan definir las siguientes.
 - Dos viajes a la vez y "compartir desde WhatsApp → viaje nuevo": sin probar con datos reales.
 - Ofertas de la cola: confirmar con ofertas reales que vencen a los **1:15**.
-- 6 choferes activos siguen con la app v1 (se ven en `tokens_app.version`): mandarles
+- **Urgente desde el 23/12 (Netlify suspendido: la app v1 se queda con lo viejo)**: 6 choferes activos siguen con la app v1 (se ven en `tokens_app.version`): mandarles
   `Descargas\Remiseria.apk` (1.4) por WhatsApp e instalarla una vez.
 
 ## 3. Bugs conocidos o reportados
