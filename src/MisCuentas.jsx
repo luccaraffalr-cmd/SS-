@@ -103,7 +103,7 @@ function Dia({ d, datos, vos, admin, alCambiar }) {
   const p = datos.parteDuenio
   const fecha = new Date(d.dia + 'T12:00')
   const filas = [
-    ['Total (sin peaje)', d.total],
+    ['Total', d.total],
     ['Comisión', d.comision],
     d.nafta ? ['Nafta', d.nafta] : null,
     ['Ganancia', d.ganancia],
@@ -113,7 +113,7 @@ function Dia({ d, datos, vos, admin, alCambiar }) {
       ? [`Para el dueño del auto (${p}%${d.peajeDuenio ? ' + peajes' : ''})${datos.directo ? (vos ? ', se lo pagás vos' : ', se lo paga él') : ''}`, d.paraDuenio]
       : null,
     d.peaje ? [datos.conDuenio && !datos.directo && !d.peajeDuenio ? 'Peajes (para la remisería)' : 'Peajes', d.peaje] : null,
-    ['Cuenta corriente (cobra la remisería)', d.cuentaCorriente],
+    ['Cuenta corriente', d.cuentaCorriente],
     ['Saldo del día anterior', d.saldoAnterior],
     ['Saldo del día', d.saldo],
   ].filter(Boolean)
