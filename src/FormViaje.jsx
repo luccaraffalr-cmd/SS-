@@ -126,6 +126,8 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
       // Precio recomendado que ve el chofer (SQL 056). precio_fecha: la del viaje guardado; null = se pone al guardar.
       precio: precioParaCampo(viaje?.precio),
       precio_fecha: viaje?.precio_fecha ?? null,
+      // Candado (SQL 086, 23/12/2026): el precio ya arreglado con el cliente; el chofer no lo cambia salvo que cambie el destino.
+      precio_fijo: viaje?.precio_fijo ?? false,
       fecha: presentacion ? fechaLocal(presentacion) : (fechaInicial ?? fechaLocal()),
       hora: presentacion ? hora(presentacion) : '',
       anticipacion: presentacion
@@ -271,6 +273,8 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
   const presentacion = esProgramado && datos.fecha && datos.hora ? unirFechaHora(datos.fecha, datos.hora) : null
   const asignacion = presentacion && Number.isFinite(minutos) ? new Date(presentacion - minutos * 60000) : null
 
+  // El candado del precio va en los viajes sueltos (una serie nueva todavía no lo guarda).
+  const conCandado = !(esNuevo && esProgramado && repetir !== 'no')
   // El precio escrito: null si no hay; undefined si no es un número.
   const precioEscrito = datos.precio.trim() === '' ? null : leerImporte(datos.precio) ?? undefined
   const conPrecio = () => ({
@@ -307,6 +311,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
       adjuntos,
       choferes_excluidos: excluidos,
       ...conPrecio(),
+      precio_fijo: precioEscrito !== null && datos.precio_fijo,
       hora_presentacion: esProgramado ? presentacion.toISOString() : null,
     }
     if (esProgramado) fila.hora_asignacion = asignacion.toISOString()
@@ -522,9 +527,18 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
             placeholder="ej: con espera, ida y vuelta, lleva valija…" />
         </CampoConAdjuntos>
         <label>
-          Precio sugerido (opcional)
-          <input inputMode="decimal" placeholder="$" value={datos.precio}
-            onChange={(e) => setDatos((d) => ({ ...d, precio: e.target.value, precio_fecha: null }))} />
+          {conCandado && datos.precio_fijo ? 'Precio fijo' : 'Precio sugerido (opcional)'}
+          <span className="campo-con-candado">
+            <input inputMode="decimal" placeholder="$" value={datos.precio}
+              onChange={(e) => setDatos((d) => ({ ...d, precio: e.target.value, precio_fecha: null }))} />
+            {conCandado && (
+              <button type="button" className={'candado' + (datos.precio_fijo ? ' cerrado' : '')}
+                aria-label={datos.precio_fijo ? 'Precio fijo' : 'Fijar el precio'} aria-pressed={datos.precio_fijo}
+                onClick={(e) => { e.preventDefault(); setDatos((d) => ({ ...d, precio_fijo: !d.precio_fijo })) }}>
+                {datos.precio_fijo ? '🔒' : '🔓'}
+              </button>
+            )}
+          </span>
           <small className="ayuda">
             {precioEscrito === undefined ? 'Escribí solo números (ej: 9000).'
               : precioEscrito !== null && datos.precio_fecha ? <>Se ve: <strong>{textoPrecio(precioEscrito, datos.precio_fecha)}</strong>. </>
@@ -689,7 +703,7 @@ export default function FormViaje({ viaje, fechaInicial, inicial, onListo, onVol
             <p className="aviso sin-margen">Este pago está aprobado: si lo corregís, deja de estarlo y hay que volver a aprobarlo.</p>
           )}
           {corrigiendoPago ? (
-            <FormPago importeInicial={viaje.importe} {...pagoSugerido(viaje)} precioDe={viaje}
+            <FormPago importeInicial={viaje.importe} {...pagoSugerido(viaje)} precioDe={viaje} precioLibre
               {...(viaje.forma_pago && { formaInicial: viaje.forma_pago, cuentaInicial: viaje.cuenta_id })}
               otroInicial={viaje.cuenta_otro}
               demoraInicial={viaje.demora} peajeInicial={viaje.peaje} naftaInicial={viaje.nafta} choferId={viaje.chofer_id}

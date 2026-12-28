@@ -29,6 +29,7 @@ export default function FormPago({
   demoraInicial = null, peajeInicial = null, naftaInicial = null, pedirDestino = false, destinoInicial = '',
   sugerida = false, // cuentaInicial es la del cliente del viaje (pagoSugerido), no una ya guardada
   textoBoton = 'Guardar pago', onGuardar, onCancelar, borrador = null, choferId = null, precioDe = null,
+  precioLibre = false, // gestión, desde el viaje: el candado del precio no la frena
 }) {
   const [guardado] = useState(() => leerBorrador(borrador))
   const tarifa = useTarifa()
@@ -59,6 +60,8 @@ export default function FormPago({
   // Ticket: el precio sugerido del viaje cuenta de entrada; si no tiene, los km.
   const precioSugerido = precioDe?.precio ?? null
   const [modo, setModo] = useState(guardado?.modo ?? (precioSugerido !== null ? 'sugerido' : 'km'))
+  // Precio fijo (candado, SQL 086, 23/12/2026): es el arreglado con el cliente y no se cambia, salvo que cambie el destino.
+  const fijo = !precioLibre && !!precioDe?.precio_fijo && precioSugerido !== null && !cambioElDestino
   // Las barritas que ya se agregaron (demora, peaje, nafta).
   // "Volvió a entrar" (SQL 085, 23/12/2026): cada vuelta suma el adicional de la lista al precio del viaje.
   const [vueltas, setVueltas] = useState(guardado?.vueltas ?? precioDe?.vueltas ?? 0)
@@ -99,10 +102,13 @@ export default function FormPago({
   // en gris ("provisorio" el de km) y tocándolo pasa a contar. El monto del que cuenta se puede escribir a mano.
   const kmNum = km.trim() === '' ? null : leerImporte(km)
   const porKm = tarifa && kmNum !== null ? precioPorKm(kmNum, tarifa) : null
-  const sugerido = modo === 'sugerido' && precioSugerido !== null ? precioSugerido : porKm
+  const sugerido = (fijo || modo === 'sugerido') && precioSugerido !== null ? precioSugerido : porKm
   useEffect(() => {
     if (!importeTocado && sugerido !== null) setImporte(String(Number(sugerido)))
   }, [sugerido, importeTocado])
+  useEffect(() => {
+    if (fijo) setImporteTocado(false) // vuelve a ser el precio fijo (y si cambia el destino, arranca del sugerido)
+  }, [fijo])
   const adicional = Number(tarifa?.adicional_vuelta ?? 0)
   const plataVueltas = vueltas * adicional
   // Al editar un pago con vueltas, el importe guardado ya las incluye: se separan cuando llega la lista de precios.
@@ -130,7 +136,7 @@ export default function FormPago({
     setError('')
     setPreguntaImporte(false)
     if (pedirDestino && !destino.trim()) return setError('Escribí a dónde lo llevaste (el destino).')
-    const escrito = leerImporte(importe)
+    const escrito = fijo ? Number(precioSugerido) : leerImporte(importe)
     if (escrito === null) return setError('Escribí el importe (solo números).')
     const n = escrito + plataVueltas  // el adicional de las vueltas va dentro del importe
     const demora = leerExtra(extras.demora), peaje = leerExtra(extras.peaje), nafta = leerExtra(extras.nafta)
@@ -157,7 +163,7 @@ export default function FormPago({
   }
 
   // Lo que paga el pasajero en total (la nafta es un gasto del chofer, no se le cobra).
-  const importeNum = leerImporte(importe) ?? 0
+  const importeNum = fijo ? Number(precioSugerido) : leerImporte(importe) ?? 0
   const demoraNum = leerImporte(extras.demora) ?? 0
   const peajeNum = leerImporte(extras.peaje) ?? 0
   const total = importeNum + plataVueltas + demoraNum + peajeNum
@@ -174,7 +180,7 @@ export default function FormPago({
         </label>
       )}
       {precioDe ? (
-        <TicketPago {...{ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, importe, total, abiertos, vueltas, setVueltas, adicional,
+        <TicketPago {...{ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, importe, total, abiertos, vueltas, setVueltas, adicional, fijo,
           setAbiertos, espera, cambiarEspera, demoraEnPlata, extras, cambiarExtra, demoraNum, peajeNum, setImporte, setImporteTocado }} />
       ) : (<>
       <label>
@@ -253,9 +259,9 @@ export default function FormPago({
 // La nafta salió del ticket el 23/12/2026 (si el pago ya tenía, se guarda igual). "Volvió a entrar" se suma las veces que haga falta.
 const BARRITAS = [['demora', 'Demora'], ['peaje', 'Peaje']]
 
-function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, importe, total, abiertos, vueltas, setVueltas, adicional,
+function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, importe, total, abiertos, vueltas, setVueltas, adicional, fijo,
   setAbiertos, espera, cambiarEspera, demoraEnPlata, extras, cambiarExtra, demoraNum, peajeNum, setImporte, setImporteTocado }) {
-  const cuentaKm = modo === 'km' || precioSugerido === null
+  const cuentaKm = !fijo && (modo === 'km' || precioSugerido === null)
   // El monto del renglón que cuenta: se escribe a mano.
   const monto = (
     <input className="monto-ticket" inputMode="decimal" aria-label="Importe" value={importe}
@@ -272,7 +278,11 @@ function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, imp
   }
   return (
     <div className="ticket ticket-cargar">
-      {precioSugerido !== null && (
+      {fijo ? (
+        <div className="ticket-renglon">
+          <span>Precio fijo 🔒</span><span className="monto-fijo">{dinero(precioSugerido)}</span>
+        </div>
+      ) : precioSugerido !== null && (
         <div className={'ticket-renglon' + (cuentaKm ? ' apagado' : '')}>
           <span>Precio sugerido</span>
           {cuentaKm
@@ -283,9 +293,9 @@ function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, imp
       <div className={'ticket-renglon' + (cuentaKm ? '' : ' apagado')}>
         <span className="con-cajita">
           Km <input className="cajita" inputMode="decimal" aria-label="Km" value={km}
-            onChange={(e) => { setKm(e.target.value); if (!cuentaKm) elegir('km') }} />
+            onChange={(e) => { setKm(e.target.value); if (!cuentaKm && !fijo) elegir('km') }} />
         </span>
-        {cuentaKm ? monto : (
+        {fijo ? null : cuentaKm ? monto : (
           <button type="button" className="monto-apagado" onClick={() => elegir('km')}>
             {porKm !== null ? <>{dinero(porKm)} <small>provisorio</small></> : '—'}
           </button>
@@ -333,9 +343,11 @@ function TicketPago({ km, setKm, kmNum, porKm, precioSugerido, modo, elegir, imp
       )}
       <div className="ticket-renglon ticket-total">
         <span>Total</span>
-        <input className="monto-ticket total" inputMode="decimal" aria-label="Total"
-          value={totalEscrito ?? String(total)} onChange={(e) => escribirTotal(e.target.value)}
-          onBlur={() => setTotalEscrito(null)} />
+        {fijo ? <span>{dinero(total)}</span> : (
+          <input className="monto-ticket total" inputMode="decimal" aria-label="Total"
+            value={totalEscrito ?? String(total)} onChange={(e) => escribirTotal(e.target.value)}
+            onBlur={() => setTotalEscrito(null)} />
+        )}
       </div>
     </div>
   )

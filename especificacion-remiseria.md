@@ -906,7 +906,12 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   botón nuevo **"Volvió a entrar"** suma el "adicional si vuelve" de la lista (hoy $4.000); cada vez queda un renglón en el
   ticket (con una ✕ para sacarlo) y el botón sigue abajo para sumarlo de nuevo. La plata va **dentro del importe** (paga
   comisión como el precio) y se guarda cuántas veces fue (`viajes.vueltas`): esos viajes, como los de demora, no cambian
-  el precio de siempre ni cuentan en el acierto. El monto del que cuenta se escribe a mano si cobró otra cosa (elegido por el usuario).
+  el precio de siempre ni cuentan en el acierto.
+- **(2026-12-23) Precio fijo con candado** (SQL 086, `viajes.precio_fijo`). Al cargar el viaje, al lado del precio hay un
+  candado dentro del mismo recuadro: abierto por defecto (precio sugerido); tocándolo se cierra y el precio queda **fijo** (el
+  ya arreglado con el cliente). El chofer ve "Precio fijo 🔒" y **no lo puede cambiar al cobrar, salvo que cambie el destino**
+  (ahí carga el precio como siempre). Demora, peaje y "volvió a entrar" se suman igual. Gestión, desde el viaje, lo puede
+  cambiar siempre. Por ahora solo en viajes sueltos (una serie nueva no muestra el candado).
 - **(2026-12-18) Usuario para los dueños de los autos** (SQL 079, `CuentaDuenio.jsx`): rol nuevo **"Dueño de auto"** (`duenio`).
   Entra a la misma página web (sin instalar nada; la app Android es para los choferes) y ve solo su cuenta, igual que en Cuentas →
   Dueños pero sin poder anotar ni borrar: el saldo, cada chofer por separado, **los totales de cada día** (cuántos viajes y cuánto le

@@ -1302,6 +1302,15 @@ body.sin-senal .pestanas { top: 40px; }
   background: var(--superficie); transform: translate(-50%, -50%);
 }
 .barrita-agregar .mas::after { transform: translate(-50%, -50%) rotate(90deg); }
+.monto-fijo { font-size: 1.15rem; font-weight: 700; }
+/* El candado del precio al cargar el viaje (23/12/2026): dentro del mismo recuadro, con su propio cuadrado. */
+.campo-con-candado { display: flex; align-items: stretch; gap: 6px; margin-top: 4px; padding: 4px; border: 1px solid var(--borde);
+  border-radius: 8px; background: var(--campo); }
+.campo-con-candado:focus-within { border-color: var(--azul-texto); }
+.campo-con-candado input { flex: 1; min-width: 0; margin: 0; border: none; background: transparent; box-shadow: none; outline: none; }
+.candado { flex-shrink: 0; width: 46px; border: 1px solid var(--borde); border-radius: 6px; background: var(--superficie-3);
+  font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.candado.cerrado { border-color: var(--ambar-borde); background: var(--ambar-fondo); }
 .sacar-renglon { border: none; background: none; padding: 4px 8px; color: var(--texto-tenue); font-size: 1rem; cursor: pointer; }
 .monto-ticket.chico { width: 6.5rem; font-size: 1rem; font-weight: 600; }
 .monto-ticket.total { width: 8.5rem; font-size: 1.25rem; font-weight: 800; color: var(--verde-texto); }

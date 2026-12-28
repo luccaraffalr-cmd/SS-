@@ -259,7 +259,7 @@ export default function MisViajes({ perfil, chofer, dosViajes = false, onSinPago
           {/* Y por km con el mapa (SQL 081, 22/12/2026). */}
           {(actual.precio != null || actual.precio_km != null) && (
             <div className="dato">
-              <small>Precio sugerido</small>
+              <small>{actual.precio_fijo && actual.precio != null ? 'Precio fijo 🔒' : 'Precio sugerido'}</small>
               {actual.precio != null && <strong>{textoPrecio(actual.precio, actual.precio_fecha)}</strong>}
               {actual.precio_km != null && (
                 <span className="texto-dato">🗺️ {textoKm(actual.km_previstos)}: <strong>{dinero(actual.precio_km)}</strong></span>
@@ -328,7 +328,7 @@ export default function MisViajes({ perfil, chofer, dosViajes = false, onSinPago
                 {/* Antes se veían solo los adjuntos de las observaciones, no el texto (auditoría del 17/11/2026). */}
                 {v.observaciones && <span className="texto-dato">📝 {v.observaciones}</span>}
                 <VerAdjuntos campo="observaciones" adjuntos={v.adjuntos} />
-                {v.precio != null && <span className="texto-dato">💲 Precio sugerido: <strong>{textoPrecio(v.precio, v.precio_fecha)}</strong></span>}
+                {v.precio != null && <span className="texto-dato">💲 {v.precio_fijo ? 'Precio fijo 🔒' : 'Precio sugerido'}: <strong>{textoPrecio(v.precio, v.precio_fecha)}</strong></span>}
                 {v.precio == null && v.precio_km != null && (
                   <span className="texto-dato">💲 Precio sugerido: <strong>{dinero(v.precio_km)}</strong> ({textoKm(v.km_previstos)})</span>
                 )}
