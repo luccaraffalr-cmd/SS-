@@ -830,6 +830,14 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   de lo que tenían para cobrar, el saldo dice **"Debe"** (antes "Cobró de más").
   - **(2026-12-18, SQL 078) Para todos o para uno:** al anotar el gasto se elige "Los 3" (se reparte) o "Solo <dueño>" (lo paga
     entero ese dueño). En la lista de Dueños, al lado del chofer, **el total de todos sus dueños juntos** ("Les falta cobrar").
+- **(2026-12-28) Gastos futuros y programados en las cuentas de los dueños** (SQL 087, pedido del dueño). Al anotar un gasto:
+  - **"Lo pagó"**: el dueño (suma a lo que le falta cobrar, como antes) o **"La remisería"** (se le descuenta).
+  - **Día futuro**: no cuenta hasta que llega ese día; mientras tanto aparece en "Próximos".
+  - **"🔁 Se repite"**: cada N días, semanas o meses (ej.: el seguro, todos los meses el 5), con un "Hasta" opcional. Se anota
+    solo ese día (a las 0:05). Si arranca el 31, en los meses más cortos va el último día.
+  - Lo pueden hacer los admins y los dueños (desde su cuenta). A una serie se le cambia el monto (vale desde el próximo) o se la
+    borra (lo ya anotado queda). Un dueño solo cambia las series que armó él, y a los admins les llega un aviso. Ahora los dueños
+    sí pueden anotar días que todavía no llegaron.
 - **(2026-12-23) Tomar un viaje sin chofer estando en viaje: un paso más.** Había choferes que, en viaje, tomaban otro sin
   querer. Ahora, antes de elegir "Lo hago ahora" o "Después", les sale "⚠️ Estás en un viaje. ¿Querés tomar otro viaje más?" con
   el "No" arriba (dos toques seguidos no toman nada). Se eligió esto en vez de no dejarlos tomar: así siguen pudiendo agarrar uno
@@ -842,7 +850,8 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
 - **(2026-12-23) Los dueños anotan en su cuenta** (SQL 082): desde su usuario, "💵 Anotar un pago" (lo que cobraron: "Se le dio
   plata", o "Le pagó" el chofer si le paga directo) y "🔧 Anotar un gasto" (un gasto del auto que pagaron: entre todos los dueños
   del auto o "Solo yo"). Cuenta enseguida, sin aprobación, y a los admins les llega un aviso. Cada dueño borra solo lo que anotó
-  él (también con aviso); lo anotado por un dueño muestra "anotó X". No pueden anotar días que todavía no llegaron.
+  él (también con aviso); lo anotado por un dueño muestra "anotó X". No pueden anotar días que todavía no llegaron (desde el
+  28/12, sí: ver gastos futuros).
 - **(2026-12-21) Los peajes de los autos de gestión son de la remisería, desde el 18/12/2026**: si el chofer de un auto con dueño
   le rinde a gestión, los peajes los cobra gestión y **no** se suman a lo que les toca a los dueños; el chofer
   los rinde igual (su saldo no cambia). Lo de antes del 18/12 queda como estaba. Si el chofer le paga directo al dueño, los

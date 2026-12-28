@@ -32,7 +32,7 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
   (login y elige la pantalla por rol) → `Gestion.jsx` (admin/operador, barra de pestañas) o `Chofer.jsx`.
   - Lógica sin pantalla: `estados.js` (nombres y tiempos), `viajes.js`, `cuentas.js` (cuentas del chofer),
     `atras.js` (botón atrás del celular: `useAtras`; scroll: `useArriba`), `notificaciones*.js`, `adjuntos.js`, `fotos.js`.
-- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 085).
+- `supabase/sql/NNN_*.sql`: todos los cambios a la base, numerados y en orden (van del 001 al 087).
 - `supabase/functions/`: `usuarios` (crear usuarios, contraseñas), `notificar` (push web + Firebase), `precio-viaje`
   (km y precio sugerido con Google Maps, SQL 081), `planilla`
   (Google Sheets), `backup` (cada noche copia las cuentas corrientes, los saldos de los choferes y las cuentas de los dueños a la planilla "Backup cuentas corrientes - Senda
@@ -79,13 +79,13 @@ Lo pendiente está en **`PENDIENTES.md`**. Las reglas del negocio completas, en 
 - `clientes`, `viajes_guardados` (con precio recomendado), `cuentas_corrientes` + `movimientos_cuenta` (saldos de clientes).
 - `ajustes_saldo`: pagos y arreglos del saldo de cada chofer (un "fijar" = saldo de arranque; con fecha futura = préstamo por
   vencer). `dolar_blue`: cotización.
-- Dueños de los autos: `duenios` (con `perfil_id` si tiene usuario), `duenios_auto` (qué autos), `movimientos_duenio`, `gastos_auto`,
+- Dueños de los autos: `duenios` (con `perfil_id` si tiene usuario), `duenios_auto` (qué autos), `movimientos_duenio`, `gastos_auto` (con `descuenta`: lo pagó la remisería; fecha futura = todavía no cuenta), `gastos_fijos` (gastos que se repiten, SQL 087),
   `cargas_nafta` (con ticket).
 - `avisos` (todas las notificaciones; `crear_aviso()` → función `notificar`), `tokens_app`, `push_suscripciones`.
 - `ubicaciones`, `historial_ubicacion` (7 días), `claves_ubicacion`, `recorridos`. `planilla_envios`, `config_app`.
 - Funciones clave: `mi_rol()`, `soy_chofer()`, `puede_gestionar()`, `asignar_pendientes()` (cron cada minuto),
   `guardar_pago()`, `cuentas_chofer()`, `saldos_choferes()`, `facturacion()`, `cuentas_clientes()`.
-  Crons: asignar-pendientes, viajes-fijos, aviso-hora-de-salir, planilla-reintentos, avisos de gestión, dolar-blue, backup-cuentas (3:00).
+  Crons: asignar-pendientes, viajes-fijos, aviso-hora-de-salir, planilla-reintentos, avisos de gestión, dolar-blue, backup-cuentas (3:00), gastos-fijos (0:05).
 
 ## Reglas del negocio (resumen; el detalle en "10 bis")
 - **Cola**: el chofer toca "Anunciarme" y entra al final; gestión lo agrega, lo saca o lo mueve (arrastrando). Al terminar

@@ -1274,6 +1274,12 @@ body.sin-senal .pestanas { top: 40px; }
 
 /* Cuenta del chofer: préstamos que todavía no vencieron (18/12/2026) */
 .por-vencer { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--amarillo); }
+/* Gastos programados de los dueños (SQL 087). */
+.gasto-fijo { flex-wrap: wrap; }
+.botones-gasto-fijo { display: flex; gap: 6px; }
+.cambiar-monto { display: flex; gap: 6px; width: 100%; align-items: center; }
+.cambiar-monto input { flex: 1; min-width: 0; }
+.cada-cuanto { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
 
 /* ⚙️ Ajustes: Claro / Oscuro / Automático (21/12/2026) */
 .partes-cuentas.elegir-tema { margin: 0; max-width: none; }

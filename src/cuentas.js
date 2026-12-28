@@ -95,8 +95,11 @@ export const DUENIOS_DESDE = '2026-12-15'
 // partes iguales entre los dueños, en el día del viaje. Le resta lo que se le dio (o le pagó directo el chofer) y le suma su parte
 // de los gastos del auto (seguro, arreglos: SQL 076, 18/12/2026, también en partes iguales; o entero, si es solo de él: SQL 078, con
 // duenio_id). Los gastos los pagan los dueños y la remisería se los devuelve (21/12/2026: antes restaban). Se le pasan solo los gastos del auto que son de todos o de él. "fijar": lo que le faltaba cobrar al empezar ese día.
+// Desde el 23/12/2026 (SQL 087): un gasto puede descontarle en vez de sumarle (descuenta: lo pagó la remisería), y los gastos con un
+// día que todavía no llegó no cuentan: van en "proximos" y cuentan solos ese día (como los préstamos por vencer del chofer).
 // Saldo positivo = le falta cobrar.
-export function cuentaDelDuenio(diasDelChofer, cantidadDuenios, movimientos, gastos = []) {
+export function cuentaDelDuenio(diasDelChofer, cantidadDuenios, movimientos, gastos = [], hoy = hoyLocal()) {
+  const parteDe = (g) => num(g.monto) / (g.duenio_id ? 1 : cantidadDuenios) // su parte: entera si es solo de él
   const fijado = movimientos.filter((m) => m.tipo === 'fijar').sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id).at(-1)
   const desde = fijado?.fecha ?? DUENIOS_DESDE
   const porDia = new Map()
@@ -112,19 +115,22 @@ export function cuentaDelDuenio(diasDelChofer, cantidadDuenios, movimientos, gas
     e.cargas.push(...(d.cargas ?? [])) // las cargas de nafta del chofer, con el ticket (para que el dueño las vea)
   }
   for (const m of movimientos) if (m.fecha >= desde) delDia(m.fecha).movimientos.push(m)
-  for (const g of gastos) if (g.fecha >= desde) delDia(g.fecha).gastos.push(g)
+  for (const g of gastos) if (g.fecha >= desde && g.fecha <= hoy) delDia(g.fecha).gastos.push(g)
+  const proximos = gastos.filter((g) => g.fecha > hoy).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
+    .map((g) => ({ ...g, parte: redondo(parteDe(g)) }))
   const dias = [...porDia.values()].sort((a, b) => a.dia.localeCompare(b.dia))
   let saldo = 0
   for (const d of dias) {
     const f = d.movimientos.filter((m) => m.tipo === 'fijar').at(-1)
     if (f) saldo = num(f.monto)
     d.cobro = d.movimientos.filter((m) => m.tipo !== 'fijar').reduce((s, m) => s + num(m.monto), 0)
-    d.gasto = redondo(d.gastos.reduce((s, g) => s + num(g.monto) / (g.duenio_id ? 1 : cantidadDuenios), 0)) // su parte
-    saldo = redondo(saldo + d.leToca + d.gasto - d.cobro)
+    d.gasto = redondo(d.gastos.filter((g) => !g.descuenta).reduce((s, g) => s + parteDe(g), 0)) // los que pagó el dueño
+    d.descuento = redondo(d.gastos.filter((g) => g.descuenta).reduce((s, g) => s + parteDe(g), 0)) // los que pagó la remisería
+    saldo = redondo(saldo + d.leToca + d.gasto - d.descuento - d.cobro)
     d.leToca = redondo(d.leToca)
     d.saldo = saldo
   }
-  return { dias, saldo, desde }
+  return { dias, saldo, desde, proximos }
 }
 
 // Hoy, en la hora de la compu o el celular (como fechaLocal de viajes.js).

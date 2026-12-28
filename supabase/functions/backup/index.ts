@@ -54,7 +54,7 @@ Deno.serve(async () => {
         // deno-lint-ignore no-explicit-any
         ch.movimientos_duenio.filter((m: any) => m.duenio_id === x.id),
         // deno-lint-ignore no-explicit-any
-        ch.gastos_auto.filter((g: any) => g.chofer_id === x.chofer_id && (!g.duenio_id || g.duenio_id === x.id)))
+        ch.gastos_auto.filter((g: any) => g.chofer_id === x.chofer_id && (!g.duenio_id || g.duenio_id === x.id)), hoy)
       return { duenioId: x.duenio_id, duenio: t(x.duenio), chofer: t(x.chofer), saldo: cuenta.saldo }
     })
     const duenios = new Map<number, { nombre: string; saldo: number }>()
@@ -113,10 +113,18 @@ Deno.serve(async () => {
           n(m.monto), t(m.motivo), t(m.quien), cargado(m.creado_en), n(m.id)]),
       ],
       'Gastos de autos': [
-        ['Auto de', 'De', 'Fecha', 'Monto', 'Motivo', 'Quién', 'Cargado', 'N.º'],
+        ['Auto de', 'De', 'Fecha', 'Monto', 'Motivo', 'Lo pagó', 'Quién', 'Cargado', 'N.º'],
         // deno-lint-ignore no-explicit-any
         ...ch.gastos_auto.map((g: any) => [choferDe.get(g.chofer_id) ?? '?', g.duenio_id ? nombreDuenio.get(g.duenio_id) ?? '?' : 'Todos los dueños',
-          t(g.fecha), n(g.monto), t(g.motivo), t(g.quien), cargado(g.creado_en), n(g.id)]),
+          t(g.fecha), n(g.monto), t(g.motivo), g.descuenta ? 'La remisería' : 'El dueño', t(g.quien), cargado(g.creado_en), n(g.id)]),
+      ],
+      // SQL 087: los gastos que se repiten (cada uno se anota solo el día que llega, y desde ahí está en "Gastos de autos").
+      'Gastos programados': [
+        ['Auto de', 'De', 'Motivo', 'Monto', 'Lo pagó', 'Cada', 'Unidad', 'Primero', 'Próximo', 'Hasta', 'Quién', 'N.º'],
+        // deno-lint-ignore no-explicit-any
+        ...(ch.gastos_fijos ?? []).map((f: any) => [choferDe.get(f.chofer_id) ?? '?', f.duenio_id ? nombreDuenio.get(f.duenio_id) ?? '?' : 'Todos los dueños',
+          t(f.motivo), n(f.monto), f.descuenta ? 'La remisería' : 'El dueño', n(f.cada), t(f.unidad), t(f.desde), t(f.proxima), t(f.hasta),
+          t(f.quien), n(f.id)]),
       ],
     }
     const HISTORIAL = 'Historial de saldos'

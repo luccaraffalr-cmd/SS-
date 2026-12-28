@@ -16,12 +16,14 @@ export default function CuentasDuenios() {
   const [abierto, setAbierto] = useState(null) // id del dueño
 
   async function cargar() {
-    const [d, m, g] = await Promise.all([
+    const [d, m, g, fi] = await Promise.all([
       supabase.from('duenios_auto').select('id, chofer_id, duenio_id, duenios(nombre, perfil_id), perfiles(nombre)').order('id'),
       supabase.from('movimientos_duenio').select('id, duenio_id, fecha, tipo, monto, motivo, creado_en, creado_por').order('fecha').order('id'),
-      supabase.from('gastos_auto').select('id, chofer_id, duenio_id, fecha, monto, motivo, creado_por').order('fecha').order('id'),
+      supabase.from('gastos_auto').select('id, chofer_id, duenio_id, fecha, monto, motivo, descuenta, creado_por').order('fecha').order('id'),
+      supabase.from('gastos_fijos').select('id, chofer_id, duenio_id, monto, motivo, descuenta, cada, unidad, desde, proxima, hasta, creado_por')
+        .order('proxima').order('id'),
     ])
-    const err = d.error || m.error || g.error
+    const err = d.error || m.error || g.error || fi.error
     if (err) return setError('No se pudieron cargar las cuentas: ' + textoError(err))
     const choferes = [...new Set(d.data.map((x) => x.chofer_id))]
     const respuestas = await Promise.all(choferes.map((id) => supabase.rpc('cuentas_chofer', { p_chofer: id })))
@@ -30,7 +32,9 @@ export default function CuentasDuenios() {
     const cuentas = new Map(choferes.map((id, i) => [id, armarCuentas(respuestas[i].data)]))
     // Lo que anotó un dueño desde su usuario (SQL 082): se muestra quién fue.
     const nombreDeDuenio = new Map(d.data.filter((x) => x.duenios?.perfil_id).map((x) => [x.duenios.perfil_id, x.duenios.nombre]))
-    for (const x of [...m.data, ...g.data]) x.anoto = nombreDeDuenio.get(x.creado_por) ?? null
+    for (const x of [...m.data, ...g.data, ...fi.data]) x.anoto = nombreDeDuenio.get(x.creado_por) ?? null
+    // Los programados que todavía tienen alguno por delante (SQL 087).
+    const fijos = fi.data.filter((x) => !x.hasta || x.proxima <= x.hasta)
 
     const porDuenio = new Map()
     for (const x of d.data) {
@@ -44,6 +48,7 @@ export default function CuentasDuenios() {
         cuenta: cuentaDelDuenio(c.dias, delAuto.length, m.data.filter((mv) => mv.duenio_id === x.id),
           // Los gastos del auto que son de todos, y los que son solo de él (SQL 078).
           g.data.filter((gasto) => gasto.chofer_id === x.chofer_id && (!gasto.duenio_id || gasto.duenio_id === x.id))),
+        fijos: fijos.filter((y) => y.chofer_id === x.chofer_id && (!y.duenio_id || y.duenio_id === x.id)),
       })
     }
     const lista = [...porDuenio.values()].map((x) => {
@@ -138,6 +143,7 @@ export function Duenio({ duenio, alCambiar, comoDuenio = false }) {
           {a.otros.length > 0 && <small className="ayuda">Con {a.otros.join(' y ')}</small>}
           {!a.conDuenio && !comoDuenio && <p className="aviso error sin-margen">Falta la parte del dueño en la ficha de {a.chofer.nombre}.</p>}
           <AnotarEnAuto auto={a} comoDuenio={comoDuenio} alGuardar={alCambiar} />
+          <Proximos auto={a} comoDuenio={comoDuenio} alCambiar={alCambiar} />
           {[...a.cuenta.dias].reverse().map((d) => <DiaDuenio key={d.dia} d={d} auto={a} comoDuenio={comoDuenio} alCambiar={alCambiar} />)}
         </div>
       ))}
@@ -161,6 +167,7 @@ function DiaDuenio({ d, auto, comoDuenio, alCambiar }) {
       <dl className="filas-cuentas">
         <div><dt>Le toca de ese día</dt><dd>{dinero(d.leToca)}</dd></div>
         {d.gasto > 0 && <div><dt>{auto.otros.length > 0 ? 'Su parte de los gastos' : 'Gastos'}</dt><dd>{dinero(d.gasto)}</dd></div>}
+        {d.descuento > 0 && <div><dt>Pagado por la remisería</dt><dd>−{dinero(d.descuento)}</dd></div>}
         {d.cobro > 0 && <div><dt>Cobró</dt><dd>{dinero(d.cobro)}</dd></div>}
         <div><dt>{d.saldo < -0.005 ? 'Debe' : 'Le falta cobrar'} al terminar el día</dt><dd>{dinero(Math.abs(d.saldo))}</dd></div>
       </dl>
@@ -267,7 +274,7 @@ function NuevoMovimiento({ auto, comoDuenio, alCerrar, alGuardar }) {
 }
 
 // Un gasto del auto (seguro, arreglos…; SQL 076, 18/12/2026): se reparte en partes iguales entre los dueños del auto.
-function Gasto({ g, auto, comoDuenio, alBorrar }) {
+function Gasto({ g, auto, comoDuenio, alBorrar, conDia = false }) {
   const [borrando, setBorrando] = useState(false)
   async function borrar() {
     if (!window.confirm(`¿Borrar el gasto "${g.motivo}"?`)) return
@@ -282,11 +289,92 @@ function Gasto({ g, auto, comoDuenio, alBorrar }) {
   return (
     <div className="ajuste-cuentas">
       <span>
-        🔧 {g.motivo}: {dinero(g.monto)}
+        🔧 {conDia && <strong>{fechaCorta(new Date(g.fecha + 'T12:00'))} · </strong>}{g.motivo}: {dinero(g.monto)}
         {auto.otros.length > 0 && (g.duenio_id ? ` (solo ${auto.duenio})` : ` (entre los ${auto.otros.length + 1})`)}
+        {g.descuenta && ' · lo pagó la remisería'}
         <Anoto quien={g.anoto} vos={comoDuenio && g.mio} />
       </span>
       {(!comoDuenio || g.mio) && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
+    </div>
+  )
+}
+
+// "Próximos" de cada auto (SQL 087, 23/12/2026): los gastos programados que se repiten y los gastos con un día que todavía no llegó.
+// No cuentan en el saldo hasta ese día.
+function Proximos({ auto, comoDuenio, alCambiar }) {
+  const { proximos } = auto.cuenta
+  if (!auto.fijos.length && !proximos.length) return null
+  return (
+    <div className="por-vencer">
+      <strong>Próximos</strong>
+      {auto.fijos.map((f) => <GastoFijo key={'f' + f.id} f={f} auto={auto} comoDuenio={comoDuenio} alCambiar={alCambiar} />)}
+      {proximos.map((g) => <Gasto key={'g' + g.id} g={g} auto={auto} comoDuenio={comoDuenio} alBorrar={alCambiar} conDia />)}
+    </div>
+  )
+}
+
+const UNIDADES = { dia: ['día', 'días'], semana: ['semana', 'semanas'], mes: ['mes', 'meses'] }
+function textoCada(cada, unidad, desde) {
+  if (Number(cada) === 1) {
+    return unidad === 'dia' ? 'todos los días' : unidad === 'semana' ? 'todas las semanas' : `todos los meses el ${Number(desde.slice(8))}`
+  }
+  return `cada ${cada} ${UNIDADES[unidad][1]}`
+}
+
+// Un gasto programado: cada cuánto, el próximo y hasta cuándo. Se le cambia el monto (los que vienen) o se borra (los que ya se
+// anotaron quedan).
+function GastoFijo({ f, auto, comoDuenio, alCambiar }) {
+  const [editando, setEditando] = useState(false)
+  const [monto, setMonto] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState('')
+  const puede = !comoDuenio || f.mio
+
+  async function cambiar(nuevo) {
+    setError('')
+    setOcupado(true)
+    const { error } = await supabase.rpc('cambiar_gasto_fijo', nuevo === null ? { p_id: f.id } : { p_id: f.id, p_monto: nuevo })
+    setOcupado(false)
+    if (error) return setError('No se pudo guardar: ' + textoError(error))
+    setEditando(false)
+    alCambiar()
+  }
+  function borrar() {
+    if (window.confirm(`¿Borrar el gasto programado "${f.motivo}"? Los que ya se anotaron quedan.`)) cambiar(null)
+  }
+  function guardar(e) {
+    e.preventDefault()
+    const importe = leerImporte(monto)
+    if (!importe) return setError('Escribí el monto.')
+    cambiar(importe)
+  }
+  return (
+    <div className="ajuste-cuentas gasto-fijo">
+      <span>
+        🔁 {f.motivo}: {dinero(f.monto)}
+        {auto.otros.length > 0 && (f.duenio_id ? ` (solo ${auto.duenio})` : ` (entre los ${auto.otros.length + 1})`)}
+        {f.descuenta && ' · lo pagó la remisería'}
+        <br />
+        <small>
+          {textoCada(f.cada, f.unidad, f.desde)} · el próximo, {fechaCorta(new Date(f.proxima + 'T12:00'))}
+          {f.hasta && ` · hasta el ${fechaCorta(new Date(f.hasta + 'T12:00'))}`}
+        </small>
+        <Anoto quien={f.anoto} vos={comoDuenio && f.mio} />
+      </span>
+      {puede && !editando && (
+        <span className="botones-gasto-fijo">
+          <button type="button" className="boton-chico" onClick={() => { setMonto(''); setEditando(true) }}>Cambiar monto</button>
+          <button type="button" className="boton-chico" disabled={ocupado} onClick={borrar}>Borrar</button>
+        </span>
+      )}
+      {editando && (
+        <form className="cambiar-monto" onSubmit={guardar}>
+          <input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder={String(Number(f.monto))} autoFocus />
+          <button type="button" className="boton-chico" onClick={() => setEditando(false)}>Cancelar</button>
+          <button className="boton-chico" disabled={ocupado}>Guardar</button>
+        </form>
+      )}
+      {error && <p className="aviso error sin-margen">{error}</p>}
     </div>
   )
 }
@@ -314,7 +402,7 @@ export function armarCuentaDeDuenio(datos) {
     const c = armarCuentas({ viajes: a.viajes, cargas: a.cargas, parte_duenio: a.parte_duenio, duenio_directo: a.duenio_directo })
     return {
       id: a.id, duenio: datos.nombre, chofer: { id: a.chofer_id, nombre: a.chofer }, conDuenio: c.conDuenio, directo: c.directo,
-      otros: a.otros, cuenta: cuentaDelDuenio(c.dias, a.otros.length + 1, a.movimientos, a.gastos),
+      otros: a.otros, cuenta: cuentaDelDuenio(c.dias, a.otros.length + 1, a.movimientos, a.gastos), fijos: a.fijos ?? [],
     }
   }).sort((a, b) => a.directo - b.directo || a.chofer.nombre.localeCompare(b.chofer.nombre))
   return { nombre: datos.nombre, autos, saldo: redondo(autos.reduce((s, a) => s + a.cuenta.saldo, 0)) }
@@ -325,6 +413,12 @@ function NuevoGasto({ auto, comoDuenio, alCerrar, alGuardar }) {
   const [monto, setMonto] = useState('')
   const [fecha, setFecha] = useState(fechaLocal())
   const [soloEl, setSoloEl] = useState(false) // de todos los dueños del auto o solo de este (SQL 078, 18/12/2026)
+  // SQL 087 (23/12/2026): quién lo pagó (el dueño: le suma; la remisería: le descuenta), y si se repite.
+  const [descuenta, setDescuenta] = useState(false)
+  const [repite, setRepite] = useState(false)
+  const [cada, setCada] = useState('1')
+  const [unidad, setUnidad] = useState('mes')
+  const [hasta, setHasta] = useState('')
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
 
@@ -335,12 +429,23 @@ function NuevoGasto({ auto, comoDuenio, alCerrar, alGuardar }) {
     const importe = leerImporte(monto)
     if (!importe) return setError('Escribí el monto.')
     if (!fecha) return setError('Elegí el día.')
+    const veces = Number(cada)
+    if (repite && (!Number.isInteger(veces) || veces < 1)) return setError('Elegí cada cuánto se repite.')
+    if (repite && fecha < fechaLocal()) return setError('El primer día tiene que ser hoy o más adelante.')
+    if (repite && hasta && hasta < fecha) return setError('El último día no puede ser antes del primero.')
     setGuardando(true)
-    const { error } = comoDuenio
-      ? await supabase.rpc('duenio_anotar_gasto', { p_auto: auto.id, p_monto: importe, p_fecha: fecha, p_motivo: motivo.trim(), p_solo_yo: soloEl })
-      : await supabase.from('gastos_auto').insert({
-        chofer_id: auto.chofer.id, duenio_id: soloEl ? auto.id : null, fecha, monto: importe, motivo: motivo.trim(),
+    const { error } = repite
+      ? await supabase.rpc('programar_gasto', {
+        p_auto: auto.id, p_monto: importe, p_motivo: motivo.trim(), p_descuenta: descuenta, p_solo: soloEl, p_desde: fecha,
+        p_cada: veces, p_unidad: unidad, p_hasta: hasta || null,
       })
+      : comoDuenio
+        ? await supabase.rpc('duenio_anotar_gasto', {
+          p_auto: auto.id, p_monto: importe, p_fecha: fecha, p_motivo: motivo.trim(), p_solo_yo: soloEl, p_descuenta: descuenta,
+        })
+        : await supabase.from('gastos_auto').insert({
+          chofer_id: auto.chofer.id, duenio_id: soloEl ? auto.id : null, fecha, monto: importe, motivo: motivo.trim(), descuenta,
+        })
     setGuardando(false)
     if (error) return setError('No se pudo guardar: ' + textoError(error))
     alGuardar()
@@ -358,7 +463,32 @@ function NuevoGasto({ auto, comoDuenio, alCerrar, alGuardar }) {
           </select>
         </label>
       )}
-      <label>Día<input type="date" value={fecha} max={comoDuenio ? fechaLocal() : undefined} onChange={(e) => setFecha(e.target.value)} /></label>
+      <label>
+        Lo pagó
+        <select value={descuenta ? 'remiseria' : 'duenio'} onChange={(e) => setDescuenta(e.target.value === 'remiseria')}>
+          <option value="duenio">{comoDuenio ? 'Yo' : auto.otros.length > 0 && !soloEl ? 'Los dueños' : auto.duenio}</option>
+          <option value="remiseria">La remisería</option>
+        </select>
+      </label>
+      <label>{repite ? 'Primer día' : 'Día'}<input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+      <label className="casilla">
+        <input type="checkbox" checked={repite} onChange={(e) => setRepite(e.target.checked)} />
+        🔁 Se repite
+      </label>
+      {repite && (
+        <>
+          <div className="cada-cuanto">
+            <label>Cada<input type="number" inputMode="numeric" min="1" max="365" value={cada} onChange={(e) => setCada(e.target.value)} /></label>
+            <label>
+              &nbsp;
+              <select value={unidad} onChange={(e) => setUnidad(e.target.value)}>
+                {Object.entries(UNIDADES).map(([k, [uno, varios]]) => <option key={k} value={k}>{Number(cada) === 1 ? uno : varios}</option>)}
+              </select>
+            </label>
+          </div>
+          <label>Hasta<input type="date" value={hasta} min={fecha} onChange={(e) => setHasta(e.target.value)} /></label>
+        </>
+      )}
       {error && <p className="aviso error sin-margen">{error}</p>}
       <div className="dos-columnas">
         <button type="button" className="boton secundario" onClick={alCerrar}>Cancelar</button>

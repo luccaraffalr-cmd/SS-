@@ -1,6 +1,9 @@
-# Pendientes — Senda Segura (actualizado el 23/12/2026)
+# Pendientes — Senda Segura (actualizado el 28/12/2026)
 
 ## 1. Hecho últimamente
+- Gastos futuros y programados en las cuentas de los dueños (SQL 087 corrido, 28/12, publicado): "Lo pagó" el dueño o la
+  remisería, días futuros ("Próximos") y "🔁 Se repite" cada N días/semanas/meses, se anota solo. Admins y dueños. Probado en la
+  base (rollback) y con datos inventados; el backup los copia en "Gastos programados".
 - Copia de las cuentas en Drive (SQL 083 y 084 corridos, función `backup` subida, 23/12): todas las noches a las 3:00, en la
   planilla "Backup cuentas corrientes - Senda Segura": cuentas corrientes, saldos y ajustes de los choferes, y cuentas, pagos y
   gastos de los dueños, más el historial de saldos. Revisada: los saldos dan igual que en la app.
