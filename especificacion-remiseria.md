@@ -832,6 +832,8 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
     entero ese dueño). En la lista de Dueños, al lado del chofer, **el total de todos sus dueños juntos** ("Les falta cobrar").
 - **(2026-12-28) Gastos futuros y programados en las cuentas de los dueños** (SQL 087, pedido del dueño). Al anotar un gasto:
   - **"Lo pagó"**: el dueño (suma a lo que le falta cobrar, como antes) o **"La remisería"** (se le descuenta).
+    Desde el 29/12/2026, cuando lo anota gestión **arranca marcado "La remisería"** (resta; ej. el seguro); el dueño que anota
+    su gasto arranca con "Yo" (pedido del usuario).
   - **Día futuro**: no cuenta hasta que llega ese día; mientras tanto aparece en "Próximos".
   - **"🔁 Se repite"**: cada N días, semanas o meses (ej.: el seguro, todos los meses el 5), con un "Hasta" opcional. Se anota
     solo ese día (a las 0:05). Si arranca el 31, en los meses más cortos va el último día.

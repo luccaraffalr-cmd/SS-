@@ -414,7 +414,9 @@ function NuevoGasto({ auto, comoDuenio, alCerrar, alGuardar }) {
   const [fecha, setFecha] = useState(fechaLocal())
   const [soloEl, setSoloEl] = useState(false) // de todos los dueños del auto o solo de este (SQL 078, 18/12/2026)
   // SQL 087 (23/12/2026): quién lo pagó (el dueño: le suma; la remisería: le descuenta), y si se repite.
-  const [descuenta, setDescuenta] = useState(false)
+  // Desde el 29/12/2026 gestión arranca con "La remisería" (el seguro y casi todo lo paga la remisería: le resta); el dueño que
+  // anota su gasto, con "Yo".
+  const [descuenta, setDescuenta] = useState(!comoDuenio)
   const [repite, setRepite] = useState(false)
   const [cada, setCada] = useState('1')
   const [unidad, setUnidad] = useState('mes')
