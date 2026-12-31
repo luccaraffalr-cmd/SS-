@@ -830,6 +830,10 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   de lo que tenían para cobrar, el saldo dice **"Debe"** (antes "Cobró de más").
   - **(2026-12-18, SQL 078) Para todos o para uno:** al anotar el gasto se elige "Los 3" (se reparte) o "Solo <dueño>" (lo paga
     entero ese dueño). En la lista de Dueños, al lado del chofer, **el total de todos sus dueños juntos** ("Les falta cobrar").
+- **(2026-12-31) La cuenta del dueño le habla a él y con textos cortos** (pedido del usuario): "Te falta cobrar" / "Debés" /
+  "Estás al día", "Te toca", "Cobraste", "Te pagó <chofer>", "(solo vos)"; botones "💵 Cobré" y "🔧 Gasto". Los colores, desde
+  su lado: verde lo que le falta cobrar, rojo lo que debe (antes se veían al revés, como los ve gestión). "Te toca" solo los días
+  con viajes. En gestión, textos igual de cortos ("Le toca", "Pagó la remisería", "Saldo inicial", "💵 Pago", "Nota").
 - **(2026-12-31) Los avisos del chofer al cliente van por el link de seguimiento** (SQL 088, `avisos_cliente`). Problema: algunos
   clientes, después de que el chofer les escribía por WhatsApp, le pedían los viajes siguientes a él y no a la remisería
   (incómodo, y un chofer se puede quedar con el cliente). Si el viaje tiene link, "⏱️ En 5 minutos llego", "⏳ Estoy con demora" y

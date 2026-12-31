@@ -109,13 +109,19 @@ export default function CuentasDuenios() {
 }
 
 const redondo = (n) => Math.round(n * 100) / 100
-const textoSaldoDuenio = (saldo, varios = false) => (Math.abs(saldo) < 0.005 ? (varios ? 'Están al día' : 'Está al día')
-  : saldo > 0 ? (varios ? 'Les falta cobrar' : 'Le falta cobrar') : (varios ? 'Deben' : 'Debe'))
+// vos: el mismo dueño, con su usuario (31/12/2026: se le habla a él).
+const textoSaldoDuenio = (saldo, varios = false, vos = false) => (Math.abs(saldo) < 0.005
+  ? (vos ? 'Estás al día' : varios ? 'Están al día' : 'Está al día')
+  : saldo > 0 ? (vos ? 'Te falta cobrar' : varios ? 'Les falta cobrar' : 'Le falta cobrar')
+  : (vos ? 'Debés' : varios ? 'Deben' : 'Debe'))
+// Rojo = en contra del que mira (como en la cuenta del chofer): para gestión, lo que le falta cobrar al dueño; para el dueño, lo que debe.
+const colorSaldoDuenio = (saldo, vos = false) => (saldo > 0.005 ? (vos ? ' verde' : ' rojo')
+  : saldo < -0.005 ? (vos ? ' rojo' : ' verde') : '')
 
-function SaldoFila({ saldo, varios = false }) {
+function SaldoFila({ saldo, varios = false, vos = false }) {
   return (
-    <span className={'saldo-fila' + (saldo > 0.005 ? ' rojo' : saldo < -0.005 ? ' verde' : '')}>
-      <small>{textoSaldoDuenio(saldo, varios)}</small>
+    <span className={'saldo-fila' + colorSaldoDuenio(saldo, vos)}>
+      <small>{textoSaldoDuenio(saldo, varios, vos)}</small>
       {Math.abs(saldo) > 0.005 && <strong>{dinero(Math.abs(saldo))}</strong>}
     </span>
   )
@@ -130,15 +136,15 @@ export function Duenio({ duenio, alCambiar, comoDuenio = false }) {
   return (
     <section className="mis-cuentas fija">
       <h1>{duenio.nombre}</h1>
-      <div className={'saldo-grande' + (saldo > 0.005 ? ' rojo' : saldo < -0.005 ? ' verde' : '')}>
-        <span>{textoSaldoDuenio(saldo)}</span>
+      <div className={'saldo-grande' + colorSaldoDuenio(saldo, comoDuenio)}>
+        <span>{textoSaldoDuenio(saldo, false, comoDuenio)}</span>
         {Math.abs(saldo) >= 0.005 && <strong>{dinero(Math.abs(saldo))}</strong>}
       </div>
       {duenio.autos.map((a) => (
         <div key={a.id} className="auto-duenio">
           <div className="titulo-auto-duenio">
             <h2>{a.chofer.nombre}</h2>
-            {varios && <SaldoFila saldo={a.cuenta.saldo} />}
+            {varios && <SaldoFila saldo={a.cuenta.saldo} vos={comoDuenio} />}
           </div>
           {a.otros.length > 0 && <small className="ayuda">Con {a.otros.join(' y ')}</small>}
           {!a.conDuenio && !comoDuenio && <p className="aviso error sin-margen">Falta la parte del dueño en la ficha de {a.chofer.nombre}.</p>}
@@ -164,12 +170,17 @@ function DiaDuenio({ d, auto, comoDuenio, alCambiar }) {
         </span>
         <span>{dinero(d.saldo)}</span>
       </summary>
+      {/* Textos cortos (31/12/2026); "Le toca" solo si hubo algo que repartir. */}
       <dl className="filas-cuentas">
-        <div><dt>Le toca de ese día</dt><dd>{dinero(d.leToca)}</dd></div>
-        {d.gasto > 0 && <div><dt>{auto.otros.length > 0 ? 'Su parte de los gastos' : 'Gastos'}</dt><dd>{dinero(d.gasto)}</dd></div>}
-        {d.descuento > 0 && <div><dt>Pagado por la remisería</dt><dd>−{dinero(d.descuento)}</dd></div>}
-        {d.cobro > 0 && <div><dt>Cobró</dt><dd>{dinero(d.cobro)}</dd></div>}
-        <div><dt>{d.saldo < -0.005 ? 'Debe' : 'Le falta cobrar'} al terminar el día</dt><dd>{dinero(Math.abs(d.saldo))}</dd></div>
+        {(d.viajes > 0 || Math.abs(d.leToca) >= 0.005) && (
+          <div><dt>{comoDuenio ? 'Te toca' : 'Le toca'}</dt><dd>{dinero(d.leToca)}</dd></div>
+        )}
+        {d.gasto > 0 && (
+          <div><dt>{auto.otros.length > 0 ? (comoDuenio ? 'Tu parte de gastos' : 'Su parte de gastos') : 'Gastos'}</dt><dd>{dinero(d.gasto)}</dd></div>
+        )}
+        {d.descuento > 0 && <div><dt>Pagó la remisería</dt><dd>−{dinero(d.descuento)}</dd></div>}
+        {d.cobro > 0 && <div><dt>{comoDuenio ? 'Cobraste' : 'Cobró'}</dt><dd>{dinero(d.cobro)}</dd></div>}
+        <div><dt>{textoSaldoDuenio(d.saldo, false, comoDuenio)}</dt><dd>{dinero(Math.abs(d.saldo))}</dd></div>
       </dl>
       {d.cargas.map((n) => <CargaNafta key={'n' + n.id} n={n} />)}
       {d.gastos.map((g) => <Gasto key={'g' + g.id} g={g} auto={auto} comoDuenio={comoDuenio} alBorrar={alCambiar} />)}
@@ -191,9 +202,9 @@ function Movimiento({ m, auto, comoDuenio, alBorrar }) {
     if (error) window.alert('No se pudo borrar: ' + textoError(error))
     else alBorrar()
   }
-  const texto = m.tipo === 'fijar' ? `Le faltaba cobrar ${dinero(m.monto)} al empezar el día`
-    : m.tipo === 'pago_chofer' ? `Le pagó ${auto.chofer.nombre}: ${dinero(m.monto)}`
-    : `Se le dio ${dinero(m.monto)}`
+  const texto = m.tipo === 'fijar' ? `Saldo inicial: ${dinero(m.monto)}`
+    : m.tipo === 'pago_chofer' ? `${comoDuenio ? 'Te' : 'Le'} pagó ${auto.chofer.nombre}: ${dinero(m.monto)}`
+    : comoDuenio ? `Cobraste ${dinero(m.monto)}` : `Se le dio ${dinero(m.monto)}`
   return (
     <div className="ajuste-cuentas">
       <span>💵 {texto}{m.motivo ? ` — ${m.motivo}` : ''}<Anoto quien={m.anoto} vos={comoDuenio && m.mio} /></span>
@@ -210,8 +221,8 @@ function AnotarEnAuto({ auto, comoDuenio, alGuardar }) {
   if (abierto === 'gasto') return <NuevoGasto auto={auto} comoDuenio={comoDuenio} alCerrar={() => setAbierto(null)} alGuardar={listo} />
   return (
     <div className="dos-columnas">
-      <button type="button" className="boton secundario" onClick={() => setAbierto('pago')}>💵 Anotar un pago</button>
-      <button type="button" className="boton secundario" onClick={() => setAbierto('gasto')}>🔧 Anotar un gasto</button>
+      <button type="button" className="boton secundario" onClick={() => setAbierto('pago')}>{comoDuenio ? '💵 Cobré' : '💵 Pago'}</button>
+      <button type="button" className="boton secundario" onClick={() => setAbierto('gasto')}>🔧 Gasto</button>
     </div>
   )
 }
@@ -263,7 +274,7 @@ function NuevoMovimiento({ auto, comoDuenio, alCerrar, alGuardar }) {
       <label>
         Día<input type="date" value={fecha} max={comoDuenio ? fechaLocal() : undefined} onChange={(e) => setFecha(e.target.value)} />
       </label>
-      <label>Motivo (si hace falta)<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ej: transferencia" /></label>
+      <label>Nota<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ej: transferencia" /></label>
       {error && <p className="aviso error sin-margen">{error}</p>}
       <div className="dos-columnas">
         <button type="button" className="boton secundario" onClick={alCerrar}>Cancelar</button>
@@ -290,8 +301,8 @@ function Gasto({ g, auto, comoDuenio, alBorrar, conDia = false }) {
     <div className="ajuste-cuentas">
       <span>
         🔧 {conDia && <strong>{fechaCorta(new Date(g.fecha + 'T12:00'))} · </strong>}{g.motivo}: {dinero(g.monto)}
-        {auto.otros.length > 0 && (g.duenio_id ? ` (solo ${auto.duenio})` : ` (entre los ${auto.otros.length + 1})`)}
-        {g.descuenta && ' · lo pagó la remisería'}
+        {auto.otros.length > 0 && (g.duenio_id ? ` (solo ${comoDuenio ? 'vos' : auto.duenio})` : ` (entre los ${auto.otros.length + 1})`)}
+        {g.descuenta && ' · pagó la remisería'}
         <Anoto quien={g.anoto} vos={comoDuenio && g.mio} />
       </span>
       {(!comoDuenio || g.mio) && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
@@ -352,11 +363,11 @@ function GastoFijo({ f, auto, comoDuenio, alCambiar }) {
     <div className="ajuste-cuentas gasto-fijo">
       <span>
         🔁 {f.motivo}: {dinero(f.monto)}
-        {auto.otros.length > 0 && (f.duenio_id ? ` (solo ${auto.duenio})` : ` (entre los ${auto.otros.length + 1})`)}
-        {f.descuenta && ' · lo pagó la remisería'}
+        {auto.otros.length > 0 && (f.duenio_id ? ` (solo ${comoDuenio ? 'vos' : auto.duenio})` : ` (entre los ${auto.otros.length + 1})`)}
+        {f.descuenta && ' · paga la remisería'}
         <br />
         <small>
-          {textoCada(f.cada, f.unidad, f.desde)} · el próximo, {fechaCorta(new Date(f.proxima + 'T12:00'))}
+          {textoCada(f.cada, f.unidad, f.desde)} · próximo: {fechaCorta(new Date(f.proxima + 'T12:00'))}
           {f.hasta && ` · hasta el ${fechaCorta(new Date(f.hasta + 'T12:00'))}`}
         </small>
         <Anoto quien={f.anoto} vos={comoDuenio && f.mio} />
