@@ -19,7 +19,10 @@ export default function MisCuentas({ choferId = null, fijo = false, titulo = 'Hi
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   const [recarga, setRecarga] = useState(0)
+  const [texto, setTexto] = useState('') // buscador de viajes
+  const buscando = texto.trim().length >= 2
   useAtras(!fijo && desplegado, () => setDesplegado(false))
+  useAtras(buscando, () => setTexto('')) // el botón atrás borra la búsqueda
 
   // Se lee de nuevo cada vez que se abre (por si se cargó un pago mientras tanto).
   useEffect(() => {
@@ -69,10 +72,39 @@ export default function MisCuentas({ choferId = null, fijo = false, titulo = 'Hi
           {/* Cargas de nafta con el ticket (17/12/2026, SQL 073): por ahora, los que manejan un auto que no es suyo. */}
           {vos && datos.conDuenio && <NuevaCarga alGuardar={() => setRecarga(recarga + 1)} />}
           {datos.dias.length === 0 && <p className="ayuda sin-margen">Todavía no hay viajes cobrados.</p>}
-          <Meses datos={datos} vos={vos} admin={admin} alCambiar={() => setRecarga(recarga + 1)} />
+          {datos.dias.length > 0 && (
+            <input type="search" className="buscador-viajes" value={texto} onChange={(e) => setTexto(e.target.value)}
+              placeholder="🔍 Buscar por cliente o dirección" autoComplete="off" aria-label="Buscar viajes" />
+          )}
+          {buscando
+            ? <Encontrados datos={datos} texto={texto} vos={vos} alCambiar={() => setRecarga(recarga + 1)} />
+            : <Meses datos={datos} vos={vos} admin={admin} alCambiar={() => setRecarga(recarga + 1)} />}
         </>
       )}
     </section>
+  )
+}
+
+// Sin tildes ni mayúsculas, para que "san martin" encuentre "San Martín".
+const normalizar = (t) => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+// Buscador del historial (31/12/2026, pedido del usuario): los viajes cobrados que coinciden, del más nuevo al más viejo,
+// con el día. Busca en lo que ya trajo cuentas_chofer (solo los viajes de ese chofer), sin ir al servidor.
+function Encontrados({ datos, texto, vos, alCambiar }) {
+  const palabras = normalizar(texto).split(/\s+/).filter(Boolean)
+  const viajes = [...datos.dias].reverse().flatMap((d) => [...d.viajes].reverse().map((v) => ({ ...v, dia: d.dia })))
+    .filter((v) => {
+      const donde = normalizar([v.cliente_nombre, v.origen, v.destino, v.cuenta].join(' '))
+      return palabras.every((p) => donde.includes(p))
+    })
+  if (!viajes.length) return <p className="ayuda sin-margen">No hay viajes con “{texto.trim()}”.</p>
+  return (
+    <>
+      <p className="ayuda sin-margen">{viajes.length === 1 ? '1 viaje' : `${viajes.length} viajes`}</p>
+      <ul className="viajes-cuentas encontrados">
+        {viajes.map((v) => <ViajeCobrado key={v.id} v={v} conDia vos={vos} alCambiar={alCambiar} />)}
+      </ul>
+    </>
   )
 }
 
@@ -137,25 +169,30 @@ function Dia({ d, datos, vos, admin, alCambiar }) {
       {d.ajustes.map((a) => <Ajuste key={a.id} a={a} admin={admin} alBorrar={alCambiar} />)}
       {d.cargas.map((n) => <Carga key={n.id} n={n} admin={admin} alBorrar={alCambiar} />)}
       <ul className="viajes-cuentas">
-        {d.viajes.map((v) => (
-          <li key={v.id}>
-            <div>
-              <strong>{hora(v.cuando)}</strong> {v.cliente_nombre || v.origen}
-              {v.cliente_nombre ? <small> · {v.origen}</small> : null}
-              {v.destino && <small> → {v.destino}</small>}
-            </div>
-            <div className="ayuda sin-margen">
-              {FORMAS_PAGO[v.forma_pago] ?? v.forma_pago}{v.cuenta ? ` (${v.cuenta})` : ''}
-              {' · '}<strong>{dinero(v.total)}</strong>
-              {Number(v.demora) > 0 && ` (demora ${dinero(v.demora)})`}
-              {Number(v.peaje) > 0 && ` · peaje ${dinero(v.peaje)}`}
-              {Number(v.nafta) > 0 && ` · nafta ${dinero(v.nafta)}`}
-            </div>
-            {vos && <CambiarDestino viaje={v} alGuardar={alCambiar} />}
-          </li>
-        ))}
+        {d.viajes.map((v) => <ViajeCobrado key={v.id} v={v} vos={vos} alCambiar={alCambiar} />)}
       </ul>
     </details>
+  )
+}
+
+// conDia: en el buscador, con la fecha adelante (los viajes no están agrupados por día).
+function ViajeCobrado({ v, conDia = false, vos, alCambiar }) {
+  return (
+    <li>
+      <div>
+        <strong>{conDia && `${fechaCorta(new Date(v.dia + 'T12:00'))} · `}{hora(v.cuando)}</strong> {v.cliente_nombre || v.origen}
+        {v.cliente_nombre ? <small> · {v.origen}</small> : null}
+        {v.destino && <small> → {v.destino}</small>}
+      </div>
+      <div className="ayuda sin-margen">
+        {FORMAS_PAGO[v.forma_pago] ?? v.forma_pago}{v.cuenta ? ` (${v.cuenta})` : ''}
+        {' · '}<strong>{dinero(v.total)}</strong>
+        {Number(v.demora) > 0 && ` (demora ${dinero(v.demora)})`}
+        {Number(v.peaje) > 0 && ` · peaje ${dinero(v.peaje)}`}
+        {Number(v.nafta) > 0 && ` · nafta ${dinero(v.nafta)}`}
+      </div>
+      {vos && <CambiarDestino viaje={v} alGuardar={alCambiar} />}
+    </li>
   )
 }
 

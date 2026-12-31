@@ -830,6 +830,9 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   de lo que tenían para cobrar, el saldo dice **"Debe"** (antes "Cobró de más").
   - **(2026-12-18, SQL 078) Para todos o para uno:** al anotar el gasto se elige "Los 3" (se reparte) o "Solo <dueño>" (lo paga
     entero ese dueño). En la lista de Dueños, al lado del chofer, **el total de todos sus dueños juntos** ("Les falta cobrar").
+- **(2026-12-31) Buscador en el historial del chofer** ("📒 Historial", `MisCuentas.jsx`): "🔍 Buscar por cliente o dirección"
+  busca en sus viajes cobrados (cliente, origen, destino, cuenta), sin tildes ni mayúsculas, y los muestra del más nuevo al más
+  viejo con el día. También aparece en el historial de cada chofer que ve gestión.
 - **(2026-12-31) "Darme de baja de la cola" pregunta primero**: "⚠️ ¿Seguro que querés salir de la cola? Perdés tu puesto."
   con el "No" arriba (dos toques seguidos no lo sacan). Pasó el 30/12: un chofer primero en la cola se dio de baja sin querer
   10 segundos antes de que se cargara un viaje, el viaje fue al segundo y al anunciarse de nuevo quedó último.
