@@ -834,6 +834,10 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   "Estás al día", "Te toca", "Cobraste", "Te pagó <chofer>", "(solo vos)"; botones "💵 Cobré" y "🔧 Gasto". Los colores, desde
   su lado: verde lo que le falta cobrar, rojo lo que debe (antes se veían al revés, como los ve gestión). "Te toca" solo los días
   con viajes. En gestión, textos igual de cortos ("Le toca", "Pagó la remisería", "Saldo inicial", "💵 Pago", "Nota").
+- **(2026-12-31) La cuenta del dueño, separada por partes** (pedido de un dueño): arriba el saldo y cuatro botones que abren cada
+  parte sola: 🚗 Recaudación (días con viajes, por mes, con lo que le toca), 🔧 Gastos (próximos, gastos anotados y la nafta con
+  sus tickets; "🔧 Nuevo gasto"), 💵 Cobros (lo que cobró, sin el saldo inicial; "💵 Nuevo cobro") y 📅 Día por día (todo junto,
+  como antes). Con varios autos, cada parte los muestra por chofer. La vista de gestión (Cuentas → Dueños) no cambia.
 - **(2026-12-31) Los avisos del chofer al cliente van por el link de seguimiento** (SQL 088, `avisos_cliente`). Problema: algunos
   clientes, después de que el chofer les escribía por WhatsApp, le pedían los viajes siguientes a él y no a la remisería
   (incómodo, y un chofer se puede quedar con el cliente). Si el viaje tiene link, "⏱️ En 5 minutos llego", "⏳ Estoy con demora" y

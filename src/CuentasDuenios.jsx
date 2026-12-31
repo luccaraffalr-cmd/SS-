@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { useArriba, useAtras } from './atras.js'
 import { textoError } from './estados.js'
-import { dinero, fechaCorta, fechaLocal, leerImporte } from './viajes.js'
+import { MESES, dinero, fechaCorta, fechaLocal, leerImporte } from './viajes.js'
 import { armarCuentas, cuentaDelDuenio } from './cuentas.js'
 import { BotonAdjunto } from './Adjuntos.jsx'
 
@@ -133,6 +133,7 @@ function SaldoFila({ saldo, varios = false, vos = false }) {
 export function Duenio({ duenio, alCambiar, comoDuenio = false }) {
   const { saldo } = duenio
   const varios = duenio.autos.length > 1
+  if (comoDuenio) return <DuenioPorPartes duenio={duenio} alCambiar={alCambiar} />
   return (
     <section className="mis-cuentas fija">
       <h1>{duenio.nombre}</h1>
@@ -154,6 +155,133 @@ export function Duenio({ duenio, alCambiar, comoDuenio = false }) {
         </div>
       ))}
     </section>
+  )
+}
+
+// La cuenta del dueño con su usuario, separada por partes (31/12/2026, pedido de un dueño): arriba el saldo y un botón por parte,
+// que se abre sola (como "Cuentas" de gestión). La nafta va dentro de Gastos. Si tiene varios autos, cada parte los muestra por chofer.
+const PARTES_DUENIO = [['recaudacion', '🚗 Recaudación'], ['gastos', '🔧 Gastos'], ['cobros', '💵 Cobros'], ['dias', '📅 Día por día']]
+
+function DuenioPorPartes({ duenio, alCambiar }) {
+  const [parte, setParte] = useState(null)
+  useAtras(!!parte, () => setParte(null))
+  useArriba(parte)
+  const { saldo } = duenio
+  const varios = duenio.autos.length > 1
+
+  if (parte) {
+    return (
+      <section className="mis-cuentas fija">
+        <h1>{PARTES_DUENIO.find(([id]) => id === parte)[1]}</h1>
+        {duenio.autos.map((a) => (
+          <div key={a.id} className="auto-duenio">
+            {varios && <h2>{a.chofer.nombre}</h2>}
+            {parte === 'recaudacion' && <Recaudacion auto={a} />}
+            {parte === 'gastos' && <GastosDelAuto auto={a} alCambiar={alCambiar} />}
+            {parte === 'cobros' && <CobrosDelAuto auto={a} alCambiar={alCambiar} />}
+            {parte === 'dias' && [...a.cuenta.dias].reverse()
+              .map((d) => <DiaDuenio key={d.dia} d={d} auto={a} comoDuenio alCambiar={alCambiar} />)}
+          </div>
+        ))}
+      </section>
+    )
+  }
+  return (
+    <section className="mis-cuentas fija">
+      <h1>{duenio.nombre}</h1>
+      <div className={'saldo-grande' + colorSaldoDuenio(saldo, true)}>
+        <span>{textoSaldoDuenio(saldo, false, true)}</span>
+        {Math.abs(saldo) >= 0.005 && <strong>{dinero(Math.abs(saldo))}</strong>}
+      </div>
+      {duenio.autos.map((a) => (varios || a.otros.length > 0) && (
+        <div key={a.id} className="titulo-auto-duenio">
+          <span>
+            <strong>{a.chofer.nombre}</strong>
+            {a.otros.length > 0 && <small className="ayuda"> · con {a.otros.join(' y ')}</small>}
+          </span>
+          {varios && <SaldoFila saldo={a.cuenta.saldo} vos />}
+        </div>
+      ))}
+      <ul className="lista partes-ficha">
+        {PARTES_DUENIO.map(([id, texto]) => (
+          <li key={id}>
+            <button type="button" className="fila" onClick={() => setParte(id)}>
+              <span><strong>{texto}</strong></span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// Los días con viajes, por mes (el más nuevo arriba), con lo que le toca.
+function Recaudacion({ auto }) {
+  const meses = []
+  for (const d of [...auto.cuenta.dias].reverse()) {
+    if (!d.viajes) continue
+    const clave = d.dia.slice(0, 7)
+    if (meses.at(-1)?.clave !== clave) meses.push({ clave, dias: [] })
+    meses.at(-1).dias.push(d)
+  }
+  if (!meses.length) return <p className="ayuda sin-margen">Todavía no hay viajes.</p>
+  return meses.map((m) => {
+    const [anio, mes] = m.clave.split('-').map(Number)
+    const viajes = m.dias.reduce((s, d) => s + d.viajes, 0)
+    return (
+      <div key={m.clave} className="mes-cuentas">
+        <h3>{MESES[mes - 1]} {anio}</h3>
+        <p className="ayuda sin-margen">{viajes === 1 ? '1 viaje' : `${viajes} viajes`} · Te toca {dinero(m.dias.reduce((s, d) => s + d.leToca, 0))}</p>
+        <dl className="filas-cuentas">
+          {m.dias.map((d) => (
+            <div key={d.dia}>
+              <dt>{fechaCorta(new Date(d.dia + 'T12:00'))} · {d.viajes === 1 ? '1 viaje' : `${d.viajes} viajes`}</dt>
+              <dd>{dinero(d.leToca)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    )
+  })
+}
+
+// Los próximos (programados y con día que no llegó), los gastos ya anotados (el más nuevo arriba) y la nafta del chofer.
+function GastosDelAuto({ auto, alCambiar }) {
+  const [anotando, setAnotando] = useState(false)
+  const dias = [...auto.cuenta.dias].reverse()
+  const gastos = dias.flatMap((d) => [...d.gastos].reverse())
+  const cargas = dias.flatMap((d) => [...d.cargas].reverse().map((n) => ({ ...n, dia: d.dia })))
+  return (
+    <>
+      {anotando
+        ? <NuevoGasto auto={auto} comoDuenio alCerrar={() => setAnotando(false)} alGuardar={() => { setAnotando(false); alCambiar() }} />
+        : <button type="button" className="boton secundario" onClick={() => setAnotando(true)}>🔧 Nuevo gasto</button>}
+      <Proximos auto={auto} comoDuenio alCambiar={alCambiar} />
+      {gastos.map((g) => <Gasto key={g.id} g={g} auto={auto} comoDuenio alBorrar={alCambiar} conDia />)}
+      {!gastos.length && !auto.fijos.length && !auto.cuenta.proximos.length && <p className="ayuda sin-margen">Sin gastos.</p>}
+      {cargas.length > 0 && (
+        <>
+          <h3>⛽ Nafta</h3>
+          {cargas.map((n) => <CargaNafta key={n.id} n={n} conDia />)}
+        </>
+      )}
+    </>
+  )
+}
+
+// Lo que fue cobrando (el más nuevo arriba). El saldo inicial no es un cobro: queda en el día por día.
+function CobrosDelAuto({ auto, alCambiar }) {
+  const [anotando, setAnotando] = useState(false)
+  const movimientos = [...auto.cuenta.dias].reverse().flatMap((d) => [...d.movimientos].reverse()).filter((m) => m.tipo !== 'fijar')
+  return (
+    <>
+      {anotando
+        ? <NuevoMovimiento auto={auto} comoDuenio alCerrar={() => setAnotando(false)} alGuardar={() => { setAnotando(false); alCambiar() }} />
+        : <button type="button" className="boton secundario" onClick={() => setAnotando(true)}>💵 Nuevo cobro</button>}
+      {movimientos.map((m) => <Movimiento key={m.id} m={m} auto={auto} comoDuenio alBorrar={alCambiar} conDia />)}
+      {!movimientos.length && <p className="ayuda sin-margen">Sin cobros.</p>}
+    </>
   )
 }
 
@@ -189,7 +317,7 @@ function DiaDuenio({ d, auto, comoDuenio, alCambiar }) {
   )
 }
 
-function Movimiento({ m, auto, comoDuenio, alBorrar }) {
+function Movimiento({ m, auto, comoDuenio, alBorrar, conDia = false }) {
   const [borrando, setBorrando] = useState(false)
   async function borrar() {
     const aviso = m.tipo === 'pago_chofer' && !auto.directo ? ' También se borra el descuento que se le hizo al chofer.' : ''
@@ -207,7 +335,7 @@ function Movimiento({ m, auto, comoDuenio, alBorrar }) {
     : comoDuenio ? `Cobraste ${dinero(m.monto)}` : `Se le dio ${dinero(m.monto)}`
   return (
     <div className="ajuste-cuentas">
-      <span>💵 {texto}{m.motivo ? ` — ${m.motivo}` : ''}<Anoto quien={m.anoto} vos={comoDuenio && m.mio} /></span>
+      <span>💵 {conDia && <strong>{fechaCorta(new Date(m.fecha + 'T12:00'))} · </strong>}{texto}{m.motivo && m.motivo !== 'Saldo inicial' ? ` — ${m.motivo}` : ''}<Anoto quien={m.anoto} vos={comoDuenio && m.mio} /></span>
       {(!comoDuenio || m.mio) && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
     </div>
   )
@@ -285,7 +413,8 @@ function NuevoMovimiento({ auto, comoDuenio, alCerrar, alGuardar }) {
 }
 
 // Un gasto del auto (seguro, arreglos…; SQL 076, 18/12/2026): se reparte en partes iguales entre los dueños del auto.
-function Gasto({ g, auto, comoDuenio, alBorrar, conDia = false }) {
+// conDia: con la fecha adelante (fuera del día por día). futuro: en "Próximos", todavía no pasó.
+function Gasto({ g, auto, comoDuenio, alBorrar, conDia = false, futuro = false }) {
   const [borrando, setBorrando] = useState(false)
   async function borrar() {
     if (!window.confirm(`¿Borrar el gasto "${g.motivo}"?`)) return
@@ -302,8 +431,7 @@ function Gasto({ g, auto, comoDuenio, alBorrar, conDia = false }) {
       <span>
         🔧 {conDia && <strong>{fechaCorta(new Date(g.fecha + 'T12:00'))} · </strong>}{g.motivo}: {dinero(g.monto)}
         {auto.otros.length > 0 && (g.duenio_id ? ` (solo ${comoDuenio ? 'vos' : auto.duenio})` : ` (entre los ${auto.otros.length + 1})`)}
-        {/* En "Próximos" (conDia) todavía no pasó (31/12/2026). */}
-        {g.descuenta && (conDia ? ' · lo va a pagar la remisería' : ' · pagó la remisería')}
+        {g.descuenta && (futuro ? ' · lo va a pagar la remisería' : ' · pagó la remisería')}
         <Anoto quien={g.anoto} vos={comoDuenio && g.mio} />
       </span>
       {(!comoDuenio || g.mio) && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
@@ -320,7 +448,7 @@ function Proximos({ auto, comoDuenio, alCambiar }) {
     <div className="por-vencer">
       <strong>Próximos</strong>
       {auto.fijos.map((f) => <GastoFijo key={'f' + f.id} f={f} auto={auto} comoDuenio={comoDuenio} alCambiar={alCambiar} />)}
-      {proximos.map((g) => <Gasto key={'g' + g.id} g={g} auto={auto} comoDuenio={comoDuenio} alBorrar={alCambiar} conDia />)}
+      {proximos.map((g) => <Gasto key={'g' + g.id} g={g} auto={auto} comoDuenio={comoDuenio} alBorrar={alCambiar} conDia futuro />)}
     </div>
   )
 }
@@ -398,11 +526,11 @@ function Anoto({ quien, vos }) {
 }
 
 // Una carga de nafta del chofer, con su ticket (18/12/2026: el dueño ve los tickets de su auto).
-function CargaNafta({ n }) {
+function CargaNafta({ n, conDia = false }) {
   const esFoto = /\.(jpe?g|png|webp|gif|heic)$/i.test(n.ticket)
   return (
     <div className="ajuste-cuentas carga-nafta">
-      <span>⛽ Nafta: <strong>{dinero(n.monto)}</strong>{n.nota ? ` — ${n.nota}` : ''}</span>
+      <span>⛽ {conDia && <strong>{fechaCorta(new Date(n.dia + 'T12:00'))} · </strong>}Nafta:{' '}<strong>{dinero(n.monto)}</strong>{n.nota ? ` — ${n.nota}` : ''}</span>
       <BotonAdjunto adjunto={{ tipo: esFoto ? 'foto' : 'archivo', ruta: n.ticket, nombre: 'Ver ticket' }} />
     </div>
   )
