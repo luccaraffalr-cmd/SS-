@@ -302,7 +302,8 @@ function Gasto({ g, auto, comoDuenio, alBorrar, conDia = false }) {
       <span>
         🔧 {conDia && <strong>{fechaCorta(new Date(g.fecha + 'T12:00'))} · </strong>}{g.motivo}: {dinero(g.monto)}
         {auto.otros.length > 0 && (g.duenio_id ? ` (solo ${comoDuenio ? 'vos' : auto.duenio})` : ` (entre los ${auto.otros.length + 1})`)}
-        {g.descuenta && ' · pagó la remisería'}
+        {/* En "Próximos" (conDia) todavía no pasó (31/12/2026). */}
+        {g.descuenta && (conDia ? ' · lo va a pagar la remisería' : ' · pagó la remisería')}
         <Anoto quien={g.anoto} vos={comoDuenio && g.mio} />
       </span>
       {(!comoDuenio || g.mio) && <button type="button" className="boton-chico" disabled={borrando} onClick={borrar}>Borrar</button>}
@@ -364,7 +365,7 @@ function GastoFijo({ f, auto, comoDuenio, alCambiar }) {
       <span>
         🔁 {f.motivo}: {dinero(f.monto)}
         {auto.otros.length > 0 && (f.duenio_id ? ` (solo ${comoDuenio ? 'vos' : auto.duenio})` : ` (entre los ${auto.otros.length + 1})`)}
-        {f.descuenta && ' · paga la remisería'}
+        {f.descuenta && ' · lo va a pagar la remisería'}
         <br />
         <small>
           {textoCada(f.cada, f.unidad, f.desde)} · próximo: {fechaCorta(new Date(f.proxima + 'T12:00'))}
