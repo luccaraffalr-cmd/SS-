@@ -13,6 +13,14 @@ function enQueAuto(d, empieza) {
   return d.patente ? ` La patente del auto es ${d.patente}.` : ''
 }
 
+// Los que van por el link de seguimiento (31/12/2026, SQL 088): el cliente los ve en la página del link y el chofer no le pasa su
+// número. Si el viaje no tiene link, siguen yendo por WhatsApp.
+export const AVISOS_LINK = { cinco_minutos: '⏱️ En 5 minutos llego', demora: '⏳ Estoy con demora', llegue: '📍 Ya estoy' }
+
+// Para mandar al final (31/12/2026): que el próximo viaje se lo pidan a la remisería, no al chofer. Solo si está cargado el número.
+export const mensajeProximoViaje = (telefono) => `¡Gracias por viajar con Senda Segura! Para tu próximo viaje, por favor `
+  + `pedilo directamente a la remisería: ${telefono}. ¡Te esperamos!`
+
 export const MENSAJES_CLIENTE = [
   // Para entrar a un country o barrio cerrado: con los datos que pide la guardia.
   ['autorizacion', '🔑 Necesito autorización', (d) => [

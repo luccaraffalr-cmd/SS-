@@ -361,6 +361,15 @@ a.boton.boton-whatsapp { display: flex; align-items: center; justify-content: ce
   text-decoration: none;
 }
 .mensajes-rapidos a:active { background: var(--teal-activo); }
+/* Avisos al cliente por el link de seguimiento (31/12/2026, SQL 088) */
+.avisos-link { display: flex; flex-direction: column; gap: 8px; }
+.avisos-link button {
+  padding: 12px 14px; border: 2px solid #2563eb; border-radius: 10px; background: var(--superficie);
+  color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.avisos-link button:active { filter: brightness(var(--toque)); }
+.aviso-mandado { color: var(--texto-suave); }
+.aviso-mandado .visto { color: #16a34a; }
 /* Devolver un viaje (chofer, 26/10/2026) */
 .boton-devolver {
   align-self: center;
@@ -967,6 +976,13 @@ textarea {
 .seguimiento-estado strong { font-size: 1.05rem; }
 .seguimiento-estado small { color: var(--texto-tenue); }
 .seguimiento-estado .boton { flex-shrink: 0; padding: 10px 16px; background: #2563eb; color: #fff; }
+/* Aviso del chofer en el link (31/12/2026, SQL 088): grande y de color, arriba de todo. */
+.seguimiento-aviso { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 10px;
+  background: #2563eb; color: #fff; }
+.seguimiento-aviso.llegue { background: #16a34a; }
+.seguimiento-aviso.demora { background: #b45309; }
+.seguimiento-aviso strong { font-size: 1.15rem; }
+.seguimiento-aviso small { opacity: 0.9; }
 
 /* App Android: compartir ubicación y revisar la configuración del celular */
 .ubicacion-app { border: 3px solid #f59e0b; }

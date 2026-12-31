@@ -830,6 +830,14 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   de lo que tenían para cobrar, el saldo dice **"Debe"** (antes "Cobró de más").
   - **(2026-12-18, SQL 078) Para todos o para uno:** al anotar el gasto se elige "Los 3" (se reparte) o "Solo <dueño>" (lo paga
     entero ese dueño). En la lista de Dueños, al lado del chofer, **el total de todos sus dueños juntos** ("Les falta cobrar").
+- **(2026-12-31) Los avisos del chofer al cliente van por el link de seguimiento** (SQL 088, `avisos_cliente`). Problema: algunos
+  clientes, después de que el chofer les escribía por WhatsApp, le pedían los viajes siguientes a él y no a la remisería
+  (incómodo, y un chofer se puede quedar con el cliente). Si el viaje tiene link, "⏱️ En 5 minutos llego", "⏳ Estoy con demora" y
+  "📍 Ya estoy" le aparecen al cliente arriba en la página del link ("Tu chofer ya llegó y te está esperando", con la hora), sin
+  WhatsApp; el chofer ve "✓ Lo vio" cuando el cliente abrió el link después del aviso, y queda en el historial del viaje.
+  Sin link, siguen por WhatsApp como antes. "🔑 Necesito autorización" sigue por WhatsApp (decidido así: es el que más urge).
+  Llamar y WhatsApp quedan para cuando haga falta. Nuevo mensaje de WhatsApp "🙏 Para tu próximo viaje", para mandar al final:
+  que el próximo viaje se lo pidan a la remisería (con su número, guardado en `config_app.telefono_remiseria`, fuera del repo).
 - **(2026-12-31) Buscador en el historial del chofer** ("📒 Historial", `MisCuentas.jsx`): "🔍 Buscar por cliente o dirección"
   busca en sus viajes cobrados (cliente, origen, destino, cuenta), sin tildes ni mayúsculas, y los muestra del más nuevo al más
   viejo con el día. También aparece en el historial de cada chofer que ve gestión.

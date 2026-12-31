@@ -10,6 +10,13 @@ const CADA_CUANTO = 5 * 1000
 const UBICACION_VIEJA = 10 * 60 // segundos
 const sinUbicacion = (d) => d.lat == null || d.segundos == null || d.segundos > UBICACION_VIEJA
 
+// Lo que avisa el chofer desde su app (SQL 088).
+const AVISOS = {
+  cinco_minutos: '⏱️ Tu chofer llega en 5 minutos',
+  demora: '⏳ Tu chofer viene con un poco de demora',
+  llegue: '📍 Tu chofer ya llegó y te está esperando',
+}
+
 // Qué dice la barra de abajo según lo que devuelve el servidor.
 function textos(d) {
   if (!d) return ['Cargando…', '']
@@ -98,6 +105,13 @@ export default function Seguimiento({ codigo }) {
       </header>
       <div ref={elementoMapa} className="seguimiento-mapa" />
       <div className="seguimiento-barra">
+        {/* El último aviso del chofer (31/12/2026, SQL 088): así no hace falta que le escriba por WhatsApp. */}
+        {datos?.estado === 'activo' && AVISOS[datos.aviso] && (
+          <div className={'seguimiento-aviso ' + datos.aviso}>
+            <strong>{AVISOS[datos.aviso]}</strong>
+            <small>Avisó a las {hora(datos.aviso_en)}</small>
+          </div>
+        )}
         {(datos?.estado === 'activo' || (['esperando', 'terminado'].includes(datos?.estado) && datos.chofer)) && (
           <div className="seguimiento-auto">
             {datos.foto && (
