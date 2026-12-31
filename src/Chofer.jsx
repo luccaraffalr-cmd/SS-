@@ -30,6 +30,7 @@ export default function Chofer({ perfil, enGestion = false }) {
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [pendientes, setPendientes] = useState(null) // viajes sin hacer, al querer terminar el día
+  const [bajando, setBajando] = useState(false) // tocó "Darme de baja de la cola" y falta que confirme
   const [sinPago, setSinPago] = useState([]) // viajes hechos sin cargar el pago (los trae MisViajes)
 
   // Al tocar un aviso del celular (un viaje), a "Inicio".
@@ -171,8 +172,19 @@ export default function Chofer({ perfil, enGestion = false }) {
         {estado === 'fuera_de_servicio' && (
           <button className="boton grande" disabled={ocupado} onClick={() => cambiarEstado('libre')}>Empezar a trabajar</button>
         )}
-        {estado === 'en_cola' && (
-          <button className="boton secundario" disabled={ocupado} onClick={() => llamar('salir_de_cola')}>Darme de baja de la cola</button>
+        {/* (31/12/2026) Primero pregunta: un chofer se dio de baja sin querer y perdió el primer puesto. El "No" va arriba,
+            donde queda el dedo: dos toques seguidos no lo sacan. */}
+        {estado === 'en_cola' && !bajando && (
+          <button className="boton secundario" disabled={ocupado} onClick={() => setBajando(true)}>Darme de baja de la cola</button>
+        )}
+        {estado === 'en_cola' && bajando && (
+          <div className="confirmar-baja">
+            <p className="sin-margen"><strong>⚠️ ¿Seguro que querés salir de la cola?</strong></p>
+            <p className="sin-margen">Perdés tu puesto.</p>
+            <button type="button" className="boton" onClick={() => setBajando(false)}>No</button>
+            <button type="button" className="boton peligro" disabled={ocupado}
+              onClick={() => { setBajando(false); llamar('salir_de_cola') }}>Sí, darme de baja</button>
+          </div>
         )}
         {(estado === 'libre' || estado === 'en_cola') && (
           <button className="boton secundario" disabled={ocupado} onClick={terminarElDia}>Terminar el día</button>

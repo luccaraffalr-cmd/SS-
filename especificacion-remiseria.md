@@ -830,6 +830,9 @@ Hoy la ubicación "desaparece" por varios minutos. Hay que diseñar para que **n
   de lo que tenían para cobrar, el saldo dice **"Debe"** (antes "Cobró de más").
   - **(2026-12-18, SQL 078) Para todos o para uno:** al anotar el gasto se elige "Los 3" (se reparte) o "Solo <dueño>" (lo paga
     entero ese dueño). En la lista de Dueños, al lado del chofer, **el total de todos sus dueños juntos** ("Les falta cobrar").
+- **(2026-12-31) "Darme de baja de la cola" pregunta primero**: "⚠️ ¿Seguro que querés salir de la cola? Perdés tu puesto."
+  con el "No" arriba (dos toques seguidos no lo sacan). Pasó el 30/12: un chofer primero en la cola se dio de baja sin querer
+  10 segundos antes de que se cargara un viaje, el viaje fue al segundo y al anunciarse de nuevo quedó último.
 - **(2026-12-28) Gastos futuros y programados en las cuentas de los dueños** (SQL 087, pedido del dueño). Al anotar un gasto:
   - **"Lo pagó"**: el dueño (suma a lo que le falta cobrar, como antes) o **"La remisería"** (se le descuenta).
     Desde el 29/12/2026, cuando lo anota gestión **arranca marcado "La remisería"** (resta; ej. el seguro); el dueño que anota
